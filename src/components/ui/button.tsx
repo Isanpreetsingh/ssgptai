@@ -18,12 +18,17 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        ai: "bg-gradient-primary text-primary-foreground hover:shadow-glow transform hover:scale-105 transition-all duration-300",
+        "ai-outline": "border-2 border-primary/20 bg-background text-primary hover:bg-primary/5 hover:border-primary/40 transition-all duration-300",
+        "ai-ghost": "text-primary hover:bg-primary/10 hover:text-primary transition-all duration-300",
+        send: "bg-primary text-primary-foreground hover:bg-primary-glow hover:shadow-glow transform hover:scale-110 transition-all duration-200 rounded-full",
       },
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded-md px-3",
         lg: "h-11 rounded-md px-8",
         icon: "h-10 w-10",
+        "send-icon": "h-9 w-9 p-2",
       },
     },
     defaultVariants: {

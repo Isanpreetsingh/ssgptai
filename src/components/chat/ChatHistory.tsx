@@ -1,0 +1,189 @@
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { 
+  Plus, 
+  MessageSquare, 
+  Trash2, 
+  MoreHorizontal,
+  Search,
+  Settings
+} from 'lucide-react';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Conversation } from '@/types/chat';
+import { cn } from '@/lib/utils';
+
+interface ChatHistoryProps {
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  onSelectConversation: (id: string) => void;
+  onNewConversation: () => void;
+  onDeleteConversation: (id: string) => void;
+  onClearAll: () => void;
+}
+
+export const ChatHistory: React.FC<ChatHistoryProps> = ({
+  conversations,
+  activeConversationId,
+  onSelectConversation,
+  onNewConversation,
+  onDeleteConversation,
+  onClearAll
+}) => {
+  const [searchQuery, setSearchQuery] = React.useState('');
+
+  const filteredConversations = conversations.filter(conv =>
+    conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    conv.lastMessage?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const formatDate = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    
+    return date.toLocaleDateString();
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
+      {/* Header */}
+      <div className="p-4 border-b border-sidebar-border">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-semibold text-sidebar-foreground">Conversations</h2>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onClearAll} className="text-destructive">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Clear all conversations
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        
+        <Button 
+          onClick={onNewConversation}
+          variant="ai"
+          className="w-full mb-3"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          New Chat
+        </Button>
+        
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search conversations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 h-9"
+          />
+        </div>
+      </div>
+
+      {/* Conversations List */}
+      <ScrollArea className="flex-1">
+        <div className="p-2">
+          {filteredConversations.length === 0 ? (
+            <div className="text-center py-8">
+              <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">
+                {searchQuery ? 'No conversations found' : 'No conversations yet'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {searchQuery ? 'Try a different search term' : 'Start a new chat to begin'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {filteredConversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  className={cn(
+                    "group relative rounded-lg p-3 cursor-pointer transition-all duration-200",
+                    "hover:bg-sidebar-accent border border-transparent",
+                    activeConversationId === conversation.id
+                      ? "bg-sidebar-accent border-sidebar-primary/20 shadow-sm"
+                      : "hover:border-sidebar-border"
+                  )}
+                  onClick={() => onSelectConversation(conversation.id)}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <h3 className={cn(
+                        "font-medium text-sm truncate",
+                        activeConversationId === conversation.id
+                          ? "text-sidebar-primary"
+                          : "text-sidebar-foreground"
+                      )}>
+                        {conversation.title}
+                      </h3>
+                      {conversation.lastMessage && (
+                        <p className="text-xs text-muted-foreground mt-1 truncate">
+                          {conversation.lastMessage}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {formatDate(conversation.timestamp)}
+                      </p>
+                    </div>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <MoreHorizontal className="h-3 w-3" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteConversation(conversation.id);
+                          }}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-sidebar-border">
+        <Button variant="ai-ghost" size="sm" className="w-full">
+          <Settings className="h-4 w-4 mr-2" />
+          Settings
+        </Button>
+      </div>
+    </div>
+  );
+};

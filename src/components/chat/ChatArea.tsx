@@ -1,0 +1,157 @@
+import React, { useEffect, useRef } from 'react';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { ChatMessage } from './ChatMessage';
+import { ChatInput } from './ChatInput';
+import { Message } from '@/types/chat';
+import { Bot, Sparkles, MessageCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface ChatAreaProps {
+  messages: Message[];
+  isLoading: boolean;
+  onSendMessage: (message: string) => void;
+  onNewConversation: () => void;
+}
+
+export const ChatArea: React.FC<ChatAreaProps> = ({
+  messages,
+  isLoading,
+  onSendMessage,
+  onNewConversation
+}) => {
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const suggestedPrompts = [
+    "Explain quantum computing in simple terms",
+    "Write a Python function to sort an array",
+    "Create a responsive CSS layout",
+    "What are React hooks and how do they work?",
+    "Generate a sample REST API endpoint",
+    "Explain the difference between SQL and NoSQL"
+  ];
+
+  if (messages.length === 0) {
+    return (
+      <div className="flex flex-col h-full">
+        {/* Welcome Screen */}
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gradient-chat">
+          <div className="text-center max-w-2xl">
+            {/* AI Avatar */}
+            <div className="relative mb-6">
+              <div className="w-20 h-20 bg-gradient-primary rounded-full flex items-center justify-center shadow-glow">
+                <Bot className="h-10 w-10 text-primary-foreground" />
+              </div>
+              <div className="absolute -top-1 -right-1 w-6 h-6 bg-primary-glow rounded-full flex items-center justify-center">
+                <Sparkles className="h-3 w-3 text-primary-foreground" />
+              </div>
+            </div>
+
+            {/* Welcome Message */}
+            <h1 className="text-3xl font-bold text-foreground mb-3">
+              Welcome to Your AI Assistant
+            </h1>
+            <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
+              I'm here to help you with coding, questions, explanations, and creative tasks. 
+              Ask me anything or try one of the suggestions below.
+            </p>
+
+            {/* Suggested Prompts */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
+              {suggestedPrompts.map((prompt, index) => (
+                <Button
+                  key={index}
+                  variant="ai-outline"
+                  className="text-left justify-start h-auto p-4 text-wrap"
+                  onClick={() => onSendMessage(prompt)}
+                >
+                  <MessageCircle className="h-4 w-4 mr-3 flex-shrink-0" />
+                  <span className="text-sm">{prompt}</span>
+                </Button>
+              ))}
+            </div>
+
+            {/* Features */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
+                  <Bot className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-medium text-foreground mb-1">Smart Responses</h3>
+                <p className="text-center">Get detailed answers powered by advanced AI</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
+                  <MessageCircle className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-medium text-foreground mb-1">Code Generation</h3>
+                <p className="text-center">Generate, explain, and debug code in any language</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
+                  <Sparkles className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-medium text-foreground mb-1">Creative Tasks</h3>
+                <p className="text-center">Writing, brainstorming, and creative problem solving</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Input Area */}
+        <ChatInput
+          onSendMessage={onSendMessage}
+          isLoading={isLoading}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Messages Area */}
+      <ScrollArea ref={scrollAreaRef} className="flex-1">
+        <div className="max-w-4xl mx-auto">
+          {messages.map((message) => (
+            <ChatMessage key={message.id} message={message} />
+          ))}
+          
+          {/* Loading indicator */}
+          {isLoading && (
+            <div className="flex w-full gap-3 p-4">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-chat-bubble-assistant border border-border flex items-center justify-center text-xs font-medium">
+                AI
+              </div>
+              <div className="flex-1 max-w-3xl mr-12">
+                <div className="rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat">
+                  <div className="flex items-center space-x-2">
+                    <div className="flex space-x-1">
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                    </div>
+                    <span className="text-sm text-muted-foreground">AI is thinking...</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <div ref={bottomRef} />
+        </div>
+      </ScrollArea>
+
+      {/* Input Area */}
+      <ChatInput
+        onSendMessage={onSendMessage}
+        isLoading={isLoading}
+      />
+    </div>
+  );
+};
