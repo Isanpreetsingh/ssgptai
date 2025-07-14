@@ -43,12 +43,8 @@ const ChatInterface: React.FC = () => {
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                AI Assistant
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Powered by Google Gemini
-              </p>
+              <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">SSGPT</h1>
+              <p className="text-sm text-muted-foreground">Powered by Sanpreet Singh</p>
             </div>
           </div>
 
