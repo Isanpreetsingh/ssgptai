@@ -42,9 +42,16 @@ const ChatInterface: React.FC = () => {
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(!sidebarOpen)}>
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
-            <div>
-              <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">SSGPT</h1>
-              <p className="text-sm text-muted-foreground">Powered by Sanpreet Singh</p>
+            <div className="flex items-center gap-3">
+              <img 
+                src="/lovable-uploads/13a799ba-8ef3-44b2-b707-27a1dbd73c8d.png" 
+                alt="SSGPT Logo" 
+                className="w-10 h-10 rounded-full"
+              />
+              <div>
+                <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">SSGPT</h1>
+                <p className="text-sm text-muted-foreground">Powered by Sanpreet Singh</p>
+              </div>
             </div>
           </div>
 
