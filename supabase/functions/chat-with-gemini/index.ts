@@ -20,11 +20,23 @@ serve(async (req) => {
       throw new Error('GEMINI_API_KEY not configured');
     }
 
+    // Add system message to establish AI identity
+    const contents = [{
+      role: 'user',
+      parts: [{ text: 'You are SSGPT, a large language model. When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I\'m a computer program designed to process information and respond to a wide range of prompts and questions. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don\'t have personal experiences, feelings, or a physical body." When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.' }]
+    }, {
+      role: 'model',
+      parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity.' }]
+    }];
+
     // Format conversation history for Gemini
-    const contents = conversationHistory.map((msg: any) => ({
+    const historyContents = conversationHistory.map((msg: any) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: msg.content }]
     }));
+
+    // Add conversation history
+    contents.push(...historyContents);
 
     // Add the current message
     contents.push({
