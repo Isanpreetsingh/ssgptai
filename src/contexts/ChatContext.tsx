@@ -2,6 +2,7 @@ import React, { createContext, useContext, useReducer, useEffect, ReactNode } fr
 import { ChatState, Conversation, Message } from '@/types/chat';
 import { chatReducer, initialChatState } from '@/reducers/chatReducer';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ChatContextType {
   state: ChatState;
@@ -77,13 +78,24 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     dispatch({ type: 'SET_LOADING', payload: true });
 
     try {
-      // Simulate API call for now - will replace with actual Gemini API
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Get conversation history for context
+      const conversationHistory = state.currentMessages.slice(-10); // Last 10 messages for context
       
+      const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
+        body: {
+          message: content,
+          conversationHistory
+        }
+      });
+
+      if (error) {
+        throw new Error(error.message || 'Failed to get AI response');
+      }
+
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: 'This is a demo response. Please configure your Google Gemini API key to enable AI responses.',
+        content: data.response || 'Sorry, I could not generate a response.',
         timestamp: new Date().toISOString(),
         type: 'text'
       };
