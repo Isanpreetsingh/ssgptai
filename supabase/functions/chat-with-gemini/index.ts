@@ -48,6 +48,7 @@ serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (compatible; SupabaseFunction/1.0)',
       },
       body: JSON.stringify({
         contents,
@@ -81,7 +82,16 @@ serve(async (req) => {
     if (!response.ok) {
       const errorData = await response.text();
       console.error('Gemini API error:', errorData);
-      throw new Error(`Gemini API error: ${response.status}`);
+      console.error('Response status:', response.status);
+      console.error('Response headers:', Object.fromEntries(response.headers.entries()));
+      
+      if (response.status === 503) {
+        throw new Error('Gemini API is temporarily unavailable. Please try again in a few moments.');
+      } else if (response.status === 403) {
+        throw new Error('API key is invalid or quota exceeded. Please check your Gemini API key.');
+      } else {
+        throw new Error(`Gemini API error: ${response.status} - ${errorData}`);
+      }
     }
 
     const data = await response.json();
