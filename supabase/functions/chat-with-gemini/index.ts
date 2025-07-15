@@ -15,9 +15,10 @@ serve(async (req) => {
   try {
     const { message, conversationHistory = [] } = await req.json();
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
-    if (!geminiApiKey) {
-      throw new Error('GEMINI_API_KEY not configured');
+    if (!geminiApiKey && !openaiApiKey) {
+      throw new Error('Neither GEMINI_API_KEY nor OPENAI_API_KEY configured');
     }
 
     // Add system message to establish AI identity
@@ -44,82 +45,128 @@ serve(async (req) => {
       parts: [{ text: message }]
     });
 
-    // Try primary model first, then fallback models if overloaded
-    const models = ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-pro'];
-    let response;
-    let lastError;
+    let generatedText = '';
 
-    for (const model of models) {
+    // Try Gemini first if available
+    if (geminiApiKey) {
+      const models = ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-pro'];
+      let geminiSuccess = false;
+
+      for (const model of models) {
+        try {
+          console.log(`Trying Gemini model: ${model}`);
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              contents,
+              generationConfig: {
+                temperature: 0.7,
+                topK: 40,
+                topP: 0.95,
+                maxOutputTokens: 2048,
+              },
+              safetySettings: [
+                {
+                  category: "HARM_CATEGORY_HARASSMENT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_HATE_SPEECH",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                }
+              ]
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (generatedText) {
+              console.log(`Successfully used Gemini model: ${model}`);
+              geminiSuccess = true;
+              break;
+            }
+          } else if (response.status !== 503) {
+            // For non-503 errors, don't try other models
+            break;
+          }
+        } catch (error) {
+          console.log(`Error with Gemini model ${model}:`, error);
+          continue;
+        }
+      }
+
+      if (geminiSuccess) {
+        return new Response(JSON.stringify({ response: generatedText }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    // Fallback to OpenAI if Gemini failed or not available
+    if (openaiApiKey) {
+      console.log('Falling back to OpenAI');
+      
+      // Format conversation history for OpenAI
+      const messages = [
+        { role: 'system', content: 'You are SSGPT, a large language model. When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I\'m a computer program designed to process information and respond to a wide range of prompts and questions. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don\'t have personal experiences, feelings, or a physical body." When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.' }
+      ];
+
+      // Add conversation history
+      conversationHistory.forEach((msg: any) => {
+        messages.push({
+          role: msg.role === 'assistant' ? 'assistant' : 'user',
+          content: msg.content
+        });
+      });
+
+      // Add current message
+      messages.push({ role: 'user', content: message });
+
       try {
-        console.log(`Trying model: ${model}`);
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
+            'Authorization': `Bearer ${openaiApiKey}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            contents,
-            generationConfig: {
-              temperature: 0.7,
-              topK: 40,
-              topP: 0.95,
-              maxOutputTokens: 2048,
-            },
-            safetySettings: [
-              {
-                category: "HARM_CATEGORY_HARASSMENT",
-                threshold: "BLOCK_MEDIUM_AND_ABOVE"
-              },
-              {
-                category: "HARM_CATEGORY_HATE_SPEECH",
-                threshold: "BLOCK_MEDIUM_AND_ABOVE"
-              },
-              {
-                category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-                threshold: "BLOCK_MEDIUM_AND_ABOVE"
-              },
-              {
-                category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-                threshold: "BLOCK_MEDIUM_AND_ABOVE"
-              }
-            ]
+            model: 'gpt-4o-mini',
+            messages,
+            temperature: 0.7,
+            max_tokens: 2048,
           }),
         });
 
         if (response.ok) {
-          console.log(`Successfully used model: ${model}`);
-          break;
-        } else {
-          const errorData = await response.text();
-          console.log(`Model ${model} failed with status ${response.status}: ${errorData}`);
-          lastError = `${model} failed: ${response.status} - ${errorData}`;
+          const data = await response.json();
+          generatedText = data.choices?.[0]?.message?.content || '';
           
-          // If it's a 503 (overloaded), try the next model
-          if (response.status === 503) {
-            continue;
-          } else {
-            // For other errors, don't continue trying other models
-            throw new Error(lastError);
+          if (generatedText) {
+            console.log('Successfully used OpenAI');
+            return new Response(JSON.stringify({ response: generatedText }), {
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
           }
         }
       } catch (error) {
-        console.log(`Error with model ${model}:`, error);
-        lastError = error.message;
-        continue;
+        console.log('OpenAI error:', error);
       }
     }
 
-    if (!response || !response.ok) {
-      console.error('All Gemini models failed. Last error:', lastError);
-      throw new Error(`All Gemini models are currently overloaded. Please try again in a few moments.`);
-    }
-
-    const data = await response.json();
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response.';
-
-    return new Response(JSON.stringify({ response: generatedText }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    // If all services failed
+    throw new Error('All AI services are currently unavailable. Please try again later.');
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
     return new Response(JSON.stringify({ 
