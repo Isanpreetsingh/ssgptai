@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { ChatMessage } from './ChatMessage';
@@ -27,7 +27,25 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       behavior: 'smooth'
     });
   }, [messages]);
-  const suggestedPrompts = ["Explain quantum computing in simple terms", "Write a Python function to sort an array", "Create a responsive CSS layout", "What are React hooks and how do they work?", "Generate a sample REST API endpoint", "Explain the difference between SQL and NoSQL"];
+  const allPrompts = [
+    "Explain quantum computing in simple terms", 
+    "Write a Python function to sort an array", 
+    "Create a responsive CSS layout", 
+    "What are React hooks and how do they work?", 
+    "Generate a sample REST API endpoint", 
+    "Explain the difference between SQL and NoSQL",
+    "How does machine learning work?",
+    "Create a simple Node.js server",
+    "What is the difference between let, const, and var?",
+    "Explain async/await in JavaScript",
+    "How to optimize database queries?",
+    "What are design patterns in programming?"
+  ];
+
+  const suggestedPrompts = useMemo(() => {
+    const shuffled = [...allPrompts].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 6);
+  }, []);
   if (messages.length === 0) {
     return <div className="flex flex-col h-full">
         {/* Welcome Screen */}
