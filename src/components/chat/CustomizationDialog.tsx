@@ -39,7 +39,9 @@ export const CustomizationDialog: React.FC<CustomizationDialogProps> = ({
   open,
   onOpenChange,
 }) => {
+  console.log('CustomizationDialog rendering, about to call useCustomization');
   const { settings, updateSettings, resetSettings } = useCustomization();
+  console.log('CustomizationDialog got settings:', settings);
   const [localSettings, setLocalSettings] = useState<CustomizationSettings>(settings);
 
   // Update local settings when dialog opens

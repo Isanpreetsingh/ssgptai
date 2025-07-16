@@ -71,6 +71,7 @@ const ChatInterface: React.FC = () => {
     </div>;
 };
 export const AppLayout: React.FC = () => {
+  console.log('AppLayout rendering');
   return (
     <CustomizationProvider>
       <ChatProvider>

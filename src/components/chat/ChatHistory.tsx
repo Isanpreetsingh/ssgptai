@@ -185,7 +185,10 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
           variant="ai-ghost" 
           size="sm" 
           className="w-full"
-          onClick={() => setCustomizationOpen(true)}
+          onClick={() => {
+            console.log('Settings button clicked, opening customization dialog');
+            setCustomizationOpen(true);
+          }}
         >
           <Settings className="h-4 w-4 mr-2" />
           Settings

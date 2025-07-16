@@ -35,6 +35,7 @@ interface CustomizationProviderProps {
 }
 
 export const CustomizationProvider: React.FC<CustomizationProviderProps> = ({ children }) => {
+  console.log('CustomizationProvider rendering');
   const [settings, setSettings] = useState<CustomizationSettings>(defaultSettings);
 
   // Load settings from localStorage on mount
