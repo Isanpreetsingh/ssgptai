@@ -60,9 +60,7 @@ export const CustomizationDialog: React.FC<CustomizationDialogProps> = ({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl font-semibold">
-              Customize SSGPT
-            </DialogTitle>
+            <DialogTitle className="text-xl font-semibold">Customize Your SSGPT</DialogTitle>
             
           </div>
           <p className="text-sm text-muted-foreground">
