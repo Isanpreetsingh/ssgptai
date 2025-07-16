@@ -45,7 +45,7 @@ const ChatInterface: React.FC = () => {
             </Button>
             <div className="flex items-center gap-3">
               <img 
-                src="/lovable-uploads/13a799ba-8ef3-44b2-b707-27a1dbd73c8d.png" 
+                src="/lovable-uploads/381fe9d8-8f81-4f5b-84a4-1141f1b57a18.png" 
                 alt="SSGPT Logo" 
                 className="w-10 h-10 rounded-full"
               />
