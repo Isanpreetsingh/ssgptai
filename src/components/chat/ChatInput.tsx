@@ -58,6 +58,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       </form>
       
       {/* Hint text */}
-      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto">AIt can make mistakes. Please verify important information.</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto">SSGPT can make mistakes. Please verify important information.</p>
     </div>;
 };
