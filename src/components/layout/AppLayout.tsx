@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChatProvider } from '@/contexts/ChatContext';
+import { CustomizationProvider } from '@/contexts/CustomizationContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
@@ -70,7 +71,11 @@ const ChatInterface: React.FC = () => {
     </div>;
 };
 export const AppLayout: React.FC = () => {
-  return <ChatProvider>
-      <ChatInterface />
-    </ChatProvider>;
+  return (
+    <CustomizationProvider>
+      <ChatProvider>
+        <ChatInterface />
+      </ChatProvider>
+    </CustomizationProvider>
+  );
 };

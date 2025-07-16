@@ -10,6 +10,7 @@ import {
   Search,
   Settings
 } from 'lucide-react';
+import { CustomizationDialog } from './CustomizationDialog';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -38,6 +39,7 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
   onClearAll
 }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [customizationOpen, setCustomizationOpen] = React.useState(false);
 
   const filteredConversations = conversations.filter(conv =>
     conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -179,11 +181,21 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
 
       {/* Footer */}
       <div className="p-4 border-t border-sidebar-border">
-        <Button variant="ai-ghost" size="sm" className="w-full">
+        <Button 
+          variant="ai-ghost" 
+          size="sm" 
+          className="w-full"
+          onClick={() => setCustomizationOpen(true)}
+        >
           <Settings className="h-4 w-4 mr-2" />
           Settings
         </Button>
       </div>
+
+      <CustomizationDialog 
+        open={customizationOpen}
+        onOpenChange={setCustomizationOpen}
+      />
     </div>
   );
 };

@@ -81,10 +81,22 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Get conversation history for context
       const conversationHistory = state.currentMessages.slice(-10); // Last 10 messages for context
       
+      // Get customization settings from localStorage
+      const customizationSettings = localStorage.getItem('ssgpt-customization');
+      let customization = null;
+      if (customizationSettings) {
+        try {
+          customization = JSON.parse(customizationSettings);
+        } catch (error) {
+          console.error('Failed to parse customization settings:', error);
+        }
+      }
+      
       const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
           message: content,
-          conversationHistory
+          conversationHistory,
+          customization
         }
       });
 

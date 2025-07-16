@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { message, conversationHistory = [] } = await req.json();
+    const { message, conversationHistory = [], customization = null } = await req.json();
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
@@ -21,13 +21,28 @@ serve(async (req) => {
       throw new Error('Neither GEMINI_API_KEY nor OPENAI_API_KEY configured');
     }
 
-    // Add system message to establish AI identity
+    // Build system message with customization
+    let systemMessage = 'You are SSGPT, a large language model. When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I\'m a computer program designed to process information and respond to a wide range of prompts and questions. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don\'t have personal experiences, feelings, or a physical body." When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.';
+    
+    // Add customization if available
+    if (customization && customization.enableForNewChats) {
+      if (customization.nickname) {
+        systemMessage += ` The user prefers to be called "${customization.nickname}".`;
+      }
+      if (customization.profession) {
+        systemMessage += ` The user works as a ${customization.profession}.`;
+      }
+      if (customization.traits && customization.traits.length > 0) {
+        systemMessage += ` Please embody these traits in your responses: ${customization.traits.join(', ')}.`;
+      }
+    }
+
     const contents = [{
       role: 'user',
-      parts: [{ text: 'You are SSGPT, a large language model. When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I\'m a computer program designed to process information and respond to a wide range of prompts and questions. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don\'t have personal experiences, feelings, or a physical body." When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.' }]
+      parts: [{ text: systemMessage }]
     }, {
       role: 'model',
-      parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity.' }]
+      parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity. I will also consider any customization preferences provided.' }]
     }];
 
     // Format conversation history for Gemini
@@ -120,7 +135,7 @@ serve(async (req) => {
       
       // Format conversation history for OpenAI
       const messages = [
-        { role: 'system', content: 'You are SSGPT, a large language model. When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I\'m a computer program designed to process information and respond to a wide range of prompts and questions. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don\'t have personal experiences, feelings, or a physical body." When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.' }
+        { role: 'system', content: systemMessage }
       ];
 
       // Add conversation history
