@@ -20,6 +20,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [shouldAutoFocus, setShouldAutoFocus] = React.useState(false);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -27,6 +28,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       behavior: 'smooth'
     });
   }, [messages]);
+
+  // Trigger auto-focus after AI responses
+  useEffect(() => {
+    if (messages.length > 0 && !isLoading) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === 'assistant') {
+        setShouldAutoFocus(prev => !prev); // Toggle to trigger focus
+      }
+    }
+  }, [messages, isLoading]);
   const allPrompts = [
     "Explain quantum computing in simple terms", 
     "Write a Python function to sort an array", 
@@ -104,7 +115,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>
 
         {/* Input Area */}
-        <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} />
+        <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} autoFocus={shouldAutoFocus} />
       </div>;
   }
   return <div className="flex flex-col h-full">
@@ -143,6 +154,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </ScrollArea>
 
       {/* Input Area */}
-      <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} />
+      <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} autoFocus={shouldAutoFocus} />
     </div>;
 };

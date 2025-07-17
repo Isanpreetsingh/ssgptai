@@ -9,11 +9,13 @@ interface ChatInputProps {
   onSendMessage: (message: string) => void;
   isLoading: boolean;
   disabled?: boolean;
+  autoFocus?: boolean;
 }
 export const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage,
   isLoading,
-  disabled = false
+  disabled = false,
+  autoFocus = false
 }) => {
   const [message, setMessage] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -21,6 +23,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const { toast } = useToast();
+
+  // Auto-focus text area when autoFocus prop changes (after AI responses)
+  React.useEffect(() => {
+    if (autoFocus && textareaRef.current && !isLoading) {
+      textareaRef.current.focus();
+    }
+  }, [autoFocus, isLoading]);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading && !disabled) {
@@ -50,14 +59,37 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      // Check if getUserMedia is supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({
+          title: "Microphone not supported",
+          description: "Your browser doesn't support microphone access",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          sampleRate: 44100,
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+      
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: 'audio/webm;codecs=opus'
+      });
       mediaRecorderRef.current = mediaRecorder;
       
       const audioChunks: Blob[] = [];
       
       mediaRecorder.ondataavailable = (event) => {
-        audioChunks.push(event.data);
+        if (event.data.size > 0) {
+          audioChunks.push(event.data);
+        }
       };
       
       mediaRecorder.onstop = async () => {
@@ -66,18 +98,30 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         stream.getTracks().forEach(track => track.stop());
       };
       
-      mediaRecorder.start();
+      mediaRecorder.start(1000); // Collect data every second
       setIsRecording(true);
       
       toast({
         title: "Recording started",
-        description: "Speak into your microphone",
+        description: "Speak into your microphone. Click again to stop.",
       });
     } catch (error) {
       console.error('Error starting recording:', error);
+      let message = "Could not access microphone";
+      
+      if (error instanceof Error) {
+        if (error.name === 'NotAllowedError') {
+          message = "Microphone access denied. Please allow microphone permissions in your browser settings and try again.";
+        } else if (error.name === 'NotFoundError') {
+          message = "No microphone found. Please connect a microphone and try again.";
+        } else if (error.name === 'NotSupportedError') {
+          message = "Audio recording is not supported in your browser.";
+        }
+      }
+      
       toast({
         title: "Recording failed",
-        description: "Could not access microphone",
+        description: message,
         variant: "destructive"
       });
     }
@@ -110,17 +154,30 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         }
         
         if (data?.text) {
-          setMessage(prev => prev + (prev ? ' ' : '') + data.text);
+          const newText = data.text.trim();
+          setMessage(prev => {
+            const combined = prev ? prev + ' ' + newText : newText;
+            return combined;
+          });
           
-          // Auto-resize textarea
-          if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto';
-            textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
-          }
+          // Auto-resize textarea after a brief delay
+          setTimeout(() => {
+            if (textareaRef.current) {
+              textareaRef.current.style.height = 'auto';
+              textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+              textareaRef.current.focus(); // Focus after transcription
+            }
+          }, 100);
           
           toast({
-            title: "Transcription complete",
-            description: "Voice converted to text",
+            title: "Voice recorded",
+            description: "Speech converted to text successfully",
+          });
+        } else {
+          toast({
+            title: "No speech detected",
+            description: "Please try speaking again",
+            variant: "destructive"
           });
         }
       };
