@@ -4,14 +4,15 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ChatMessageProps {
   message: Message;
+  onResendWithStyle?: (style: string) => void;
 }
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
+export const ChatMessage: React.FC<ChatMessageProps> = ({ message, onResendWithStyle }) => {
   const [copied, setCopied] = React.useState(false);
 
   const copyToClipboard = async (text: string) => {
@@ -28,6 +29,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
   };
 
   const isUser = message.role === 'user';
+  const isLongResponse = !isUser && message.content.length > 500;
 
   return (
     <div className={cn(
@@ -109,6 +111,73 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
         )}>
           {formatTime(message.timestamp)}
         </span>
+
+        {/* Style options for long AI responses */}
+        {isLongResponse && onResendWithStyle && (
+          <div className="mt-3 mr-12">
+            <div className="bg-muted/50 rounded-lg p-3 border border-border/50">
+              <p className="text-sm text-muted-foreground mb-3">
+                Let me know if you'd like this in a more formal, funny, or infographic-style version!
+              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2"
+                  onClick={() => copyToClipboard(message.content)}
+                >
+                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 px-2">
+                  <ThumbsUp className="h-3 w-3" />
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 px-2">
+                  <ThumbsDown className="h-3 w-3" />
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 px-2">
+                  <Volume2 className="h-3 w-3" />
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 px-2">
+                  <Edit className="h-3 w-3" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 px-2"
+                  onClick={() => onResendWithStyle?.('formal')}
+                >
+                  <RefreshCw className="h-3 w-3" />
+                </Button>
+                <div className="flex gap-1 ml-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => onResendWithStyle?.('formal')}
+                  >
+                    Formal
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => onResendWithStyle?.('funny')}
+                  >
+                    Funny
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => onResendWithStyle?.('infographic')}
+                  >
+                    Infographic
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
