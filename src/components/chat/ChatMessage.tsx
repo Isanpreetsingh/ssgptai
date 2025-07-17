@@ -6,6 +6,7 @@ import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 interface ChatMessageProps {
   message: Message;
   onResendWithStyle?: (style: string) => void;
@@ -15,10 +16,49 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   onResendWithStyle
 }) => {
   const [copied, setCopied] = React.useState(false);
+  const [isPlaying, setIsPlaying] = React.useState(false);
+  const { toast } = useToast();
   const copyToClipboard = async (text: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const speakMessage = async () => {
+    if (isPlaying) {
+      // Stop current audio
+      window.speechSynthesis.cancel();
+      setIsPlaying(false);
+      return;
+    }
+
+    try {
+      setIsPlaying(true);
+      
+      // Clean the message content from markdown
+      const cleanText = message.content.replace(/[#*`_~\[\]]/g, '').replace(/\n/g, ' ');
+      
+      // Use Web Speech API as fallback
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.onend = () => setIsPlaying(false);
+      utterance.onerror = () => {
+        setIsPlaying(false);
+        toast({
+          title: "Speech Error",
+          description: "Could not read the message aloud",
+          variant: "destructive"
+        });
+      };
+      
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      setIsPlaying(false);
+      toast({
+        title: "Speech Error",
+        description: "Text-to-speech is not supported in your browser",
+        variant: "destructive"
+      });
+    }
   };
   const formatTime = (timestamp: string) => {
     return new Date(timestamp).toLocaleTimeString([], {
@@ -89,8 +129,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 <Button variant="ghost" size="sm" className="h-8 px-2">
                   <ThumbsDown className="h-3 w-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2">
-                  <Volume2 className="h-3 w-3" />
+                <Button variant="ghost" size="sm" className="h-8 px-2" onClick={speakMessage}>
+                  <Volume2 className={cn("h-3 w-3", isPlaying && "text-primary")} />
                 </Button>
                 <Button variant="ghost" size="sm" className="h-8 px-2">
                   <Edit className="h-3 w-3" />
