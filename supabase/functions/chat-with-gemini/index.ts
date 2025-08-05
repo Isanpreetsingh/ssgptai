@@ -17,6 +17,13 @@ serve(async (req) => {
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
+    console.log('API Keys status:', {
+      hasGeminiKey: !!geminiApiKey,
+      hasOpenAIKey: !!openaiApiKey,
+      geminiKeyLength: geminiApiKey?.length || 0,
+      openaiKeyLength: openaiApiKey?.length || 0
+    });
+
     if (!geminiApiKey && !openaiApiKey) {
       throw new Error('Neither GEMINI_API_KEY nor OPENAI_API_KEY configured');
     }
