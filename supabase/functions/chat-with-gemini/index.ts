@@ -180,7 +180,12 @@ serve(async (req) => {
             return new Response(JSON.stringify({ response: generatedText }), {
               headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             });
+          } else {
+            console.log('OpenAI returned empty response:', data);
           }
+        } else {
+          const errorText = await response.text();
+          console.log('OpenAI API error:', response.status, errorText);
         }
       } catch (error) {
         console.log('OpenAI error:', error);
