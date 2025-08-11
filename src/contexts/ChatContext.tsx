@@ -128,6 +128,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         description: message,
         variant: "destructive",
       });
+
+      // Add a graceful assistant fallback so the chat continues
+      const assistantMessage: Message = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content: `I hit a snag reaching my AI services: ${message}. Please try again in a moment.`,
+        timestamp: new Date().toISOString(),
+        type: 'error'
+      };
+      dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false });
     }
