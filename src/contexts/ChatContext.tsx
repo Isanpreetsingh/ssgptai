@@ -121,9 +121,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       }
     } catch (error) {
       console.error('Failed to send message:', error);
+      const message = error instanceof Error ? error.message : 'Failed to send message. Please try again.';
+      dispatch({ type: 'SET_ERROR', payload: message });
       toast({
         title: "Error",
-        description: "Failed to send message. Please try again.",
+        description: message,
         variant: "destructive",
       });
     } finally {
