@@ -5,3 +5,7 @@ verify_jwt = false
 
 [functions.transcribe-audio]
 verify_jwt = false
+
+[functions.web-search]
+verify_jwt = false
+

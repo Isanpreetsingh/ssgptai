@@ -78,6 +78,32 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     dispatch({ type: 'SET_LOADING', payload: true });
 
     try {
+      // Check for realtime web search command
+      const trimmed = content.trim();
+      if (trimmed.toLowerCase().startsWith('/web ')) {
+        const query = trimmed.replace(/^\/web\s+/i, '');
+        const { data, error } = await supabase.functions.invoke('web-search', {
+          body: { query }
+        });
+        if (error) throw new Error(error.message || 'Web search failed');
+
+        const assistantMessage: Message = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: data.response || 'No results found.',
+          timestamp: new Date().toISOString(),
+          type: 'text'
+        };
+        dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
+
+        // Update conversation title if it's the first message
+        if (state.currentMessages.length === 1) {
+          const title = `Web: ${query.length > 30 ? query.substring(0, 30) + '...' : query}`;
+          dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
+        }
+        return; // Skip normal AI flow
+      }
+
       // Get conversation history for context
       const conversationHistory = state.currentMessages.slice(-10); // Last 10 messages for context
       
