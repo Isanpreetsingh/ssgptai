@@ -193,13 +193,19 @@ serve(async (req) => {
     }
 
     // If all services failed
-    throw new Error('All AI services are currently unavailable. Please try again later.');
+    const fallbackMessage = "I'm currently unable to reach my AI services. Please try again shortly.";
+    return new Response(JSON.stringify({ response: fallbackMessage }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    });
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
-    return new Response(JSON.stringify({ 
-      error: error.message || 'An error occurred while processing your request.' 
-    }), {
-      status: 500,
+    // Graceful fallback instead of 500 to avoid breaking the UI
+    const friendly = (error as any)?.message
+      ? `I ran into an issue: ${(error as any).message}. Please try again shortly.`
+      : 'I ran into an issue processing your request. Please try again shortly.';
+    return new Response(JSON.stringify({ response: friendly }), {
+      status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
