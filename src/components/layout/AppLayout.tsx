@@ -5,10 +5,12 @@ import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
-import { Menu, X, Github, ExternalLink } from 'lucide-react';
+import { Menu, X, LogOut, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 const ChatInterface: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const { signOut, user } = useAuth();
   const {
     state,
     startNewConversation,
@@ -57,8 +59,13 @@ const ChatInterface: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="ai-ghost" size="sm" asChild>
-              
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="w-4 h-4" />
+              <span>{user?.email}</span>
+            </div>
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              <LogOut className="w-4 h-4" />
+              Sign Out
             </Button>
           </div>
         </header>
