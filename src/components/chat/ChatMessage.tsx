@@ -68,12 +68,12 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   };
   const isUser = message.role === 'user';
   const isLongResponse = !isUser && message.content.length > 500;
-  return <div className={cn("flex w-full gap-3 p-4 group hover:bg-muted/30 transition-colors duration-200", 
+  return <div className={cn("flex w-full gap-2 sm:gap-3 p-3 sm:p-4 group hover:bg-muted/30 transition-colors duration-200", 
     isUser ? "flex-row-reverse" : "flex-row",
     !isUser && "animate-fade-in"
   )}>
       {/* Avatar */}
-      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium transition-transform duration-300", 
+      <div className={cn("flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-medium transition-transform duration-300", 
         isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border",
         !isUser && "animate-scale-in hover-scale shadow-glow"
       )}>
@@ -81,9 +81,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       </div>
 
       {/* Message Content */}
-      <div className={cn("flex-1 max-w-3xl", isUser ? "flex flex-col items-end" : "")}>
-        <div className={cn("rounded-2xl px-4 py-3 shadow-chat transition-all duration-500", 
-          isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-12 animate-scale-in",
+      <div className={cn("flex-1 max-w-3xl min-w-0", isUser ? "flex flex-col items-end" : "")}>
+        <div className={cn("rounded-2xl px-3 sm:px-4 py-2 sm:py-3 shadow-chat transition-all duration-500", 
+          isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-8 sm:ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-8 sm:mr-12 animate-scale-in",
           !isUser && "hover:shadow-glow hover:scale-[1.02]"
         )}>
           <div className={cn("prose prose-sm max-w-none dark:prose-invert", !isUser && "animate-fade-in")}>
@@ -123,35 +123,35 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         </span>
 
         {/* Style options for long AI responses */}
-        {isLongResponse && onResendWithStyle && <div className="mt-3 mr-12">
-            <div className="bg-muted/50 rounded-lg p-3 border border-border/50">
-              <p className="text-sm text-muted-foreground mb-3">
+        {isLongResponse && onResendWithStyle && <div className="mt-3 mr-8 sm:mr-12">
+            <div className="bg-muted/50 rounded-lg p-2 sm:p-3 border border-border/50">
+              <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                 Let me know if you'd like this in a more formal, funny, or infographic-style version!
               </p>
-              <div className="flex items-center gap-2 flex-wrap">
-                <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => copyToClipboard(message.content)}>
+              <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={() => copyToClipboard(message.content)}>
                   {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2">
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
                   <ThumbsUp className="h-3 w-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2">
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
                   <ThumbsDown className="h-3 w-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2" onClick={speakMessage}>
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={speakMessage}>
                   <Volume2 className={cn("h-3 w-3", isPlaying && "text-primary")} />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2">
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
                   <Edit className="h-3 w-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => onResendWithStyle?.('formal')}>
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={() => onResendWithStyle?.('formal')}>
                   <RefreshCw className="h-3 w-3" />
                 </Button>
-                <div className="flex gap-1 ml-2">
-                  <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => onResendWithStyle?.('formal')}>
+                <div className="flex gap-1 ml-1 sm:ml-2">
+                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('formal')}>
                     Formal
                   </Button>
-                  <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => onResendWithStyle?.('funny')}>
+                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('funny')}>
                     Funny
                   </Button>
                   

@@ -90,35 +90,35 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </p>
 
             {/* Suggested Prompts */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
-              {suggestedPrompts.map((prompt, index) => <Button key={index} variant="ai-outline" className="text-left justify-start h-auto p-4 text-wrap" onClick={() => onSendMessage(prompt)}>
-                  <MessageCircle className="h-4 w-4 mr-3 flex-shrink-0" />
-                  <span className="text-sm">{prompt}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mb-6 sm:mb-8 px-4 sm:px-0">
+              {suggestedPrompts.map((prompt, index) => <Button key={index} variant="ai-outline" className="text-left justify-start h-auto p-3 sm:p-4 text-wrap" onClick={() => onSendMessage(prompt)}>
+                  <MessageCircle className="h-4 w-4 mr-2 sm:mr-3 flex-shrink-0" />
+                  <span className="text-xs sm:text-sm">{prompt}</span>
                 </Button>)}
             </div>
 
             {/* Features */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-muted-foreground">
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
-                  <Bot className="h-6 w-6 text-primary" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-sm text-muted-foreground px-4 sm:px-0">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
+                  <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
-                <h3 className="font-medium text-foreground mb-1">Smart Responses</h3>
-                <p className="text-center">Get detailed answers powered by advanced AI</p>
+                <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Smart Responses</h3>
+                <p className="text-xs sm:text-sm">Get detailed answers powered by advanced AI</p>
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
-                  <MessageCircle className="h-6 w-6 text-primary" />
+              <div className="flex flex-col items-center text-center">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
+                  <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
-                <h3 className="font-medium text-foreground mb-1">Code Generation</h3>
-                <p className="text-center">Generate, explain, and debug code in any language</p>
+                <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Code Generation</h3>
+                <p className="text-xs sm:text-sm">Generate, explain, and debug code in any language</p>
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-3">
-                  <Sparkles className="h-6 w-6 text-primary" />
+              <div className="flex flex-col items-center text-center sm:col-span-1 col-span-1">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
+                  <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
-                <h3 className="font-medium text-foreground mb-1">Creative Tasks</h3>
-                <p className="text-center">Writing, brainstorming, and creative problem solving</p>
+                <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Creative Tasks</h3>
+                <p className="text-xs sm:text-sm">Writing, brainstorming, and creative problem solving</p>
               </div>
             </div>
           </div>

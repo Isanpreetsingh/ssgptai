@@ -192,10 +192,23 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       setIsTranscribing(false);
     }
   };
-  return <div className="border-t border-border bg-background/80 backdrop-blur-sm p-4">
-      <form onSubmit={handleSubmit} className="flex gap-3 max-w-4xl mx-auto">
+  return <div className="border-t border-border bg-background/80 backdrop-blur-sm p-3 sm:p-4">
+      <form onSubmit={handleSubmit} className="flex gap-2 sm:gap-3 max-w-4xl mx-auto">
         <div className="flex-1 relative">
-          <Textarea ref={textareaRef} value={message} onChange={handleTextChange} onKeyDown={handleKeyDown} placeholder="Type your message... (Press Enter to send, Shift+Enter for new line)" disabled={isLoading || disabled} className={cn("min-h-[44px] max-h-[200px] resize-none pr-12", "border-border/40 focus:border-primary/40", "transition-all duration-200")} rows={1} />
+          <Textarea 
+            ref={textareaRef} 
+            value={message} 
+            onChange={handleTextChange} 
+            onKeyDown={handleKeyDown} 
+            placeholder="Type your message... (Press Enter to send, Shift+Enter for new line)" 
+            disabled={isLoading || disabled} 
+            className={cn(
+              "min-h-[44px] sm:min-h-[48px] max-h-[200px] resize-none pr-12 text-base sm:text-sm",
+              "border-border/40 focus:border-primary/40",
+              "transition-all duration-200"
+            )} 
+            rows={1} 
+          />
           
           {/* Character count - shown when approaching limit */}
           {message.length > 1000 && <span className="absolute bottom-2 left-3 text-xs text-muted-foreground">
@@ -210,7 +223,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           disabled={isLoading || disabled || isTranscribing}
           onClick={isRecording ? stopRecording : startRecording}
           className={cn(
-            "self-end mb-1 mr-2",
+            "self-end mb-1 mr-1 sm:mr-2 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]",
             isRecording && "bg-red-500 hover:bg-red-600 text-white border-red-500"
           )}
         >
@@ -223,12 +236,18 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           )}
         </Button>
         
-        <Button type="submit" variant="send" size="send-icon" disabled={!message.trim() || isLoading || disabled} className="self-end mb-1">
+        <Button 
+          type="submit" 
+          variant="send" 
+          size="send-icon" 
+          disabled={!message.trim() || isLoading || disabled} 
+          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
+        >
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>
       
       {/* Hint text */}
-      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto">SSGPT can make mistakes. Please verify important information.</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto px-2">SSGPT can make mistakes. Please verify important information.</p>
     </div>;
 };
