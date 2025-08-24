@@ -135,25 +135,25 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           {messages.map(message => <ChatMessage key={message.id} message={message} onResendWithStyle={handleResendWithStyle} />)}
           
           {/* Loading indicator */}
-          {isLoading && <div className="flex w-full gap-3 p-4">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-chat-bubble-assistant border border-border flex items-center justify-center text-xs font-medium">
+          {isLoading && <div className="flex w-full gap-3 p-4 animate-fade-in">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-chat-bubble-assistant border border-border flex items-center justify-center text-xs font-medium animate-pulse shadow-glow">
                 AI
               </div>
               <div className="flex-1 max-w-3xl mr-12">
-                <div className="rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat">
+                <div className="rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat animate-scale-in">
                   <div className="flex items-center space-x-2">
                     <div className="flex space-x-1">
-                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce shadow-glow" style={{
                     animationDelay: '0ms'
                   }}></div>
-                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce shadow-glow" style={{
                     animationDelay: '150ms'
                   }}></div>
-                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{
+                      <div className="w-2 h-2 bg-primary rounded-full animate-bounce shadow-glow" style={{
                     animationDelay: '300ms'
                   }}></div>
                     </div>
-                    <span className="text-sm text-muted-foreground">AI is thinking...</span>
+                    <span className="text-sm text-muted-foreground animate-pulse">AI is thinking...</span>
                   </div>
                 </div>
               </div>

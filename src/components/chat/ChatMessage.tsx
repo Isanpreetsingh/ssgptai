@@ -68,16 +68,25 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   };
   const isUser = message.role === 'user';
   const isLongResponse = !isUser && message.content.length > 500;
-  return <div className={cn("flex w-full gap-3 p-4 group hover:bg-muted/30 transition-colors duration-200", isUser ? "flex-row-reverse" : "flex-row")}>
+  return <div className={cn("flex w-full gap-3 p-4 group hover:bg-muted/30 transition-colors duration-200", 
+    isUser ? "flex-row-reverse" : "flex-row",
+    !isUser && "animate-fade-in"
+  )}>
       {/* Avatar */}
-      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium", isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border")}>
+      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium transition-transform duration-300", 
+        isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border",
+        !isUser && "animate-scale-in hover-scale shadow-glow"
+      )}>
         {isUser ? "You" : "AI"}
       </div>
 
       {/* Message Content */}
       <div className={cn("flex-1 max-w-3xl", isUser ? "flex flex-col items-end" : "")}>
-        <div className={cn("rounded-2xl px-4 py-3 shadow-chat", isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-12")}>
-          <div className="prose prose-sm max-w-none dark:prose-invert">
+        <div className={cn("rounded-2xl px-4 py-3 shadow-chat transition-all duration-500", 
+          isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-12 animate-scale-in",
+          !isUser && "hover:shadow-glow hover:scale-[1.02]"
+        )}>
+          <div className={cn("prose prose-sm max-w-none dark:prose-invert", !isUser && "animate-fade-in")}>
             <ReactMarkdown components={{
             code: ({
               node,
