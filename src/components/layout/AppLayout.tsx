@@ -5,11 +5,10 @@ import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
-import { Menu, X, LogOut, User } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { LogOut, User } from 'lucide-react';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 const ChatInterface: React.FC = () => {
-  const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const { signOut, user } = useAuth();
   const {
     state,
@@ -29,28 +28,25 @@ const ChatInterface: React.FC = () => {
     }
     await sendMessage(content);
   };
-  return <div className="flex h-screen bg-background overflow-hidden">
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
-
+  return (
+    <div className="flex h-screen bg-background w-full">
       {/* Sidebar */}
-      <div className={cn(
-        "fixed md:relative inset-y-0 left-0 z-50 transform transition-transform duration-200 ease-in-out",
-        "w-full max-w-sm sm:w-80 md:w-72 lg:w-80",
-        "md:transform-none",
-        sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-      )}>
-        <ChatHistory conversations={state.conversations} activeConversationId={state.activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation} onDeleteConversation={deleteConversation} onClearAll={clearAllConversations} onRenameConversation={renameConversation} />
-      </div>
+      <ChatHistory 
+        conversations={state.conversations} 
+        activeConversationId={state.activeConversationId} 
+        onSelectConversation={selectConversation} 
+        onNewConversation={startNewConversation} 
+        onDeleteConversation={deleteConversation} 
+        onClearAll={clearAllConversations} 
+        onRenameConversation={renameConversation} 
+      />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
         <header className="flex items-center justify-between p-3 sm:p-4 border-b border-border bg-background/80 backdrop-blur-sm">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            <Button variant="ghost" size="icon" className="md:hidden flex-shrink-0" onClick={() => setSidebarOpen(!sidebarOpen)}>
-              {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
+            <SidebarTrigger className="flex-shrink-0" />
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <img 
                 src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
@@ -81,14 +77,17 @@ const ChatInterface: React.FC = () => {
           <ChatArea messages={state.currentMessages} isLoading={state.isLoading} onSendMessage={handleSendMessage} onNewConversation={startNewConversation} />
         </div>
       </div>
-    </div>;
+    </div>
+  );
 };
 export const AppLayout: React.FC = () => {
   console.log('AppLayout rendering');
   return (
     <CustomizationProvider>
       <ChatProvider>
-        <ChatInterface />
+        <SidebarProvider defaultOpen={false}>
+          <ChatInterface />
+        </SidebarProvider>
       </ChatProvider>
     </CustomizationProvider>
   );
