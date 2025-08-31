@@ -17,7 +17,8 @@ const ChatInterface: React.FC = () => {
     selectConversation,
     sendMessage,
     deleteConversation,
-    clearAllConversations
+    clearAllConversations,
+    renameConversation
   } = useChatContext();
   const handleSendMessage = async (content: string) => {
     // If no active conversation, create a new one
@@ -39,7 +40,7 @@ const ChatInterface: React.FC = () => {
         "md:transform-none",
         sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
       )}>
-        <ChatHistory conversations={state.conversations} activeConversationId={state.activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation} onDeleteConversation={deleteConversation} onClearAll={clearAllConversations} />
+        <ChatHistory conversations={state.conversations} activeConversationId={state.activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation} onDeleteConversation={deleteConversation} onClearAll={clearAllConversations} onRenameConversation={renameConversation} />
       </div>
 
       {/* Main Content */}

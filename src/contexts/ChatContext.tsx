@@ -11,6 +11,7 @@ interface ChatContextType {
   sendMessage: (content: string) => Promise<void>;
   deleteConversation: (conversationId: string) => void;
   clearAllConversations: () => void;
+  renameConversation: (conversationId: string, title: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -186,6 +187,14 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     });
   };
 
+  const renameConversation = (conversationId: string, title: string) => {
+    dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: conversationId, title } });
+    toast({
+      title: "Conversation renamed",
+      description: "The conversation title has been updated.",
+    });
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -195,6 +204,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         sendMessage,
         deleteConversation,
         clearAllConversations,
+        renameConversation,
       }}
     >
       {children}

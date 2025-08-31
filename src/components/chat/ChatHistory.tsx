@@ -8,7 +8,8 @@ import {
   Trash2, 
   MoreHorizontal,
   Search,
-  Settings
+  Settings,
+  Edit3
 } from 'lucide-react';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Conversation } from '@/types/chat';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +30,7 @@ interface ChatHistoryProps {
   onNewConversation: () => void;
   onDeleteConversation: (id: string) => void;
   onClearAll: () => void;
+  onRenameConversation: (id: string, title: string) => void;
 }
 
 export const ChatHistory: React.FC<ChatHistoryProps> = ({
@@ -36,10 +39,29 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
   onSelectConversation,
   onNewConversation,
   onDeleteConversation,
-  onClearAll
+  onClearAll,
+  onRenameConversation
 }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [customizationOpen, setCustomizationOpen] = React.useState(false);
+  const [renameDialogOpen, setRenameDialogOpen] = React.useState(false);
+  const [renamingConversation, setRenamingConversation] = React.useState<Conversation | null>(null);
+  const [newTitle, setNewTitle] = React.useState('');
+
+  const handleRename = (conversation: Conversation) => {
+    setRenamingConversation(conversation);
+    setNewTitle(conversation.title);
+    setRenameDialogOpen(true);
+  };
+
+  const handleRenameSubmit = () => {
+    if (renamingConversation && newTitle.trim()) {
+      onRenameConversation(renamingConversation.id, newTitle.trim());
+      setRenameDialogOpen(false);
+      setRenamingConversation(null);
+      setNewTitle('');
+    }
+  };
 
   const filteredConversations = conversations.filter(conv =>
     conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -162,6 +184,15 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                         <DropdownMenuItem 
                           onClick={(e) => {
                             e.stopPropagation();
+                            handleRename(conversation);
+                          }}
+                        >
+                          <Edit3 className="h-4 w-4 mr-2" />
+                          Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={(e) => {
+                            e.stopPropagation();
                             onDeleteConversation(conversation.id);
                           }}
                           className="text-destructive"
@@ -199,6 +230,34 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
         open={customizationOpen}
         onOpenChange={setCustomizationOpen}
       />
+
+      <Dialog open={renameDialogOpen} onOpenChange={setRenameDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename Conversation</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Enter new title..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleRenameSubmit();
+                }
+              }}
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setRenameDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleRenameSubmit} disabled={!newTitle.trim()}>
+                Rename
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
