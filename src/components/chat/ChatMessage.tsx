@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { TypewriterText } from './TypewriterText';
 interface ChatMessageProps {
   message: Message;
   onResendWithStyle?: (style: string) => void;
@@ -86,35 +87,39 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-8 sm:ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-8 sm:mr-12 animate-scale-in",
           !isUser && "hover:shadow-glow hover:scale-[1.02]"
         )}>
-          <div className={cn("prose prose-sm max-w-none dark:prose-invert", !isUser && "animate-fade-in")}>
-            <ReactMarkdown components={{
-            code: ({
-              node,
-              className,
-              children,
-              ...props
-            }) => {
-              const match = /language-(\w+)/.exec(className || '');
-              const language = match ? match[1] : '';
-              const isInline = !language;
-              if (!isInline && language) {
-                return <div className="relative group">
-                        <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
-                          {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                        </Button>
-                        <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-                          {String(children).replace(/\n$/, '')}
-                        </SyntaxHighlighter>
-                      </div>;
-              }
-              return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>
-                      {children}
-                    </code>;
-            }
-          }}>
-              {message.content}
-            </ReactMarkdown>
-          </div>
+          {isUser ? (
+            <div className="prose prose-sm max-w-none dark:prose-invert">
+              <ReactMarkdown components={{
+                code: ({
+                  node,
+                  className,
+                  children,
+                  ...props
+                }) => {
+                  const match = /language-(\w+)/.exec(className || '');
+                  const language = match ? match[1] : '';
+                  const isInline = !language;
+                  if (!isInline && language) {
+                    return <div className="relative group">
+                            <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
+                              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                            </Button>
+                            <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
+                              {String(children).replace(/\n$/, '')}
+                            </SyntaxHighlighter>
+                          </div>;
+                  }
+                  return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>
+                          {children}
+                        </code>;
+                }
+              }}>
+                {message.content}
+              </ReactMarkdown>
+            </div>
+          ) : (
+            <TypewriterText text={message.content} speed={20} />
+          )}
         </div>
         
         {/* Timestamp */}
