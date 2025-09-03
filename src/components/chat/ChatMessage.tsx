@@ -11,12 +11,10 @@ import { TypewriterText } from './TypewriterText';
 interface ChatMessageProps {
   message: Message;
   onResendWithStyle?: (style: string) => void;
-  shouldAnimate?: boolean;
 }
 export const ChatMessage: React.FC<ChatMessageProps> = ({
   message,
-  onResendWithStyle,
-  shouldAnimate = false
+  onResendWithStyle
 }) => {
   const [copied, setCopied] = React.useState(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
@@ -120,39 +118,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               </ReactMarkdown>
             </div>
           ) : (
-            shouldAnimate ? (
-              <TypewriterText text={message.content} speed={1} />
-            ) : (
-              <div className="prose prose-sm max-w-none dark:prose-invert">
-                <ReactMarkdown components={{
-                  code: ({
-                    node,
-                    className,
-                    children,
-                    ...props
-                  }) => {
-                    const match = /language-(\w+)/.exec(className || '');
-                    const language = match ? match[1] : '';
-                    const isInline = !language;
-                    if (!isInline && language) {
-                      return <div className="relative group">
-                              <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
-                                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                              </Button>
-                              <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-                                {String(children).replace(/\n$/, '')}
-                              </SyntaxHighlighter>
-                            </div>;
-                    }
-                    return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>
-                            {children}
-                          </code>;
-                  }
-                }}>
-                  {message.content}
-                </ReactMarkdown>
-              </div>
-            )
+            <TypewriterText text={message.content} speed={20} />
           )}
         </div>
         
