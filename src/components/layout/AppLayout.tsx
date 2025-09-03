@@ -19,6 +19,15 @@ const ChatInterface: React.FC = () => {
     clearAllConversations,
     renameConversation
   } = useChatContext();
+  
+  // Find the latest assistant message for animation
+  const latestAssistantMessageId = React.useMemo(() => {
+    const assistantMessages = state.currentMessages
+      .filter(msg => msg.role === 'assistant')
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return assistantMessages.length > 0 ? assistantMessages[0].id : undefined;
+  }, [state.currentMessages]);
+  
   const handleSendMessage = async (content: string) => {
     // If no active conversation, create a new one
     if (!state.activeConversationId) {
@@ -74,7 +83,13 @@ const ChatInterface: React.FC = () => {
 
         {/* Chat Area */}
         <div className="flex-1 overflow-hidden">
-          <ChatArea messages={state.currentMessages} isLoading={state.isLoading} onSendMessage={handleSendMessage} onNewConversation={startNewConversation} />
+          <ChatArea 
+            messages={state.currentMessages} 
+            isLoading={state.isLoading} 
+            onSendMessage={handleSendMessage} 
+            onNewConversation={startNewConversation}
+            latestMessageId={latestAssistantMessageId}
+          />
         </div>
       </div>
     </div>

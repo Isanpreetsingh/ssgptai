@@ -11,12 +11,14 @@ interface ChatAreaProps {
   isLoading: boolean;
   onSendMessage: (message: string) => void;
   onNewConversation: () => void;
+  latestMessageId?: string;
 }
 export const ChatArea: React.FC<ChatAreaProps> = ({
   messages,
   isLoading,
   onSendMessage,
-  onNewConversation
+  onNewConversation,
+  latestMessageId
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -132,7 +134,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* Messages Area */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div className="max-w-4xl mx-auto">
-          {messages.map(message => <ChatMessage key={message.id} message={message} onResendWithStyle={handleResendWithStyle} />)}
+          {messages.map(message => (
+            <ChatMessage 
+              key={message.id} 
+              message={message} 
+              onResendWithStyle={handleResendWithStyle}
+              shouldAnimate={message.id === latestMessageId && message.role === 'assistant'}
+            />
+          ))}
           
           {/* Loading indicator */}
           {isLoading && <div className="flex w-full gap-3 p-4 animate-fade-in">
