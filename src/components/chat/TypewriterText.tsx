@@ -13,7 +13,7 @@ interface TypewriterTextProps {
 
 export const TypewriterText: React.FC<TypewriterTextProps> = ({
   text,
-  speed = 15,
+  speed = 0.1,
   onComplete
 }) => {
   const [displayedText, setDisplayedText] = useState('');

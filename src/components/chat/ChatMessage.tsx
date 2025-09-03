@@ -121,7 +121,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             </div>
           ) : (
             shouldAnimate ? (
-              <TypewriterText text={message.content} speed={15} />
+              <TypewriterText text={message.content} speed={0.1} />
             ) : (
               <div className="prose prose-sm max-w-none dark:prose-invert">
                 <ReactMarkdown components={{
