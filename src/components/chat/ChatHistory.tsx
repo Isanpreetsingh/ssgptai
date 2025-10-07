@@ -254,23 +254,22 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
             </ScrollArea>
           </SidebarGroupContent>
 
-          {/* Footer */}
-          {sidebarOpen && (
-            <div className="p-4 border-t border-sidebar-border mt-auto">
-              <Button 
-                variant="ai-ghost" 
-                size="sm" 
-                className="w-full"
-                onClick={() => {
-                  console.log('Settings button clicked, opening customization dialog');
-                  setCustomizationOpen(true);
-                }}
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
-              </Button>
-            </div>
-          )}
+          {/* Footer - Settings always visible */}
+          <div className="p-4 border-t border-sidebar-border mt-auto">
+            <Button 
+              variant="ai-ghost" 
+              size={sidebarOpen ? "sm" : "icon"}
+              className={sidebarOpen ? "w-full" : "w-12 h-12"}
+              onClick={() => {
+                console.log('Settings button clicked, opening customization dialog');
+                setCustomizationOpen(true);
+              }}
+              title={!sidebarOpen ? "Settings" : undefined}
+            >
+              <Settings className="h-4 w-4" />
+              {sidebarOpen && <span className="ml-2">Settings</span>}
+            </Button>
+          </div>
         </SidebarGroup>
       </SidebarContent>
 
