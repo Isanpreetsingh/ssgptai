@@ -14,10 +14,18 @@ serve(async (req) => {
 
   try {
     const { message, conversationHistory = [], customization = null } = await req.json();
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
-    if (!lovableApiKey) {
-      throw new Error('LOVABLE_API_KEY not configured');
+    console.log('API Keys status:', {
+      hasGeminiKey: !!geminiApiKey,
+      hasOpenAIKey: !!openaiApiKey,
+      geminiKeyLength: geminiApiKey?.length || 0,
+      openaiKeyLength: openaiApiKey?.length || 0
+    });
+
+    if (!geminiApiKey && !openaiApiKey) {
+      throw new Error('Neither GEMINI_API_KEY nor OPENAI_API_KEY configured');
     }
 
     // Build system message with customization
@@ -36,68 +44,162 @@ serve(async (req) => {
       }
     }
 
-    // Format messages for Lovable AI Gateway (OpenAI-compatible format)
-    const messages = [
-      { role: 'system', content: systemMessage }
-    ];
+    const contents = [{
+      role: 'user',
+      parts: [{ text: systemMessage }]
+    }, {
+      role: 'model',
+      parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity. I will also consider any customization preferences provided.' }]
+    }];
+
+    // Format conversation history for Gemini
+    const historyContents = conversationHistory.map((msg: any) => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    }));
 
     // Add conversation history
-    conversationHistory.forEach((msg: any) => {
-      messages.push({
-        role: msg.role === 'assistant' ? 'assistant' : 'user',
-        content: msg.content
-      });
+    contents.push(...historyContents);
+
+    // Add the current message
+    contents.push({
+      role: 'user',
+      parts: [{ text: message }]
     });
 
-    // Add current message
-    messages.push({ role: 'user', content: message });
+    let generatedText = '';
 
-    console.log('Calling Lovable AI Gateway with google/gemini-2.5-flash');
+    // Try Gemini first if available
+    if (geminiApiKey) {
+      const models = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-pro'];
+      let geminiSuccess = false;
 
-    try {
-      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${lovableApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
-          messages,
-          temperature: 0.7,
-          max_tokens: 2048,
-        }),
-      });
+      for (const model of models) {
+        try {
+          console.log(`Trying Gemini model: ${model}`);
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              contents,
+              generationConfig: {
+                temperature: 0.7,
+                topK: 40,
+                topP: 0.95,
+                maxOutputTokens: 2048,
+              },
+              safetySettings: [
+                {
+                  category: "HARM_CATEGORY_HARASSMENT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_HATE_SPEECH",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                },
+                {
+                  category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                }
+              ]
+            }),
+          });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Lovable AI Gateway error:', response.status, errorText);
-        
-        if (response.status === 429) {
-          throw new Error('Rate limit exceeded. Please try again in a moment.');
-        } else if (response.status === 402) {
-          throw new Error('AI credits exhausted. Please add credits to continue.');
+          if (response.ok) {
+            const data = await response.json();
+            generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (generatedText) {
+              console.log(`Successfully used Gemini model: ${model}`);
+              geminiSuccess = true;
+              break;
+            }
+          } else if (response.status !== 503) {
+            // For non-503 errors, don't try other models
+            const err = await response.text();
+            console.log('Gemini error', response.status, err);
+            break;
+          }
+        } catch (error) {
+          console.log(`Error with Gemini model ${model}:`, error);
+          continue;
         }
-        
-        throw new Error(`AI Gateway error: ${response.status}`);
       }
 
-      const data = await response.json();
-      const generatedText = data.choices?.[0]?.message?.content || '';
-      
-      if (!generatedText) {
-        console.error('Empty response from AI Gateway:', data);
-        throw new Error('Empty response from AI service');
+      if (geminiSuccess) {
+        return new Response(JSON.stringify({ response: generatedText }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-
-      console.log('Successfully generated response');
-      return new Response(JSON.stringify({ response: generatedText }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    } catch (error) {
-      console.error('Error calling Lovable AI Gateway:', error);
-      throw error;
     }
+
+    // Fallback to OpenAI if Gemini failed or not available
+    if (openaiApiKey) {
+      console.log('Falling back to OpenAI');
+      
+      // Format conversation history for OpenAI
+      const messages = [
+        { role: 'system', content: systemMessage }
+      ];
+
+      // Add conversation history
+      conversationHistory.forEach((msg: any) => {
+        messages.push({
+          role: msg.role === 'assistant' ? 'assistant' : 'user',
+          content: msg.content
+        });
+      });
+
+      // Add current message
+      messages.push({ role: 'user', content: message });
+
+      try {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${openaiApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages,
+            temperature: 0.7,
+            max_tokens: 2048,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          generatedText = data.choices?.[0]?.message?.content || '';
+          
+          if (generatedText) {
+            console.log('Successfully used OpenAI');
+            return new Response(JSON.stringify({ response: generatedText }), {
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          } else {
+            console.log('OpenAI returned empty response:', data);
+          }
+        } else {
+          const errorText = await response.text();
+          console.log('OpenAI API error:', response.status, errorText);
+        }
+      } catch (error) {
+        console.log('OpenAI error:', error);
+      }
+    }
+
+    // If all services failed
+    const fallbackMessage = "I'm currently unable to reach my AI services. Please try again shortly.";
+    return new Response(JSON.stringify({ response: fallbackMessage }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    });
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
     
