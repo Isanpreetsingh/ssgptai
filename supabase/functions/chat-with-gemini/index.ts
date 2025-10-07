@@ -100,11 +100,23 @@ serve(async (req) => {
     }
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
-    // Graceful fallback instead of 500 to avoid breaking the UI
-    const friendly = (error as any)?.message
-      ? `I ran into an issue: ${(error as any).message}. Please try again shortly.`
-      : 'I ran into an issue processing your request. Please try again shortly.';
-    return new Response(JSON.stringify({ response: friendly }), {
+    
+    // Return specific error messages based on error type
+    let errorMessage = 'I ran into an issue processing your request. Please try again shortly.';
+    
+    if (error instanceof Error) {
+      if (error.message.includes('Rate limit')) {
+        errorMessage = 'I\'m receiving too many requests right now. Please wait a moment and try again.';
+      } else if (error.message.includes('credits')) {
+        errorMessage = 'AI credits are exhausted. Please contact support or try again later.';
+      } else if (error.message.includes('LOVABLE_API_KEY')) {
+        errorMessage = 'AI service configuration error. Please contact support.';
+      } else {
+        errorMessage = `Error: ${error.message}`;
+      }
+    }
+    
+    return new Response(JSON.stringify({ response: errorMessage }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
