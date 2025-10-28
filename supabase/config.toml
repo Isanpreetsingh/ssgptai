@@ -1,11 +1,11 @@
 project_id = "muimqzdoxiambcxcnhiu"
 
 [functions.chat-with-gemini]
-verify_jwt = false
+verify_jwt = true
 
 [functions.transcribe-audio]
-verify_jwt = false
+verify_jwt = true
 
 [functions.web-search]
-verify_jwt = false
+verify_jwt = true
 

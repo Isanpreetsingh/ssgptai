@@ -13,19 +13,48 @@ serve(async (req) => {
   }
 
   try {
+    // Verify authentication
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { message, conversationHistory = [], customization = null } = await req.json();
+    
+    // Validate inputs
+    if (!message || typeof message !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Invalid request' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (message.trim().length > 4000) {
+      return new Response(
+        JSON.stringify({ response: 'Your message is too long. Please keep it under 4000 characters.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!Array.isArray(conversationHistory) || conversationHistory.length > 50) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid request' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
-    console.log('API Keys status:', {
-      hasGeminiKey: !!geminiApiKey,
-      hasOpenAIKey: !!openaiApiKey,
-      geminiKeyLength: geminiApiKey?.length || 0,
-      openaiKeyLength: openaiApiKey?.length || 0
-    });
-
     if (!geminiApiKey && !openaiApiKey) {
-      throw new Error('Neither GEMINI_API_KEY nor OPENAI_API_KEY configured');
+      console.error('Configuration error: No AI API keys available');
+      return new Response(
+        JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Build system message with customization
@@ -53,10 +82,13 @@ serve(async (req) => {
     }];
 
     // Format conversation history for Gemini
-    const historyContents = conversationHistory.map((msg: any) => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }]
-    }));
+    const historyContents = conversationHistory
+      .filter((msg: any) => msg?.role && msg?.content)
+      .slice(-10)
+      .map((msg: any) => ({
+        role: msg.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(msg.content).substring(0, 10000) }]
+      }));
 
     // Add conversation history
     contents.push(...historyContents);
@@ -76,7 +108,6 @@ serve(async (req) => {
 
       for (const model of models) {
         try {
-          console.log(`Trying Gemini model: ${model}`);
           const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
             method: 'POST',
             headers: {
@@ -115,18 +146,16 @@ serve(async (req) => {
             const data = await response.json();
             generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
             if (generatedText) {
-              console.log(`Successfully used Gemini model: ${model}`);
               geminiSuccess = true;
               break;
             }
           } else if (response.status !== 503) {
             // For non-503 errors, don't try other models
-            const err = await response.text();
-            console.log('Gemini error', response.status, err);
+            console.error(`AI service error: ${response.status}`);
             break;
           }
         } catch (error) {
-          console.log(`Error with Gemini model ${model}:`, error);
+          console.error(`Error with model:`, error);
           continue;
         }
       }
@@ -140,23 +169,18 @@ serve(async (req) => {
 
     // Fallback to OpenAI if Gemini failed or not available
     if (openaiApiKey) {
-      console.log('Falling back to OpenAI');
-      
       // Format conversation history for OpenAI
       const messages = [
-        { role: 'system', content: systemMessage }
+        { role: 'system', content: systemMessage },
+        ...conversationHistory
+          .filter((msg: any) => msg?.role && msg?.content)
+          .slice(-10)
+          .map((msg: any) => ({
+            role: msg.role === 'assistant' ? 'assistant' : 'user',
+            content: String(msg.content).substring(0, 10000)
+          })),
+        { role: 'user', content: message }
       ];
-
-      // Add conversation history
-      conversationHistory.forEach((msg: any) => {
-        messages.push({
-          role: msg.role === 'assistant' ? 'assistant' : 'user',
-          content: msg.content
-        });
-      });
-
-      // Add current message
-      messages.push({ role: 'user', content: message });
 
       try {
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -178,49 +202,33 @@ serve(async (req) => {
           generatedText = data.choices?.[0]?.message?.content || '';
           
           if (generatedText) {
-            console.log('Successfully used OpenAI');
             return new Response(JSON.stringify({ response: generatedText }), {
               headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             });
-          } else {
-            console.log('OpenAI returned empty response:', data);
           }
+        } else if (response.status === 429) {
+          return new Response(
+            JSON.stringify({ response: 'Service is experiencing high demand. Please try again in a moment.' }),
+            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
         } else {
-          const errorText = await response.text();
-          console.log('OpenAI API error:', response.status, errorText);
+          console.error('OpenAI API error:', response.status);
         }
       } catch (error) {
-        console.log('OpenAI error:', error);
+        console.error('OpenAI error:', error);
       }
     }
 
     // If all services failed
-    const fallbackMessage = "I'm currently unable to reach my AI services. Please try again shortly.";
-    return new Response(JSON.stringify({ response: fallbackMessage }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200,
-    });
+    return new Response(
+      JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 }
+    );
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
-    
-    // Return specific error messages based on error type
-    let errorMessage = 'I ran into an issue processing your request. Please try again shortly.';
-    
-    if (error instanceof Error) {
-      if (error.message.includes('Rate limit')) {
-        errorMessage = 'I\'m receiving too many requests right now. Please wait a moment and try again.';
-      } else if (error.message.includes('credits')) {
-        errorMessage = 'AI credits are exhausted. Please contact support or try again later.';
-      } else if (error.message.includes('LOVABLE_API_KEY')) {
-        errorMessage = 'AI service configuration error. Please contact support.';
-      } else {
-        errorMessage = `Error: ${error.message}`;
-      }
-    }
-    
-    return new Response(JSON.stringify({ response: errorMessage }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ response: 'An error occurred processing your request. Please try again.' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

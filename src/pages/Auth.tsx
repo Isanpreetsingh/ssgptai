@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2, Sparkles } from 'lucide-react';
+import { authSchema } from '@/lib/validation';
+import { toast } from 'sonner';
 
 const Auth: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -22,17 +24,37 @@ const Auth: React.FC = () => {
     setLoading(true);
 
     try {
+      // Validate inputs
+      const validationData = isLogin 
+        ? { email, password }
+        : { email, password, fullName };
+      
+      const result = authSchema.safeParse(validationData);
+      
+      if (!result.success) {
+        const firstError = result.error.errors[0];
+        toast.error(firstError.message);
+        setLoading(false);
+        return;
+      }
+
       if (isLogin) {
         const { error } = await signIn(email, password);
-        if (!error) {
+        if (error) {
+          toast.error(error.message || 'Failed to sign in');
+        } else {
           navigate('/');
         }
       } else {
         const { error } = await signUp(email, password, fullName);
-        if (!error) {
-          // Stay on auth page for email verification
+        if (error) {
+          toast.error(error.message || 'Failed to sign up');
+        } else {
+          toast.success('Account created! Please check your email to verify.');
         }
       }
+    } catch (error: any) {
+      console.error('Authentication error:', error);
     } finally {
       setLoading(false);
     }
@@ -42,9 +64,11 @@ const Auth: React.FC = () => {
     setGoogleLoading(true);
     try {
       const { error } = await signInWithGoogle();
-      if (!error) {
-        // OAuth redirect will handle navigation
+      if (error) {
+        toast.error(error.message || 'Failed to sign in with Google');
       }
+    } catch (error: any) {
+      console.error('Google sign-in error:', error);
     } finally {
       setGoogleLoading(false);
     }

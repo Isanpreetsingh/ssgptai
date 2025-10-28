@@ -42,10 +42,30 @@ serve(async (req) => {
   }
 
   try {
+    // Verify authentication
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { audio } = await req.json()
     
-    if (!audio) {
-      throw new Error('No audio data provided')
+    if (!audio || typeof audio !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Invalid audio data' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate audio size (roughly 10MB base64 limit)
+    if (audio.length > 14000000) {
+      return new Response(
+        JSON.stringify({ error: 'Audio file too large' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Process audio in chunks
@@ -67,7 +87,20 @@ serve(async (req) => {
     })
 
     if (!response.ok) {
-      throw new Error(`OpenAI API error: ${await response.text()}`)
+      const status = response.status;
+      console.error(`Transcription service error: ${status}`);
+      
+      if (status === 429) {
+        return new Response(
+          JSON.stringify({ error: 'Service is busy. Please try again in a moment.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      return new Response(
+        JSON.stringify({ error: 'Transcription service temporarily unavailable' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const result = await response.json()
@@ -78,8 +111,9 @@ serve(async (req) => {
     )
 
   } catch (error) {
+    console.error('Error in transcribe-audio:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'An error occurred during transcription' }),
       {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

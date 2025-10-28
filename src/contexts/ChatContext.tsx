@@ -83,10 +83,19 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       const trimmed = content.trim();
       if (trimmed.toLowerCase().startsWith('/web ')) {
         const query = trimmed.replace(/^\/web\s+/i, '');
+        
+        // Validate query length
+        if (query.length > 500) {
+          throw new Error('Search query too long (max 500 characters)');
+        }
+        
         const { data, error } = await supabase.functions.invoke('web-search', {
           body: { query }
         });
-        if (error) throw new Error(error.message || 'Web search failed');
+        
+        if (error) {
+          throw new Error('Web search service is temporarily unavailable');
+        }
 
         const assistantMessage: Message = {
           id: crypto.randomUUID(),
@@ -102,11 +111,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
           const title = `Web: ${query.length > 30 ? query.substring(0, 30) + '...' : query}`;
           dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
         }
-        return; // Skip normal AI flow
+        return;
       }
 
-      // Get conversation history for context
-      const conversationHistory = state.currentMessages.slice(-10); // Last 10 messages for context
+      // Validate message length
+      if (content.trim().length > 4000) {
+        throw new Error('Message too long (max 4000 characters)');
+      }
+
+      // Get conversation history for context (limit to last 10 messages)
+      const conversationHistory = state.currentMessages.slice(-10);
       
       // Get customization settings from localStorage
       const customizationSettings = localStorage.getItem('ssgpt-customization');
@@ -128,7 +142,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       });
 
       if (error) {
-        throw new Error(error.message || 'Failed to get AI response');
+        throw new Error('AI service is temporarily unavailable');
       }
 
       const assistantMessage: Message = {
@@ -160,7 +174,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: `I hit a snag reaching my AI services: ${message}. Please try again in a moment.`,
+        content: `I'm having trouble processing your request. Please try again in a moment.`,
         timestamp: new Date().toISOString(),
         type: 'error'
       };
