@@ -5,8 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
-import { Loader2, Sparkles, Bot } from 'lucide-react';
-import ssgptHologram from '@/assets/ssgpt-ai-hologram.jpg';
+import { Loader2, Sparkles } from 'lucide-react';
 
 const Auth: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -54,27 +53,7 @@ const Auth: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-chat flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
-        {/* Hero Section */}
-        <div className="hidden lg:block space-y-6">
-          <div className="relative">
-            <img 
-              src={ssgptHologram}
-              alt="SSGPT AI Hologram"
-              className="w-full h-[600px] object-cover rounded-xl shadow-glow"
-            />
-            <div className="absolute inset-0 bg-gradient-primary bg-opacity-10 rounded-xl flex items-center justify-center">
-              <div className="text-center text-primary-foreground space-y-4">
-                <Bot className="w-16 h-16 mx-auto animate-pulse" />
-                <h1 className="text-4xl font-bold">SSGPT</h1>
-                <p className="text-lg opacity-90">Your Advanced AI Assistant</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Auth Form */}
-        <div className="w-full max-w-md mx-auto">
+      <div className="w-full max-w-md mx-auto">
           <Card className="shadow-elegant border-border/50 bg-card/80 backdrop-blur-sm">
             <CardHeader className="space-y-1 text-center">
               <div className="flex items-center justify-center gap-3 mb-4">
@@ -216,8 +195,7 @@ const Auth: React.FC = () => {
                 </Button>
               </div>
             </CardContent>
-          </Card>
-        </div>
+        </Card>
       </div>
     </div>
   );
