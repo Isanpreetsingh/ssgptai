@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { customizationSchema } from '@/lib/validation';
 
 export interface CustomizationSettings {
   nickname: string;
@@ -38,15 +39,17 @@ export const CustomizationProvider: React.FC<CustomizationProviderProps> = ({ ch
   console.log('CustomizationProvider rendering');
   const [settings, setSettings] = useState<CustomizationSettings>(defaultSettings);
 
-  // Load settings from localStorage on mount
+  // Load settings from localStorage on mount with validation
   useEffect(() => {
     const savedSettings = localStorage.getItem('ssgpt-customization');
     if (savedSettings) {
       try {
         const parsed = JSON.parse(savedSettings);
-        setSettings({ ...defaultSettings, ...parsed });
+        const validated = customizationSchema.parse(parsed);
+        setSettings({ ...defaultSettings, ...validated });
       } catch (error) {
-        console.error('Failed to parse customization settings:', error);
+        console.error('Invalid customization settings, resetting:', error);
+        localStorage.removeItem('ssgpt-customization');
       }
     }
   }, []);

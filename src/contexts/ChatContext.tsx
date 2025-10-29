@@ -3,6 +3,7 @@ import { ChatState, Conversation, Message } from '@/types/chat';
 import { chatReducer, initialChatState } from '@/reducers/chatReducer';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { chatStateSchema, customizationSchema } from '@/lib/validation';
 
 interface ChatContextType {
   state: ChatState;
@@ -32,15 +33,17 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
   const { toast } = useToast();
 
-  // Load chat history from localStorage on mount
+  // Load chat history from localStorage on mount with validation
   useEffect(() => {
     const savedState = localStorage.getItem('chat-history');
     if (savedState) {
       try {
         const parsedState = JSON.parse(savedState);
-        dispatch({ type: 'LOAD_STATE', payload: parsedState });
+        const validatedState = chatStateSchema.parse(parsedState) as ChatState;
+        dispatch({ type: 'LOAD_STATE', payload: validatedState });
       } catch (error) {
-        console.error('Failed to load chat history:', error);
+        console.error('Invalid chat history, resetting:', error);
+        localStorage.removeItem('chat-history');
       }
     }
   }, []);
@@ -122,14 +125,15 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Get conversation history for context (limit to last 10 messages)
       const conversationHistory = state.currentMessages.slice(-10);
       
-      // Get customization settings from localStorage
+      // Get customization settings from localStorage with validation
       const customizationSettings = localStorage.getItem('ssgpt-customization');
       let customization = null;
       if (customizationSettings) {
         try {
-          customization = JSON.parse(customizationSettings);
+          const parsed = JSON.parse(customizationSettings);
+          customization = customizationSchema.parse(parsed);
         } catch (error) {
-          console.error('Failed to parse customization settings:', error);
+          console.error('Invalid customization settings, ignoring:', error);
         }
       }
       

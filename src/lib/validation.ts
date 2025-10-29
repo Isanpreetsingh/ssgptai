@@ -46,3 +46,35 @@ export const searchQuerySchema = z.object({
     .max(10)
     .optional()
 });
+
+// localStorage validation schemas
+export const messageSchema = z.object({
+  id: z.string(),
+  role: z.enum(['user', 'assistant']),
+  content: z.string().max(10000),
+  timestamp: z.string(),
+  type: z.string().optional()
+});
+
+export const conversationSchema = z.object({
+  id: z.string(),
+  title: z.string().max(200),
+  timestamp: z.string(),
+  messages: z.array(messageSchema).max(100),
+  lastMessage: z.string().optional()
+});
+
+export const chatStateSchema = z.object({
+  conversations: z.array(conversationSchema).max(50),
+  activeConversationId: z.string().nullable(),
+  currentMessages: z.array(messageSchema).max(100),
+  isLoading: z.boolean(),
+  error: z.string().nullable()
+});
+
+export const customizationSchema = z.object({
+  nickname: z.string().max(50),
+  profession: z.string().max(100),
+  traits: z.array(z.string().max(50)).max(10),
+  enableForNewChats: z.boolean()
+});
