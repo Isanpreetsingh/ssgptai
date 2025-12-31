@@ -8,14 +8,21 @@ import {
   MoreHorizontal,
   Search,
   Settings,
-  Edit3
+  Edit3,
+  Download,
+  FileText,
+  FileCode
 } from 'lucide-react';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,6 +38,8 @@ import {
 } from '@/components/ui/sidebar';
 import { Conversation } from '@/types/chat';
 import { cn } from '@/lib/utils';
+import { exportConversation, exportAllConversations } from '@/lib/exportConversation';
+import { toast } from 'sonner';
 
 interface ChatHistoryProps {
   conversations: Conversation[];
@@ -73,6 +82,24 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
     }
   };
 
+  const handleExport = async (conversation: Conversation, format: 'txt' | 'md' | 'pdf') => {
+    try {
+      await exportConversation(conversation, format);
+      toast.success(`Conversation exported as ${format.toUpperCase()}`);
+    } catch (error) {
+      toast.error('Failed to export conversation');
+    }
+  };
+
+  const handleExportAll = async (format: 'txt' | 'md') => {
+    try {
+      await exportAllConversations(conversations, format);
+      toast.success(`All conversations exported as ${format.toUpperCase()}`);
+    } catch (error) {
+      toast.error('Failed to export conversations');
+    }
+  };
+
   const filteredConversations = conversations.filter(conv =>
     conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     conv.lastMessage?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -107,6 +134,23 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <Download className="h-4 w-4 mr-2" />
+                          Export All
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          <DropdownMenuItem onClick={() => handleExportAll('txt')}>
+                            <FileText className="h-4 w-4 mr-2" />
+                            As Text (.txt)
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleExportAll('md')}>
+                            <FileCode className="h-4 w-4 mr-2" />
+                            As Markdown (.md)
+                          </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={onClearAll} className="text-destructive">
                         <Trash2 className="h-4 w-4 mr-2" />
                         Clear all conversations
@@ -231,6 +275,36 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                                     <Edit3 className="h-4 w-4 mr-2" />
                                     Rename
                                   </DropdownMenuItem>
+                                  <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+                                      <Download className="h-4 w-4 mr-2" />
+                                      Export
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                      <DropdownMenuItem onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleExport(conversation, 'txt');
+                                      }}>
+                                        <FileText className="h-4 w-4 mr-2" />
+                                        As Text (.txt)
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleExport(conversation, 'md');
+                                      }}>
+                                        <FileCode className="h-4 w-4 mr-2" />
+                                        As Markdown (.md)
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleExport(conversation, 'pdf');
+                                      }}>
+                                        <FileText className="h-4 w-4 mr-2" />
+                                        As PDF (Print)
+                                      </DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                  </DropdownMenuSub>
+                                  <DropdownMenuSeparator />
                                   <DropdownMenuItem 
                                     onClick={(e) => {
                                       e.stopPropagation();
