@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { LogOut, User } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 const ChatInterface: React.FC = () => {
   const { signOut, user } = useAuth();
   const {
@@ -65,6 +66,7 @@ const ChatInterface: React.FC = () => {
               <User className="w-4 h-4 flex-shrink-0" />
               <span className="truncate max-w-32 lg:max-w-none">{user?.email}</span>
             </div>
+            <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={signOut} className="flex-shrink-0">
               <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline ml-1">Sign Out</span>
