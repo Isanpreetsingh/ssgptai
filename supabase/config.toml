@@ -3,9 +3,6 @@ project_id = "muimqzdoxiambcxcnhiu"
 [functions.chat-with-gemini]
 verify_jwt = true
 
-[functions.chat-stream]
-verify_jwt = false
-
 [functions.transcribe-audio]
 verify_jwt = true
 
