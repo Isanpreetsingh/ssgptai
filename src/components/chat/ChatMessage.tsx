@@ -4,7 +4,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,11 +18,34 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 }) => {
   const [copied, setCopied] = React.useState(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
+  const [imageLoaded, setImageLoaded] = React.useState(false);
   const { toast } = useToast();
+
   const copyToClipboard = async (text: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const downloadImage = async (imageUrl: string) => {
+    try {
+      const link = document.createElement('a');
+      link.href = imageUrl;
+      link.download = `ssgpt-image-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast({
+        title: "Image downloaded",
+        description: "The image has been saved to your downloads.",
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: "Could not download the image.",
+        variant: "destructive"
+      });
+    }
   };
 
   const speakMessage = async () => {
@@ -87,7 +110,45 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-8 sm:ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-8 sm:mr-12 animate-scale-in",
           !isUser && "hover:shadow-glow hover:scale-[1.02]"
         )}>
-          {isUser ? (
+          {/* Image Message */}
+          {message.type === 'image' && message.imageUrl && (
+            <div className="space-y-3">
+              <div className="relative group/image">
+                {!imageLoaded && (
+                  <div className="w-full h-64 bg-muted rounded-lg animate-pulse flex items-center justify-center">
+                    <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                )}
+                <img 
+                  src={message.imageUrl} 
+                  alt="Generated image"
+                  className={cn(
+                    "max-w-full rounded-lg transition-opacity duration-300",
+                    imageLoaded ? "opacity-100" : "opacity-0 h-0"
+                  )}
+                  onLoad={() => setImageLoaded(true)}
+                />
+                {imageLoaded && (
+                  <div className="absolute top-2 right-2 opacity-0 group-hover/image:opacity-100 transition-opacity flex gap-1">
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="h-8 w-8 p-0"
+                      onClick={() => downloadImage(message.imageUrl!)}
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {message.content && (
+                <p className="text-sm text-muted-foreground">{message.content}</p>
+              )}
+            </div>
+          )}
+          
+          {/* Text Message */}
+          {message.type !== 'image' && isUser && (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
                 code: ({
@@ -117,7 +178,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 {message.content}
               </ReactMarkdown>
             </div>
-          ) : (
+          )}
+          
+          {message.type !== 'image' && !isUser && (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
                 code: ({

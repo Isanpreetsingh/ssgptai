@@ -3,7 +3,8 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
-  type?: 'text' | 'code' | 'error';
+  type?: 'text' | 'code' | 'error' | 'image';
+  imageUrl?: string;
 }
 
 export interface Conversation {
