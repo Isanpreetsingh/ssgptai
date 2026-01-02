@@ -13,6 +13,7 @@ type ChatAction =
   | { type: 'START_NEW_CONVERSATION'; payload: Conversation }
   | { type: 'SELECT_CONVERSATION'; payload: string }
   | { type: 'ADD_MESSAGE'; payload: Message }
+  | { type: 'UPDATE_MESSAGE'; payload: { id: string; content: string } }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'DELETE_CONVERSATION'; payload: string }
@@ -67,6 +68,33 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
         ...state,
         conversations: updatedConversations,
         currentMessages: [...state.currentMessages, action.payload],
+      };
+
+    case 'UPDATE_MESSAGE':
+      const updatedConvsForMessage = state.conversations.map(conv => {
+        if (conv.id === state.activeConversationId) {
+          return {
+            ...conv,
+            messages: conv.messages.map(msg =>
+              msg.id === action.payload.id
+                ? { ...msg, content: action.payload.content }
+                : msg
+            ),
+            lastMessage: action.payload.content.substring(0, 50) + 
+              (action.payload.content.length > 50 ? '...' : ''),
+          };
+        }
+        return conv;
+      });
+
+      return {
+        ...state,
+        conversations: updatedConvsForMessage,
+        currentMessages: state.currentMessages.map(msg =>
+          msg.id === action.payload.id
+            ? { ...msg, content: action.payload.content }
+            : msg
+        ),
       };
 
     case 'SET_LOADING':

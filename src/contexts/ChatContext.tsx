@@ -137,27 +137,95 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         }
       }
       
-      const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
-        body: {
-          message: content,
-          conversationHistory,
-          customization
-        }
-      });
-
-      if (error) {
-        throw new Error('AI service is temporarily unavailable');
-      }
-
+      // Create a placeholder message for streaming
+      const assistantMessageId = crypto.randomUUID();
       const assistantMessage: Message = {
-        id: crypto.randomUUID(),
+        id: assistantMessageId,
         role: 'assistant',
-        content: data.response || 'Sorry, I could not generate a response.',
+        content: '',
         timestamp: new Date().toISOString(),
         type: 'text'
       };
-
       dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
+
+      // Use streaming endpoint
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/chat-stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({
+          message: content,
+          conversationHistory,
+          customization
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('AI service is temporarily unavailable');
+      }
+
+      if (!response.body) {
+        throw new Error('No response body');
+      }
+
+      // Read the stream
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedContent = '';
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        
+        // Process complete lines
+        let newlineIndex: number;
+        while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
+          let line = buffer.slice(0, newlineIndex);
+          buffer = buffer.slice(newlineIndex + 1);
+
+          if (line.endsWith('\r')) line = line.slice(0, -1);
+          if (line.startsWith(':') || line.trim() === '') continue;
+          if (!line.startsWith('data: ')) continue;
+
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === '[DONE]') break;
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const deltaContent = parsed.choices?.[0]?.delta?.content;
+            if (deltaContent) {
+              accumulatedContent += deltaContent;
+              dispatch({ 
+                type: 'UPDATE_MESSAGE', 
+                payload: { id: assistantMessageId, content: accumulatedContent } 
+              });
+            }
+          } catch {
+            // Skip invalid JSON chunks
+          }
+        }
+      }
+
+      // Ensure final content is set
+      if (accumulatedContent) {
+        dispatch({ 
+          type: 'UPDATE_MESSAGE', 
+          payload: { id: assistantMessageId, content: accumulatedContent } 
+        });
+      } else {
+        dispatch({ 
+          type: 'UPDATE_MESSAGE', 
+          payload: { id: assistantMessageId, content: 'Sorry, I could not generate a response.' } 
+        });
+      }
       
       // Update conversation title if it's the first message
       if (state.currentMessages.length === 1) {
