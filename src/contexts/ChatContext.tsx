@@ -82,8 +82,47 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     dispatch({ type: 'SET_LOADING', payload: true });
 
     try {
-      // Check for realtime web search command
       const trimmed = content.trim();
+      
+      // Check for image generation command
+      if (trimmed.toLowerCase().startsWith('/image ')) {
+        const prompt = trimmed.replace(/^\/image\s+/i, '');
+        
+        if (prompt.length > 2000) {
+          throw new Error('Image prompt too long (max 2000 characters)');
+        }
+        
+        const { data, error } = await supabase.functions.invoke('generate-image', {
+          body: { prompt }
+        });
+        
+        if (error) {
+          throw new Error('Image generation service is temporarily unavailable');
+        }
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        const assistantMessage: Message = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: data.description || `Here's the generated image for: "${prompt}"`,
+          timestamp: new Date().toISOString(),
+          type: 'image',
+          imageUrl: data.imageUrl
+        };
+        dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
+
+        // Update conversation title if it's the first message
+        if (state.currentMessages.length === 1) {
+          const title = `Image: ${prompt.length > 25 ? prompt.substring(0, 25) + '...' : prompt}`;
+          dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
+        }
+        return;
+      }
+      
+      // Check for realtime web search command
       if (trimmed.toLowerCase().startsWith('/web ')) {
         const query = trimmed.replace(/^\/web\s+/i, '');
         
