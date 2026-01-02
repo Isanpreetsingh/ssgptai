@@ -73,6 +73,7 @@ serve(async (req) => {
     }
 
     // Try OpenAI streaming first (better streaming support)
+    let openaiWorked = false;
     if (openaiApiKey) {
       const messages = [
         { role: 'system', content: systemMessage },
@@ -103,6 +104,7 @@ serve(async (req) => {
         });
 
         if (response.ok && response.body) {
+          openaiWorked = true;
           return new Response(response.body, {
             headers: { 
               ...corsHeaders, 
@@ -113,21 +115,15 @@ serve(async (req) => {
           });
         }
         
-        if (response.status === 429) {
-          return new Response(
-            JSON.stringify({ error: 'Rate limit exceeded' }),
-            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
-        
-        console.error('OpenAI streaming error:', response.status);
+        // Log error but don't return - fall through to Gemini
+        console.log('OpenAI streaming failed with status:', response.status, '- falling back to Gemini');
       } catch (error) {
-        console.error('OpenAI streaming error:', error);
+        console.error('OpenAI streaming error:', error, '- falling back to Gemini');
       }
     }
 
-    // Fallback to Gemini streaming
-    if (geminiApiKey) {
+    // Fallback to Gemini streaming (or use as primary if OpenAI not available)
+    if (geminiApiKey && !openaiWorked) {
       const contents = [
         { role: 'user', parts: [{ text: systemMessage }] },
         { role: 'model', parts: [{ text: 'Understood. I am SSGPT.' }] },
