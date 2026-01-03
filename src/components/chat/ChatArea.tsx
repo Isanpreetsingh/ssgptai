@@ -69,7 +69,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* Welcome Message */}
             <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Your SSGPT</h1>
-            <p className="text-lg text-muted-foreground mb-8 leading-relaxed">I'm here to help you with coding, questions, image generation explanations, and creative tasks. Ask me anything or try one of the suggestions below.</p>
+            <p className="text-lg text-muted-foreground mb-8 leading-relaxed">I'm here to help you with coding, questions, image generation, explanations, and creative tasks. Ask me anything or try one of the suggestions below.</p>
 
             {/* Suggested Prompts */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mb-6 sm:mb-8 px-4 sm:px-0">
