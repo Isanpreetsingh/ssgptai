@@ -48,12 +48,48 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     }
   }, []);
 
-  // Save to localStorage whenever state changes
+  // Save to localStorage whenever state changes (with quota handling)
   useEffect(() => {
     if (state.conversations.length > 0) {
-      localStorage.setItem('chat-history', JSON.stringify(state));
+      try {
+        // Create a sanitized state that doesn't store large base64 images
+        const sanitizedState = {
+          ...state,
+          conversations: state.conversations.map(conv => ({
+            ...conv,
+            messages: conv.messages.map(msg => {
+              // Skip storing base64 image data - only keep external URLs
+              if (msg.imageUrl && msg.imageUrl.startsWith('data:')) {
+                return { ...msg, imageUrl: undefined, content: msg.content || 'Image (expired - regenerate to view)' };
+              }
+              return msg;
+            })
+          }))
+        };
+        localStorage.setItem('chat-history', JSON.stringify(sanitizedState));
+      } catch (error) {
+        if (error instanceof Error && error.name === 'QuotaExceededError') {
+          console.warn('localStorage quota exceeded, pruning old conversations');
+          // Remove oldest conversations to free space
+          const prunedConversations = state.conversations.slice(0, Math.max(10, Math.floor(state.conversations.length / 2)));
+          try {
+            localStorage.setItem('chat-history', JSON.stringify({
+              ...state,
+              conversations: prunedConversations
+            }));
+            toast({
+              title: "Storage limit reached",
+              description: "Some older conversations were removed to free up space.",
+              variant: "destructive",
+            });
+          } catch {
+            // If still failing, clear all
+            localStorage.removeItem('chat-history');
+          }
+        }
+      }
     }
-  }, [state]);
+  }, [state, toast]);
 
   const startNewConversation = () => {
     const newConversation: Conversation = {
