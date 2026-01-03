@@ -11,7 +11,8 @@ import {
   Edit3,
   Download,
   FileText,
-  FileCode
+  FileCode,
+  HardDrive
 } from 'lucide-react';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
@@ -40,6 +41,25 @@ import { Conversation } from '@/types/chat';
 import { cn } from '@/lib/utils';
 import { exportConversation, exportAllConversations } from '@/lib/exportConversation';
 import { toast } from 'sonner';
+import { Progress } from '@/components/ui/progress';
+
+const getStorageSize = () => {
+  let total = 0;
+  for (const key in localStorage) {
+    if (localStorage.hasOwnProperty(key)) {
+      total += localStorage.getItem(key)?.length || 0;
+    }
+  }
+  return total;
+};
+
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const STORAGE_LIMIT = 5 * 1024 * 1024; // 5MB typical localStorage limit
 
 interface ChatHistoryProps {
   conversations: Conversation[];
@@ -66,6 +86,22 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
   const [renameDialogOpen, setRenameDialogOpen] = React.useState(false);
   const [renamingConversation, setRenamingConversation] = React.useState<Conversation | null>(null);
   const [newTitle, setNewTitle] = React.useState('');
+  const [storageSize, setStorageSize] = React.useState(getStorageSize());
+
+  React.useEffect(() => {
+    setStorageSize(getStorageSize());
+  }, [conversations]);
+
+  const storagePercent = Math.min((storageSize / STORAGE_LIMIT) * 100, 100);
+  const isStorageHigh = storagePercent > 70;
+  const isStorageCritical = storagePercent > 90;
+
+  const handleClearStorage = () => {
+    localStorage.removeItem('chat-history');
+    onClearAll();
+    setStorageSize(getStorageSize());
+    toast.success('Storage cleared successfully');
+  };
 
   const handleRename = (conversation: Conversation) => {
     setRenamingConversation(conversation);
@@ -328,8 +364,42 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
             </ScrollArea>
           </SidebarGroupContent>
 
-          {/* Footer - Settings always visible */}
-          <div className="p-4 border-t border-sidebar-border mt-auto">
+          {/* Footer - Storage & Settings */}
+          <div className="p-4 border-t border-sidebar-border mt-auto space-y-3">
+            {sidebarOpen && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <HardDrive className="h-3 w-3" />
+                    <span>Storage</span>
+                  </div>
+                  <span className={cn(
+                    "font-medium",
+                    isStorageCritical ? "text-destructive" : isStorageHigh ? "text-yellow-500" : "text-muted-foreground"
+                  )}>
+                    {formatBytes(storageSize)} / {formatBytes(STORAGE_LIMIT)}
+                  </span>
+                </div>
+                <Progress 
+                  value={storagePercent} 
+                  className={cn(
+                    "h-1.5",
+                    isStorageCritical ? "[&>div]:bg-destructive" : isStorageHigh ? "[&>div]:bg-yellow-500" : ""
+                  )}
+                />
+                {isStorageHigh && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full text-xs h-7"
+                    onClick={handleClearStorage}
+                  >
+                    <Trash2 className="h-3 w-3 mr-1.5" />
+                    Clear All Data
+                  </Button>
+                )}
+              </div>
+            )}
             <Button 
               variant="ai-ghost" 
               size={sidebarOpen ? "sm" : "icon"}
