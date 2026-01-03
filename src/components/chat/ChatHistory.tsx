@@ -12,7 +12,8 @@ import {
   Download,
   FileText,
   FileCode,
-  HardDrive
+  HardDrive,
+  Share2
 } from 'lucide-react';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
@@ -69,6 +70,7 @@ interface ChatHistoryProps {
   onDeleteConversation: (id: string) => void;
   onClearAll: () => void;
   onRenameConversation: (id: string, title: string) => void;
+  onShareConversation: (conversation: Conversation) => void;
 }
 
 export const ChatHistory: React.FC<ChatHistoryProps> = ({
@@ -78,7 +80,8 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
   onNewConversation,
   onDeleteConversation,
   onClearAll,
-  onRenameConversation
+  onRenameConversation,
+  onShareConversation
 }) => {
   const { open: sidebarOpen } = useSidebar();
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -310,6 +313,15 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                                   >
                                     <Edit3 className="h-4 w-4 mr-2" />
                                     Rename
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onShareConversation(conversation);
+                                    }}
+                                  >
+                                    <Share2 className="h-4 w-4 mr-2" />
+                                    {conversation.isShared ? 'Manage Share' : 'Share'}
                                   </DropdownMenuItem>
                                   <DropdownMenuSub>
                                     <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>

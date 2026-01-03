@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
@@ -9,6 +9,9 @@ import { LogOut, User } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { ShareDialog } from '@/components/chat/ShareDialog';
+import { Conversation } from '@/types/chat';
+
 const ChatInterface: React.FC = () => {
   const { signOut, user } = useAuth();
   const {
@@ -18,8 +21,16 @@ const ChatInterface: React.FC = () => {
     sendMessage,
     deleteConversation,
     clearAllConversations,
-    renameConversation
+    renameConversation,
+    shareConversation,
+    unshareConversation,
+    isSharing
   } = useChatContext();
+
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [sharingConversation, setSharingConversation] = useState<Conversation | null>(null);
+  const [shareInfo, setShareInfo] = useState<{ shareId?: string; viewCount: number }>({ viewCount: 0 });
+
   const handleSendMessage = async (content: string) => {
     // If no active conversation, create a new one
     if (!state.activeConversationId) {
@@ -29,6 +40,37 @@ const ChatInterface: React.FC = () => {
     }
     await sendMessage(content);
   };
+
+  const handleShareConversation = async (conversation: Conversation) => {
+    setSharingConversation(conversation);
+    if (conversation.shareId) {
+      // Fetch latest share info
+      const result = await shareConversation(conversation.id);
+      if (result) {
+        setShareInfo({ shareId: result.shareId, viewCount: result.viewCount });
+      }
+    } else {
+      setShareInfo({ shareId: undefined, viewCount: 0 });
+    }
+    setShareDialogOpen(true);
+  };
+
+  const handleShare = async () => {
+    if (!sharingConversation) return;
+    const result = await shareConversation(sharingConversation.id);
+    if (result) {
+      setShareInfo({ shareId: result.shareId, viewCount: result.viewCount });
+      // Update the conversation reference with new share info
+      setSharingConversation(prev => prev ? { ...prev, shareId: result.shareId, isShared: true } : null);
+    }
+  };
+
+  const handleUnshare = async () => {
+    if (!sharingConversation) return;
+    await unshareConversation(sharingConversation.id);
+    setShareInfo({ shareId: undefined, viewCount: 0 });
+  };
+
   return (
     <div className="flex h-screen bg-background w-full">
       {/* Sidebar */}
@@ -39,7 +81,8 @@ const ChatInterface: React.FC = () => {
         onNewConversation={startNewConversation} 
         onDeleteConversation={deleteConversation} 
         onClearAll={clearAllConversations} 
-        onRenameConversation={renameConversation} 
+        onRenameConversation={renameConversation}
+        onShareConversation={handleShareConversation}
       />
 
       {/* Main Content */}
@@ -79,9 +122,24 @@ const ChatInterface: React.FC = () => {
           <ChatArea messages={state.currentMessages} isLoading={state.isLoading} onSendMessage={handleSendMessage} onNewConversation={startNewConversation} />
         </div>
       </div>
+
+      {/* Share Dialog */}
+      {sharingConversation && (
+        <ShareDialog
+          open={shareDialogOpen}
+          onOpenChange={setShareDialogOpen}
+          conversationTitle={sharingConversation.title}
+          shareId={shareInfo.shareId}
+          viewCount={shareInfo.viewCount}
+          isSharing={isSharing}
+          onShare={handleShare}
+          onUnshare={handleUnshare}
+        />
+      )}
     </div>
   );
 };
+
 export const AppLayout: React.FC = () => {
   console.log('AppLayout rendering');
   return (

@@ -13,6 +13,9 @@ export interface Conversation {
   timestamp: string;
   messages: Message[];
   lastMessage?: string;
+  shareId?: string;
+  isShared?: boolean;
+  shareViewCount?: number;
 }
 
 export interface ChatState {
