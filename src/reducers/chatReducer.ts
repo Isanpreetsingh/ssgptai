@@ -17,7 +17,8 @@ type ChatAction =
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'DELETE_CONVERSATION'; payload: string }
   | { type: 'CLEAR_ALL_CONVERSATIONS' }
-  | { type: 'UPDATE_CONVERSATION_TITLE'; payload: { id: string; title: string } };
+  | { type: 'UPDATE_CONVERSATION_TITLE'; payload: { id: string; title: string } }
+  | { type: 'UPDATE_CONVERSATION_SHARE'; payload: { id: string; shareId?: string; isShared: boolean } };
 
 export const chatReducer = (state: ChatState, action: ChatAction): ChatState => {
   switch (action.type) {
@@ -106,6 +107,16 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
         conversations: state.conversations.map(conv =>
           conv.id === action.payload.id
             ? { ...conv, title: action.payload.title }
+            : conv
+        ),
+      };
+
+    case 'UPDATE_CONVERSATION_SHARE':
+      return {
+        ...state,
+        conversations: state.conversations.map(conv =>
+          conv.id === action.payload.id
+            ? { ...conv, shareId: action.payload.shareId, isShared: action.payload.isShared }
             : conv
         ),
       };

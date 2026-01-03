@@ -44,12 +44,51 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_conversations: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          messages: Json
+          share_id: string
+          title: string
+          user_id: string
+          view_count: number | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          messages: Json
+          share_id: string
+          title: string
+          user_id: string
+          view_count?: number | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          messages?: Json
+          share_id?: string
+          title?: string
+          user_id?: string
+          view_count?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      increment_share_view_count: {
+        Args: { p_share_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

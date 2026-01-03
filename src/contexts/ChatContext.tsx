@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useState } from 'react';
 import { ChatState, Conversation, Message } from '@/types/chat';
 import { chatReducer, initialChatState } from '@/reducers/chatReducer';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { chatStateSchema, customizationSchema } from '@/lib/validation';
+import { generateShareId } from '@/lib/sharing';
 
 interface ChatContextType {
   state: ChatState;
@@ -13,6 +14,9 @@ interface ChatContextType {
   deleteConversation: (conversationId: string) => void;
   clearAllConversations: () => void;
   renameConversation: (conversationId: string, title: string) => void;
+  shareConversation: (conversationId: string) => Promise<{ shareId: string; viewCount: number } | null>;
+  unshareConversation: (conversationId: string) => Promise<void>;
+  isSharing: boolean;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -31,6 +35,7 @@ interface ChatProviderProps {
 
 export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
+  const [isSharing, setIsSharing] = useState(false);
   const { toast } = useToast();
 
   // Load chat history from localStorage on mount with validation
@@ -288,6 +293,80 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     });
   };
 
+  const shareConversation = async (conversationId: string): Promise<{ shareId: string; viewCount: number } | null> => {
+    const conversation = state.conversations.find(c => c.id === conversationId);
+    if (!conversation) return null;
+
+    // Check if already shared
+    if (conversation.shareId) {
+      // Fetch updated view count
+      const { data } = await supabase
+        .from('shared_conversations')
+        .select('view_count, share_id')
+        .eq('share_id', conversation.shareId)
+        .maybeSingle();
+      
+      if (data) {
+        return { shareId: data.share_id, viewCount: data.view_count };
+      }
+    }
+
+    setIsSharing(true);
+    try {
+      const shareId = generateShareId();
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { error } = await supabase
+        .from('shared_conversations')
+        .insert([{
+          share_id: shareId,
+          user_id: user.id,
+          title: conversation.title,
+          messages: JSON.parse(JSON.stringify(conversation.messages)),
+        }]);
+
+      if (error) throw error;
+
+      // Update local state
+      dispatch({ 
+        type: 'UPDATE_CONVERSATION_SHARE', 
+        payload: { id: conversationId, shareId, isShared: true } 
+      });
+
+      return { shareId, viewCount: 0 };
+    } catch (error) {
+      console.error('Failed to share conversation:', error);
+      throw error;
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const unshareConversation = async (conversationId: string): Promise<void> => {
+    const conversation = state.conversations.find(c => c.id === conversationId);
+    if (!conversation?.shareId) return;
+
+    try {
+      const { error } = await supabase
+        .from('shared_conversations')
+        .delete()
+        .eq('share_id', conversation.shareId);
+
+      if (error) throw error;
+
+      // Update local state
+      dispatch({ 
+        type: 'UPDATE_CONVERSATION_SHARE', 
+        payload: { id: conversationId, shareId: undefined, isShared: false } 
+      });
+    } catch (error) {
+      console.error('Failed to unshare conversation:', error);
+      throw error;
+    }
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -298,6 +377,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         deleteConversation,
         clearAllConversations,
         renameConversation,
+        shareConversation,
+        unshareConversation,
+        isSharing,
       }}
     >
       {children}
