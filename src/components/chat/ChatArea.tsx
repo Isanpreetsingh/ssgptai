@@ -38,7 +38,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       }
     }
   }, [messages, isLoading]);
-
   const handleResendWithStyle = (style: string) => {
     if (messages.length > 0) {
       const lastUserMessage = [...messages].reverse().find(msg => msg.role === 'user');
@@ -48,21 +47,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       }
     }
   };
-  const allPrompts = [
-    "Explain quantum computing in simple terms", 
-    "Write a Python function to sort an array", 
-    "Create a responsive CSS layout", 
-    "What are React hooks and how do they work?", 
-    "Generate a sample REST API endpoint", 
-    "Explain the difference between SQL and NoSQL",
-    "How does machine learning work?",
-    "Create a simple Node.js server",
-    "What is the difference between let, const, and var?",
-    "Explain async/await in JavaScript",
-    "How to optimize database queries?",
-    "What are design patterns in programming?"
-  ];
-
+  const allPrompts = ["Explain quantum computing in simple terms", "Write a Python function to sort an array", "Create a responsive CSS layout", "What are React hooks and how do they work?", "Generate a sample REST API endpoint", "Explain the difference between SQL and NoSQL", "How does machine learning work?", "Create a simple Node.js server", "What is the difference between let, const, and var?", "Explain async/await in JavaScript", "How to optimize database queries?", "What are design patterns in programming?"];
   const suggestedPrompts = useMemo(() => {
     const shuffled = [...allPrompts].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 6);
@@ -84,10 +69,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* Welcome Message */}
             <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Your SSGPT</h1>
-            <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
-              I'm here to help you with coding, questions, explanations, and creative tasks. 
-              Ask me anything or try one of the suggestions below.
-            </p>
+            <p className="text-lg text-muted-foreground mb-8 leading-relaxed">I'm here to help you with coding, questions, image generation explanations, and creative tasks. Ask me anything or try one of the suggestions below.</p>
 
             {/* Suggested Prompts */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mb-6 sm:mb-8 px-4 sm:px-0">
