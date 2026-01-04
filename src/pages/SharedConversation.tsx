@@ -6,6 +6,17 @@ import { Button } from '@/components/ui/button';
 import { MessageSquare, ArrowLeft, Eye, Calendar, Loader2 } from 'lucide-react';
 import { Message } from '@/types/chat';
 
+interface PublicSharedConversation {
+  id: string;
+  share_id: string;
+  title: string;
+  messages: Message[];
+  created_at: string;
+  expires_at: string | null;
+  view_count: number;
+  is_active: boolean;
+}
+
 interface SharedConversationData {
   id: string;
   share_id: string;
@@ -30,13 +41,13 @@ const SharedConversation: React.FC = () => {
       }
 
       try {
-        // Fetch the shared conversation
+        // Fetch the shared conversation from the public view (excludes user_id for privacy)
         const { data, error: fetchError } = await supabase
-          .from('shared_conversations')
+          .from('public_shared_conversations' as any)
           .select('*')
           .eq('share_id', shareId)
           .eq('is_active', true)
-          .maybeSingle();
+          .maybeSingle() as { data: PublicSharedConversation | null; error: any };
 
         if (fetchError) throw fetchError;
 
@@ -50,8 +61,12 @@ const SharedConversation: React.FC = () => {
         await supabase.rpc('increment_share_view_count', { p_share_id: shareId });
 
         setConversation({
-          ...data,
+          id: data.id,
+          share_id: data.share_id,
+          title: data.title,
           messages: data.messages as unknown as Message[],
+          created_at: data.created_at,
+          view_count: data.view_count,
         });
       } catch (err) {
         console.error('Error fetching shared conversation:', err);
