@@ -82,7 +82,39 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_shared_conversations: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string | null
+          is_active: boolean | null
+          messages: Json | null
+          share_id: string | null
+          title: string | null
+          view_count: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          messages?: Json | null
+          share_id?: string | null
+          title?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          messages?: Json | null
+          share_id?: string | null
+          title?: string | null
+          view_count?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       increment_share_view_count: {
