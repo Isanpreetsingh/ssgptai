@@ -16,7 +16,10 @@ interface ChatContextType {
   renameConversation: (conversationId: string, title: string) => void;
   shareConversation: (conversationId: string) => Promise<{ shareId: string; viewCount: number } | null>;
   unshareConversation: (conversationId: string) => Promise<void>;
+  uploadDocument: (file: File) => Promise<void>;
+  clearDocumentContext: () => void;
   isSharing: boolean;
+  currentDocumentContext?: { fileName: string; content: string; uploadedAt: string };
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -258,12 +261,20 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
           console.error('Invalid customization settings, ignoring:', error);
         }
       }
+
+      // Get document context if available
+      const currentConv = state.conversations.find(c => c.id === state.activeConversationId);
+      const documentContext = currentConv?.documentContext;
       
       const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
           message: content,
           conversationHistory,
-          customization
+          customization,
+          documentContext: documentContext ? {
+            fileName: documentContext.fileName,
+            content: documentContext.content
+          } : null
         }
       });
 
@@ -409,6 +420,87 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     }
   };
 
+  const uploadDocument = async (file: File): Promise<void> => {
+    if (!state.activeConversationId) {
+      throw new Error('No active conversation');
+    }
+
+    // Read file as base64
+    const reader = new FileReader();
+    
+    return new Promise((resolve, reject) => {
+      reader.onload = async () => {
+        try {
+          const base64Content = (reader.result as string).split(',')[1];
+          
+          const { data, error } = await supabase.functions.invoke('parse-document', {
+            body: {
+              fileContent: base64Content,
+              fileName: file.name,
+              fileType: file.type
+            }
+          });
+
+          if (error) throw error;
+          if (data.error) throw new Error(data.error);
+
+          // Store document context
+          dispatch({
+            type: 'SET_DOCUMENT_CONTEXT',
+            payload: {
+              id: state.activeConversationId!,
+              documentContext: {
+                fileName: file.name,
+                content: data.text,
+                uploadedAt: new Date().toISOString()
+              }
+            }
+          });
+
+          // Update conversation title
+          dispatch({
+            type: 'UPDATE_CONVERSATION_TITLE',
+            payload: {
+              id: state.activeConversationId!,
+              title: `📄 ${file.name.length > 25 ? file.name.substring(0, 25) + '...' : file.name}`
+            }
+          });
+
+          // Add system message about document upload
+          const docMessage: Message = {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            content: `I've loaded **${file.name}** (${data.charCount.toLocaleString()} characters). Feel free to ask me anything about this document!`,
+            timestamp: new Date().toISOString(),
+            type: 'document',
+            documentName: file.name
+          };
+          dispatch({ type: 'ADD_MESSAGE', payload: docMessage });
+
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const clearDocumentContext = () => {
+    if (!state.activeConversationId) return;
+    dispatch({ type: 'CLEAR_DOCUMENT_CONTEXT', payload: state.activeConversationId });
+    toast({
+      title: "Document cleared",
+      description: "Document context has been removed from this conversation.",
+    });
+  };
+
+  // Get current document context
+  const currentConversation = state.conversations.find(c => c.id === state.activeConversationId);
+  const currentDocumentContext = currentConversation?.documentContext;
+
   return (
     <ChatContext.Provider
       value={{
@@ -421,7 +513,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         renameConversation,
         shareConversation,
         unshareConversation,
+        uploadDocument,
+        clearDocumentContext,
         isSharing,
+        currentDocumentContext,
       }}
     >
       {children}
