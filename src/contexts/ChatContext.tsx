@@ -124,10 +124,33 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
 
     try {
       const trimmed = content.trim();
+      const lowerTrimmed = trimmed.toLowerCase();
       
-      // Check for image generation command
-      if (trimmed.toLowerCase().startsWith('/image ')) {
-        const prompt = trimmed.replace(/^\/image\s+/i, '');
+      // Check for image generation - natural language patterns
+      const imagePatterns = [
+        /^generate\s+(an?\s+)?image\s+(of\s+)?/i,
+        /^create\s+(an?\s+)?image\s+(of\s+)?/i,
+        /^make\s+(an?\s+)?image\s+(of\s+)?/i,
+        /^draw\s+(an?\s+)?/i,
+        /^generate\s+picture\s+(of\s+)?/i,
+        /^create\s+picture\s+(of\s+)?/i,
+        /^make\s+picture\s+(of\s+)?/i,
+        /^\/image\s+/i,
+      ];
+      
+      const isImageRequest = imagePatterns.some(pattern => pattern.test(trimmed));
+      
+      if (isImageRequest) {
+        // Extract the prompt by removing the command prefix
+        let prompt = trimmed;
+        for (const pattern of imagePatterns) {
+          prompt = prompt.replace(pattern, '');
+        }
+        prompt = prompt.trim();
+        
+        if (!prompt) {
+          throw new Error('Please describe what image you want to generate');
+        }
         
         if (prompt.length > 2000) {
           throw new Error('Image prompt too long (max 2000 characters)');
@@ -163,9 +186,28 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         return;
       }
       
-      // Check for realtime web search command
-      if (trimmed.toLowerCase().startsWith('/web ')) {
-        const query = trimmed.replace(/^\/web\s+/i, '');
+      // Check for web search - natural language patterns
+      const webPatterns = [
+        /^search\s+(the\s+)?(web\s+)?(for\s+)?/i,
+        /^search\s+online\s+(for\s+)?/i,
+        /^look\s+up\s+/i,
+        /^find\s+(me\s+)?(info|information)\s+(about\s+|on\s+)?/i,
+        /^what('s|\s+is)\s+the\s+latest\s+(news\s+)?(about\s+|on\s+)?/i,
+        /^\/web\s+/i,
+      ];
+      
+      const isWebSearch = webPatterns.some(pattern => pattern.test(trimmed));
+      
+      if (isWebSearch) {
+        let query = trimmed;
+        for (const pattern of webPatterns) {
+          query = query.replace(pattern, '');
+        }
+        query = query.trim();
+        
+        if (!query) {
+          throw new Error('Please provide a search query');
+        }
         
         // Validate query length
         if (query.length > 500) {
