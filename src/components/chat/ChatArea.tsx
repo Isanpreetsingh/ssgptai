@@ -11,12 +11,20 @@ interface ChatAreaProps {
   isLoading: boolean;
   onSendMessage: (message: string) => void;
   onNewConversation: () => void;
+  onUploadDocument?: (file: File) => Promise<void>;
+  hasDocumentContext?: boolean;
+  documentName?: string;
+  onClearDocument?: () => void;
 }
 export const ChatArea: React.FC<ChatAreaProps> = ({
   messages,
   isLoading,
   onSendMessage,
-  onNewConversation
+  onNewConversation,
+  onUploadDocument,
+  hasDocumentContext = false,
+  documentName,
+  onClearDocument
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -107,7 +115,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         </div>
 
         {/* Input Area */}
-        <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} autoFocus={shouldAutoFocus} />
+        <ChatInput 
+          onSendMessage={onSendMessage} 
+          onUploadDocument={onUploadDocument}
+          isLoading={isLoading} 
+          autoFocus={shouldAutoFocus}
+          hasDocumentContext={hasDocumentContext}
+          documentName={documentName}
+          onClearDocument={onClearDocument}
+        />
       </div>;
   }
   return <div className="flex flex-col h-full">
@@ -146,6 +162,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </ScrollArea>
 
       {/* Input Area */}
-      <ChatInput onSendMessage={onSendMessage} isLoading={isLoading} autoFocus={shouldAutoFocus} />
+      <ChatInput 
+        onSendMessage={onSendMessage} 
+        onUploadDocument={onUploadDocument}
+        isLoading={isLoading} 
+        autoFocus={shouldAutoFocus}
+        hasDocumentContext={hasDocumentContext}
+        documentName={documentName}
+        onClearDocument={onClearDocument}
+      />
     </div>;
 };

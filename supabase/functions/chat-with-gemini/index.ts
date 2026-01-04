@@ -22,7 +22,7 @@ serve(async (req) => {
       );
     }
 
-    const { message, conversationHistory = [], customization = null } = await req.json();
+    const { message, conversationHistory = [], customization = null, documentContext = null } = await req.json();
     
     // Validate inputs
     if (!message || typeof message !== 'string') {
@@ -46,6 +46,11 @@ serve(async (req) => {
       );
     }
 
+    // Log if document context is provided
+    if (documentContext) {
+      console.log(`Document context provided: ${documentContext.fileName} (${documentContext.content?.length || 0} chars)`);
+    }
+
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
@@ -63,14 +68,28 @@ serve(async (req) => {
 IMPORTANT CAPABILITIES:
 - You CAN generate images! Users can say things like "Generate image of a sunset" or "Create a picture of a robot" and you will generate an image for them.
 - You CAN search the web! Users can say things like "Search for latest AI news" or "Look up information about climate change" and you will search the internet for them.
+- You CAN chat about documents! Users can upload documents (PDF, Word, TXT, etc.) and ask questions about them.
 
 When someone asks if you can generate images, tell them: "Yes! I can generate images. Just ask me naturally, for example: 'Generate image of a cute robot' or 'Create a picture of a sunset over mountains'"
 
 When someone asks if you can search the web, tell them: "Yes! I can search the web for you. Just ask me naturally, for example: 'Search for latest tech news' or 'Look up information about AI'"
 
-When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I'm a computer program designed to process information and respond to a wide range of prompts and questions. I can also generate images (just say 'Generate image of...') and search the web (just say 'Search for...'). Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don't have personal experiences, feelings, or a physical body."
+When someone asks about document chat, tell them: "Yes! I can analyze documents. Click the document icon (📄) to upload a PDF, Word doc, or text file, and then ask me questions about it."
+
+When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I'm a computer program designed to process information and respond to a wide range of prompts and questions. I can also generate images (just say 'Generate image of...'), search the web (just say 'Search for...'), and analyze uploaded documents. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don't have personal experiences, feelings, or a physical body."
 
 When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.`;
+    
+    // Add document context if available
+    if (documentContext && documentContext.content) {
+      systemMessage += `\n\n=== DOCUMENT CONTEXT ===
+The user has uploaded a document named "${documentContext.fileName}". Use this document content to answer their questions accurately and helpfully. Always reference the document when answering questions about it.
+
+DOCUMENT CONTENT:
+${documentContext.content.substring(0, 30000)}
+${documentContext.content.length > 30000 ? '\n[Document truncated for context window...]' : ''}
+=== END OF DOCUMENT ===`;
+    }
     
     // Add customization if available
     if (customization && customization.enableForNewChats) {

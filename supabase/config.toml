@@ -12,3 +12,6 @@ verify_jwt = true
 [functions.web-search]
 verify_jwt = true
 
+[functions.parse-document]
+verify_jwt = true
+

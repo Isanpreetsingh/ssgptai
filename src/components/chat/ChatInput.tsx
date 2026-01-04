@@ -1,26 +1,38 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Loader2, Mic, MicOff } from 'lucide-react';
+import { Send, Loader2, Mic, MicOff, FileText, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
+  onUploadDocument?: (file: File) => Promise<void>;
   isLoading: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  hasDocumentContext?: boolean;
+  documentName?: string;
+  onClearDocument?: () => void;
 }
+
 export const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage,
+  onUploadDocument,
   isLoading,
   disabled = false,
-  autoFocus = false
+  autoFocus = false,
+  hasDocumentContext = false,
+  documentName,
+  onClearDocument
 }) => {
   const [message, setMessage] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const { toast } = useToast();
 
@@ -192,15 +204,107 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       setIsTranscribing(false);
     }
   };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onUploadDocument) return;
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Maximum file size is 10MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      'text/plain',
+      'application/pdf',
+      'application/json',
+      'text/csv',
+      'text/markdown',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    const allowedExtensions = ['.txt', '.pdf', '.json', '.csv', '.md', '.docx'];
+    
+    const isValidType = allowedTypes.includes(file.type) || 
+      allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    
+    if (!isValidType) {
+      toast({
+        title: "Unsupported file type",
+        description: "Supported formats: TXT, PDF, JSON, CSV, MD, DOCX",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsUploadingDoc(true);
+    try {
+      await onUploadDocument(file);
+      toast({
+        title: "Document uploaded",
+        description: `${file.name} is ready. Ask me anything about it!`,
+      });
+    } catch (error) {
+      console.error('Document upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Could not process document",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploadingDoc(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   return <div className="border-t border-border bg-background/80 backdrop-blur-sm p-3 sm:p-4">
+      {/* Document context indicator */}
+      {hasDocumentContext && documentName && (
+        <div className="max-w-4xl mx-auto mb-2">
+          <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg text-sm">
+            <FileText className="h-4 w-4 text-primary" />
+            <span className="text-muted-foreground">Chatting about:</span>
+            <span className="font-medium text-foreground truncate">{documentName}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-5 w-5 ml-auto hover:bg-destructive/20"
+              onClick={onClearDocument}
+            >
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+      )}
+      
       <form onSubmit={handleSubmit} className="flex gap-2 sm:gap-3 max-w-4xl mx-auto">
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".txt,.pdf,.json,.csv,.md,.docx"
+          onChange={handleFileUpload}
+          className="hidden"
+        />
+        
         <div className="flex-1 relative">
           <Textarea 
             ref={textareaRef} 
             value={message} 
             onChange={handleTextChange} 
             onKeyDown={handleKeyDown} 
-            placeholder="Type your message... (Press Enter to send, Shift+Enter for new line)" 
+            placeholder={hasDocumentContext 
+              ? `Ask a question about ${documentName}...` 
+              : "Type your message... (Press Enter to send, Shift+Enter for new line)"
+            }
             disabled={isLoading || disabled} 
             className={cn(
               "min-h-[44px] sm:min-h-[48px] max-h-[200px] resize-none pr-12 text-base sm:text-sm",
@@ -216,6 +320,23 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             </span>}
         </div>
         
+        {/* Document upload button */}
+        <Button
+          type="button"
+          variant="outline"
+          size="send-icon"
+          disabled={isLoading || disabled || isUploadingDoc}
+          onClick={() => fileInputRef.current?.click()}
+          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
+          title="Upload document (PDF, TXT, DOCX, etc.)"
+        >
+          {isUploadingDoc ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileText className="h-4 w-4" />
+          )}
+        </Button>
+        
         <Button
           type="button"
           variant="outline"
@@ -223,7 +344,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           disabled={isLoading || disabled || isTranscribing}
           onClick={isRecording ? stopRecording : startRecording}
           className={cn(
-            "self-end mb-1 mr-1 sm:mr-2 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]",
+            "self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]",
             isRecording && "bg-red-500 hover:bg-red-600 text-white border-red-500"
           )}
         >
@@ -248,6 +369,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       </form>
       
       {/* Hint text */}
-      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto px-2">SSGPT can make mistakes. Please verify important information.</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto px-2">
+        {hasDocumentContext 
+          ? "Ask questions about your uploaded document" 
+          : "SSGPT can make mistakes. Please verify important information."
+        }
+      </p>
     </div>;
 };

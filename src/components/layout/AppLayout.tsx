@@ -24,7 +24,10 @@ const ChatInterface: React.FC = () => {
     renameConversation,
     shareConversation,
     unshareConversation,
-    isSharing
+    uploadDocument,
+    clearDocumentContext,
+    isSharing,
+    currentDocumentContext
   } = useChatContext();
 
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -119,7 +122,16 @@ const ChatInterface: React.FC = () => {
 
         {/* Chat Area */}
         <div className="flex-1 overflow-hidden">
-          <ChatArea messages={state.currentMessages} isLoading={state.isLoading} onSendMessage={handleSendMessage} onNewConversation={startNewConversation} />
+          <ChatArea 
+            messages={state.currentMessages} 
+            isLoading={state.isLoading} 
+            onSendMessage={handleSendMessage} 
+            onNewConversation={startNewConversation}
+            onUploadDocument={uploadDocument}
+            hasDocumentContext={!!currentDocumentContext}
+            documentName={currentDocumentContext?.fileName}
+            onClearDocument={clearDocumentContext}
+          />
         </div>
       </div>
 

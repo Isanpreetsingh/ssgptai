@@ -3,8 +3,16 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
-  type?: 'text' | 'code' | 'error' | 'image';
+  type?: 'text' | 'code' | 'error' | 'image' | 'document';
   imageUrl?: string;
+  documentName?: string;
+  documentContent?: string;
+}
+
+export interface DocumentContext {
+  fileName: string;
+  content: string;
+  uploadedAt: string;
 }
 
 export interface Conversation {
@@ -16,6 +24,7 @@ export interface Conversation {
   shareId?: string;
   isShared?: boolean;
   shareViewCount?: number;
+  documentContext?: DocumentContext;
 }
 
 export interface ChatState {
