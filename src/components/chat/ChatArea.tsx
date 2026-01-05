@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { Message } from '@/types/chat';
-import { Bot, Sparkles, MessageCircle } from 'lucide-react';
+import { Bot, Sparkles, MessageCircle, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 interface ChatAreaProps {
   messages: Message[];
@@ -88,7 +88,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </div>
 
             {/* Features */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-sm text-muted-foreground px-4 sm:px-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 text-sm text-muted-foreground px-4 sm:px-0">
               <div className="flex flex-col items-center text-center">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
                   <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
@@ -103,12 +103,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Code Generation</h3>
                 <p className="text-xs sm:text-sm">Generate, explain, and debug code in any language</p>
               </div>
-              <div className="flex flex-col items-center text-center sm:col-span-1 col-span-1">
+              <div className="flex flex-col items-center text-center">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
                   <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
                 <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Creative Tasks</h3>
                 <p className="text-xs sm:text-sm">Writing, brainstorming, and creative problem solving</p>
+              </div>
+              <div className="flex flex-col items-center text-center">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
+                  <ImageIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                </div>
+                <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Image Generation</h3>
+                <p className="text-xs sm:text-sm">Create stunning images from text descriptions</p>
               </div>
             </div>
           </div>
