@@ -18,7 +18,7 @@ type ChatAction =
   | { type: 'DELETE_CONVERSATION'; payload: string }
   | { type: 'CLEAR_ALL_CONVERSATIONS' }
   | { type: 'UPDATE_CONVERSATION_TITLE'; payload: { id: string; title: string } }
-  | { type: 'UPDATE_CONVERSATION_SHARE'; payload: { id: string; shareId?: string; isShared: boolean } }
+  | { type: 'UPDATE_CONVERSATION_SHARE'; payload: { id: string; shareId?: string; isShared: boolean; expiresAt?: string | null } }
   | { type: 'SET_DOCUMENT_CONTEXT'; payload: { id: string; documentContext: { fileName: string; content: string; uploadedAt: string } } }
   | { type: 'CLEAR_DOCUMENT_CONTEXT'; payload: string };
 
@@ -118,7 +118,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
         ...state,
         conversations: state.conversations.map(conv =>
           conv.id === action.payload.id
-            ? { ...conv, shareId: action.payload.shareId, isShared: action.payload.isShared }
+            ? { ...conv, shareId: action.payload.shareId, isShared: action.payload.isShared, shareExpiresAt: action.payload.expiresAt }
             : conv
         ),
       };

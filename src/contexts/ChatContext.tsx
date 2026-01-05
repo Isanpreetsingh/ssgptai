@@ -14,7 +14,7 @@ interface ChatContextType {
   deleteConversation: (conversationId: string) => void;
   clearAllConversations: () => void;
   renameConversation: (conversationId: string, title: string) => void;
-  shareConversation: (conversationId: string) => Promise<{ shareId: string; viewCount: number } | null>;
+  shareConversation: (conversationId: string, expiration?: string) => Promise<{ shareId: string; viewCount: number; expiresAt: string | null } | null>;
   unshareConversation: (conversationId: string) => Promise<void>;
   uploadDocument: (file: File) => Promise<void>;
   clearDocumentContext: () => void;
@@ -346,7 +346,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     });
   };
 
-  const shareConversation = async (conversationId: string): Promise<{ shareId: string; viewCount: number } | null> => {
+  const shareConversation = async (conversationId: string, expiration?: string): Promise<{ shareId: string; viewCount: number; expiresAt: string | null } | null> => {
     const conversation = state.conversations.find(c => c.id === conversationId);
     if (!conversation) return null;
 
@@ -355,12 +355,12 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Fetch updated view count
       const { data } = await supabase
         .from('shared_conversations')
-        .select('view_count, share_id')
+        .select('view_count, share_id, expires_at')
         .eq('share_id', conversation.shareId)
         .maybeSingle();
       
       if (data) {
-        return { shareId: data.share_id, viewCount: data.view_count };
+        return { shareId: data.share_id, viewCount: data.view_count || 0, expiresAt: data.expires_at };
       }
     }
 
@@ -371,6 +371,26 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // Calculate expiration date
+      let expiresAt: string | null = null;
+      if (expiration && expiration !== 'never') {
+        const now = new Date();
+        switch (expiration) {
+          case '1h':
+            expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+            break;
+          case '24h':
+            expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+            break;
+          case '7d':
+            expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+            break;
+          case '30d':
+            expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+            break;
+        }
+      }
+
       const { error } = await supabase
         .from('shared_conversations')
         .insert([{
@@ -378,6 +398,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
           user_id: user.id,
           title: conversation.title,
           messages: JSON.parse(JSON.stringify(conversation.messages)),
+          expires_at: expiresAt,
         }]);
 
       if (error) throw error;
@@ -385,10 +406,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Update local state
       dispatch({ 
         type: 'UPDATE_CONVERSATION_SHARE', 
-        payload: { id: conversationId, shareId, isShared: true } 
+        payload: { id: conversationId, shareId, isShared: true, expiresAt } 
       });
 
-      return { shareId, viewCount: 0 };
+      return { shareId, viewCount: 0, expiresAt };
     } catch (error) {
       console.error('Failed to share conversation:', error);
       throw error;

@@ -24,6 +24,7 @@ export interface Conversation {
   shareId?: string;
   isShared?: boolean;
   shareViewCount?: number;
+  shareExpiresAt?: string | null;
   documentContext?: DocumentContext;
 }
 

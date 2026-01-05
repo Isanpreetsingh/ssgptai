@@ -32,7 +32,7 @@ const ChatInterface: React.FC = () => {
 
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [sharingConversation, setSharingConversation] = useState<Conversation | null>(null);
-  const [shareInfo, setShareInfo] = useState<{ shareId?: string; viewCount: number }>({ viewCount: 0 });
+  const [shareInfo, setShareInfo] = useState<{ shareId?: string; viewCount: number; expiresAt?: string | null }>({ viewCount: 0 });
 
   const handleSendMessage = async (content: string) => {
     // If no active conversation, create a new one
@@ -50,28 +50,28 @@ const ChatInterface: React.FC = () => {
       // Fetch latest share info
       const result = await shareConversation(conversation.id);
       if (result) {
-        setShareInfo({ shareId: result.shareId, viewCount: result.viewCount });
+        setShareInfo({ shareId: result.shareId, viewCount: result.viewCount, expiresAt: result.expiresAt });
       }
     } else {
-      setShareInfo({ shareId: undefined, viewCount: 0 });
+      setShareInfo({ shareId: undefined, viewCount: 0, expiresAt: null });
     }
     setShareDialogOpen(true);
   };
 
-  const handleShare = async () => {
+  const handleShare = async (expiration: string) => {
     if (!sharingConversation) return;
-    const result = await shareConversation(sharingConversation.id);
+    const result = await shareConversation(sharingConversation.id, expiration);
     if (result) {
-      setShareInfo({ shareId: result.shareId, viewCount: result.viewCount });
+      setShareInfo({ shareId: result.shareId, viewCount: result.viewCount, expiresAt: result.expiresAt });
       // Update the conversation reference with new share info
-      setSharingConversation(prev => prev ? { ...prev, shareId: result.shareId, isShared: true } : null);
+      setSharingConversation(prev => prev ? { ...prev, shareId: result.shareId, isShared: true, shareExpiresAt: result.expiresAt } : null);
     }
   };
 
   const handleUnshare = async () => {
     if (!sharingConversation) return;
     await unshareConversation(sharingConversation.id);
-    setShareInfo({ shareId: undefined, viewCount: 0 });
+    setShareInfo({ shareId: undefined, viewCount: 0, expiresAt: null });
   };
 
   return (
@@ -143,6 +143,7 @@ const ChatInterface: React.FC = () => {
           conversationTitle={sharingConversation.title}
           shareId={shareInfo.shareId}
           viewCount={shareInfo.viewCount}
+          expiresAt={shareInfo.expiresAt}
           isSharing={isSharing}
           onShare={handleShare}
           onUnshare={handleUnshare}
