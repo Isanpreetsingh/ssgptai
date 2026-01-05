@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { Message } from '@/types/chat';
-import { Bot, Sparkles, MessageCircle, ImageIcon } from 'lucide-react';
+import { Bot, Sparkles, MessageCircle, Image } from 'lucide-react';
 import { cn } from '@/lib/utils';
 interface ChatAreaProps {
   messages: Message[];
@@ -112,7 +112,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </div>
               <div className="flex flex-col items-center text-center">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-2 sm:mb-3">
-                  <ImageIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                  <Image className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
                 <h3 className="font-medium text-foreground mb-1 text-sm sm:text-base">Image Generation</h3>
                 <p className="text-xs sm:text-sm">Create stunning images from text descriptions</p>
