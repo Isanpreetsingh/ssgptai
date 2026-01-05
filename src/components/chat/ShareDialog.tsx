@@ -9,9 +9,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Check, Link2, Loader2, Eye, Trash2 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Copy, Check, Link2, Loader2, Eye, Trash2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyToClipboard, getShareUrl } from '@/lib/sharing';
+
+export type ExpirationOption = '1h' | '24h' | '7d' | '30d' | 'never';
 
 interface ShareDialogProps {
   open: boolean;
@@ -19,10 +28,19 @@ interface ShareDialogProps {
   conversationTitle: string;
   shareId?: string;
   viewCount?: number;
+  expiresAt?: string | null;
   isSharing: boolean;
-  onShare: () => Promise<void>;
+  onShare: (expiration: ExpirationOption) => Promise<void>;
   onUnshare: () => Promise<void>;
 }
+
+const expirationLabels: Record<ExpirationOption, string> = {
+  '1h': '1 hour',
+  '24h': '24 hours',
+  '7d': '7 days',
+  '30d': '30 days',
+  'never': 'Never expires',
+};
 
 export const ShareDialog: React.FC<ShareDialogProps> = ({
   open,
@@ -30,12 +48,14 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   conversationTitle,
   shareId,
   viewCount = 0,
+  expiresAt,
   isSharing,
   onShare,
   onUnshare,
 }) => {
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [expiration, setExpiration] = useState<ExpirationOption>('7d');
 
   const shareUrl = shareId ? getShareUrl(shareId) : '';
 
@@ -53,13 +73,29 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   const handleShare = async () => {
     setIsLoading(true);
     try {
-      await onShare();
+      await onShare(expiration);
       toast.success('Conversation shared successfully');
     } catch (error) {
       toast.error('Failed to share conversation');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const formatExpiration = (expiresAt: string | null | undefined) => {
+    if (!expiresAt) return 'Never expires';
+    const date = new Date(expiresAt);
+    const now = new Date();
+    const diff = date.getTime() - now.getTime();
+    
+    if (diff <= 0) return 'Expired';
+    
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const days = Math.floor(hours / 24);
+    
+    if (days > 0) return `Expires in ${days} day${days > 1 ? 's' : ''}`;
+    if (hours > 0) return `Expires in ${hours} hour${hours > 1 ? 's' : ''}`;
+    return 'Expires soon';
   };
 
   const handleUnshare = async () => {
@@ -127,6 +163,10 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                   <Eye className="h-4 w-4" />
                   <span>{viewCount} views</span>
                 </div>
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4" />
+                  <span>{formatExpiration(expiresAt)}</span>
+                </div>
               </div>
 
               <Button
@@ -144,18 +184,36 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
               </Button>
             </>
           ) : (
-            <Button
-              className="w-full"
-              onClick={handleShare}
-              disabled={isLoading || isSharing}
-            >
-              {isLoading || isSharing ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Link2 className="h-4 w-4 mr-2" />
-              )}
-              Create Share Link
-            </Button>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="expiration">Link expires after</Label>
+                <Select value={expiration} onValueChange={(val) => setExpiration(val as ExpirationOption)}>
+                  <SelectTrigger id="expiration">
+                    <SelectValue placeholder="Select expiration" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(expirationLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <Button
+                className="w-full"
+                onClick={handleShare}
+                disabled={isLoading || isSharing}
+              >
+                {isLoading || isSharing ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Link2 className="h-4 w-4 mr-2" />
+                )}
+                Create Share Link
+              </Button>
+            </div>
           )}
         </div>
       </DialogContent>
