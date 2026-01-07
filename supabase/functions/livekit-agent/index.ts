@@ -62,12 +62,15 @@ async function createAgentToken(
   return `${encodedHeader}.${encodedPayload}.${encodedSignature}`;
 }
 
-// Process audio with OpenAI and get response
-async function processWithAI(transcript: string, conversationHistory: Array<{role: string, content: string}>): Promise<string> {
-  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+// Process text with Lovable AI Gateway
+async function processWithAI(
+  userMessage: string, 
+  conversationHistory: Array<{role: string, content: string}>
+): Promise<string> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   
-  if (!OPENAI_API_KEY) {
-    throw new Error('OpenAI API key not configured');
+  if (!LOVABLE_API_KEY) {
+    throw new Error('Lovable API key not configured');
   }
 
   const messages = [
@@ -78,118 +81,37 @@ async function processWithAI(transcript: string, conversationHistory: Array<{rol
       Aim for responses that are 1-3 sentences unless the user asks for more detail.`
     },
     ...conversationHistory,
-    { role: 'user', content: transcript }
+    { role: 'user', content: userMessage }
   ];
 
-  console.log('Calling OpenAI with messages:', messages.length);
+  console.log('Calling Lovable AI with messages:', messages.length);
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${OPENAI_API_KEY}`,
+      'Authorization': `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'google/gemini-2.5-flash',
       messages,
-      max_tokens: 300,
-      temperature: 0.7,
     }),
   });
 
   if (!response.ok) {
+    if (response.status === 429) {
+      throw new Error('Rate limit exceeded. Please wait a moment and try again.');
+    }
+    if (response.status === 402) {
+      throw new Error('Payment required. Please add credits to your workspace.');
+    }
     const error = await response.text();
-    console.error('OpenAI API error:', error);
-    throw new Error(`OpenAI API error: ${response.status}`);
+    console.error('Lovable AI error:', error);
+    throw new Error(`AI error: ${response.status}`);
   }
 
   const data = await response.json();
   return data.choices[0].message.content;
-}
-
-// Convert text to speech using OpenAI TTS
-async function textToSpeech(text: string): Promise<ArrayBuffer> {
-  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-  
-  if (!OPENAI_API_KEY) {
-    throw new Error('OpenAI API key not configured');
-  }
-
-  console.log('Converting to speech:', text.substring(0, 50) + '...');
-
-  const response = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${OPENAI_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'tts-1',
-      input: text,
-      voice: 'alloy',
-      response_format: 'opus',
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    console.error('OpenAI TTS error:', error);
-    throw new Error(`OpenAI TTS error: ${response.status}`);
-  }
-
-  return await response.arrayBuffer();
-}
-
-// Transcribe audio using OpenAI Whisper with retry
-async function transcribeAudio(audioData: ArrayBuffer, retries = 2): Promise<string> {
-  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-  
-  if (!OPENAI_API_KEY) {
-    throw new Error('OpenAI API key not configured');
-  }
-
-  const formData = new FormData();
-  formData.append('file', new Blob([audioData], { type: 'audio/webm' }), 'audio.webm');
-  formData.append('model', 'whisper-1');
-  formData.append('language', 'en');
-
-  console.log('Transcribing audio...');
-
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: formData,
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      console.log('Transcription:', data.text);
-      return data.text;
-    }
-
-    if (response.status === 429 && attempt < retries) {
-      console.log(`Rate limited, waiting before retry ${attempt + 1}...`);
-      await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
-      continue;
-    }
-
-    const error = await response.text();
-    console.error('OpenAI Whisper error:', error);
-    
-    if (response.status === 429) {
-      throw new Error('Rate limit exceeded. Please wait a moment and try again.');
-    }
-    throw new Error(`OpenAI Whisper error: ${response.status}`);
-  }
-
-  throw new Error('Failed after retries');
-
-  const data = await response.json();
-  console.log('Transcription:', data.text);
-  return data.text;
 }
 
 serve(async (req) => {
@@ -198,7 +120,7 @@ serve(async (req) => {
   }
 
   try {
-    const { action, roomName, audioData, conversationHistory } = await req.json();
+    const { action, roomName, userMessage, conversationHistory } = await req.json();
 
     console.log(`Agent action: ${action}, room: ${roomName}`);
 
@@ -229,49 +151,24 @@ serve(async (req) => {
       );
     }
 
-    if (action === 'process') {
-      // Process audio: transcribe -> AI -> TTS
-      if (!audioData) {
-        throw new Error('Audio data is required');
-      }
-
-      // Decode base64 audio
-      const binaryString = atob(audioData);
-      const bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-
-      // Transcribe
-      const transcript = await transcribeAudio(bytes.buffer);
-      
-      if (!transcript || transcript.trim().length === 0) {
+    if (action === 'chat') {
+      // Process text message with AI
+      if (!userMessage || userMessage.trim().length === 0) {
         return new Response(
-          JSON.stringify({ transcript: '', response: '', audio: null }),
+          JSON.stringify({ response: '' }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      // Get AI response
-      const aiResponse = await processWithAI(transcript, conversationHistory || []);
+      console.log('User message:', userMessage);
 
-      // Convert to speech
-      const speechAudio = await textToSpeech(aiResponse);
-      
-      // Encode audio as base64
-      const speechBytes = new Uint8Array(speechAudio);
-      let binary = '';
-      for (let i = 0; i < speechBytes.length; i++) {
-        binary += String.fromCharCode(speechBytes[i]);
-      }
-      const audioBase64 = btoa(binary);
+      // Get AI response
+      const aiResponse = await processWithAI(userMessage, conversationHistory || []);
+
+      console.log('AI Response:', aiResponse);
 
       return new Response(
-        JSON.stringify({ 
-          transcript,
-          response: aiResponse,
-          audio: audioBase64
-        }),
+        JSON.stringify({ response: aiResponse }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
