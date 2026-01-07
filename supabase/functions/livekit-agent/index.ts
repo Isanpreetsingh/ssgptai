@@ -140,8 +140,8 @@ async function textToSpeech(text: string): Promise<ArrayBuffer> {
   return await response.arrayBuffer();
 }
 
-// Transcribe audio using OpenAI Whisper
-async function transcribeAudio(audioData: ArrayBuffer): Promise<string> {
+// Transcribe audio using OpenAI Whisper with retry
+async function transcribeAudio(audioData: ArrayBuffer, retries = 2): Promise<string> {
   const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
   
   if (!OPENAI_API_KEY) {
@@ -155,19 +155,37 @@ async function transcribeAudio(audioData: ArrayBuffer): Promise<string> {
 
   console.log('Transcribing audio...');
 
-  const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${OPENAI_API_KEY}`,
-    },
-    body: formData,
-  });
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+      },
+      body: formData,
+    });
 
-  if (!response.ok) {
+    if (response.ok) {
+      const data = await response.json();
+      console.log('Transcription:', data.text);
+      return data.text;
+    }
+
+    if (response.status === 429 && attempt < retries) {
+      console.log(`Rate limited, waiting before retry ${attempt + 1}...`);
+      await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+      continue;
+    }
+
     const error = await response.text();
     console.error('OpenAI Whisper error:', error);
+    
+    if (response.status === 429) {
+      throw new Error('Rate limit exceeded. Please wait a moment and try again.');
+    }
     throw new Error(`OpenAI Whisper error: ${response.status}`);
   }
+
+  throw new Error('Failed after retries');
 
   const data = await response.json();
   console.log('Transcription:', data.text);
