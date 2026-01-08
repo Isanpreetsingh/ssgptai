@@ -82,6 +82,8 @@ const RoomControls: React.FC<{
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const speechSynthRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [isAISpeaking, setIsAISpeaking] = useState(false);
+  const [voicesLoaded, setVoicesLoaded] = useState(false);
+  const selectedVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   // Speech recognition
   const recognitionRef = useRef<any>(null);
@@ -96,10 +98,35 @@ const RoomControls: React.FC<{
   useEffect(() => {
     // Preload voices for speech synthesis
     const loadVoices = () => {
-      window.speechSynthesis.getVoices();
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        setVoicesLoaded(true);
+        // Pre-select a beautiful female voice
+        const femaleVoice = voices.find(voice => 
+          voice.name.includes('Samantha') ||
+          voice.name.includes('Karen') ||
+          voice.name.includes('Victoria') ||
+          voice.name.includes('Zira') ||
+          voice.name.includes('Hazel') ||
+          voice.name.includes('Google UK English Female') ||
+          voice.name.includes('Google US English')
+        ) || voices.find(voice => 
+          voice.lang.startsWith('en') && 
+          (voice.name.includes('Female') || voice.name.includes('Fiona') || voice.name.includes('Moira'))
+        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        
+        selectedVoiceRef.current = femaleVoice;
+        console.log('Selected voice:', femaleVoice?.name);
+      }
     };
+    
+    // Load voices immediately and on change
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
+    
+    // Chrome workaround - voices may take a moment to load
+    setTimeout(loadVoices, 100);
+    setTimeout(loadVoices, 500);
 
     const win = window as any;
     if ('SpeechRecognition' in win || 'webkitSpeechRecognition' in win) {
@@ -124,7 +151,7 @@ const RoomControls: React.FC<{
 
       recognition.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
-        if (event.error !== 'no-speech') {
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
           toast.error('Speech recognition error: ' + event.error);
         }
       };
@@ -236,68 +263,99 @@ const RoomControls: React.FC<{
   const speakText = (text: string) => {
     if (!('speechSynthesis' in window)) {
       console.warn('Speech synthesis not supported');
+      toast.error('Speech synthesis not supported in this browser');
       return;
     }
 
     // Cancel any ongoing speech
     window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    
-    // Select a beautiful female voice
-    const voices = window.speechSynthesis.getVoices();
-    const femaleVoice = voices.find(voice => 
-      // Prefer high-quality female voices
-      voice.name.includes('Samantha') || // macOS
-      voice.name.includes('Karen') || // macOS Australian
-      voice.name.includes('Victoria') || // macOS
-      voice.name.includes('Zira') || // Windows
-      voice.name.includes('Hazel') || // Windows UK
-      voice.name.includes('Susan') || // Windows UK
-      voice.name.includes('Google UK English Female') ||
-      voice.name.includes('Google US English') ||
-      (voice.name.toLowerCase().includes('female') && voice.lang.startsWith('en'))
-    ) || voices.find(voice => 
-      // Fallback to any English female-sounding voice
-      voice.lang.startsWith('en') && 
-      (voice.name.includes('Female') || 
-       voice.name.includes('woman') ||
-       voice.name.includes('Fiona') ||
-       voice.name.includes('Moira') ||
-       voice.name.includes('Tessa'))
-    ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
-
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
-    }
-    
-    utterance.rate = 0.95; // Slightly slower for a more pleasant pace
-    utterance.pitch = 1.1; // Slightly higher for a softer feminine tone
-    utterance.volume = 1;
-
-    utterance.onstart = () => {
-      setIsAISpeaking(true);
-    };
-
-    utterance.onend = () => {
-      setIsAISpeaking(false);
-      // Resume listening after AI finishes speaking
-      if (!isMuted && recognitionRef.current) {
-        try {
-          recognitionRef.current.start();
-          setIsListening(true);
-        } catch (e) {
-          // Ignore
+    const speak = () => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Use pre-selected voice or find one now
+      if (selectedVoiceRef.current) {
+        utterance.voice = selectedVoiceRef.current;
+      } else {
+        const voices = window.speechSynthesis.getVoices();
+        const femaleVoice = voices.find(voice => 
+          voice.name.includes('Samantha') ||
+          voice.name.includes('Google UK English Female') ||
+          voice.name.includes('Zira')
+        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        
+        if (femaleVoice) {
+          utterance.voice = femaleVoice;
         }
       }
+      
+      utterance.rate = 0.95;
+      utterance.pitch = 1.1;
+      utterance.volume = 1;
+
+      utterance.onstart = () => {
+        console.log('Speech started');
+        setIsAISpeaking(true);
+      };
+
+      utterance.onend = () => {
+        console.log('Speech ended');
+        setIsAISpeaking(false);
+        if (!isMuted && recognitionRef.current) {
+          try {
+            recognitionRef.current.start();
+            setIsListening(true);
+          } catch (e) {
+            // Ignore
+          }
+        }
+      };
+
+      utterance.onerror = (event) => {
+        console.error('Speech error:', event.error);
+        setIsAISpeaking(false);
+      };
+
+      speechSynthRef.current = utterance;
+      window.speechSynthesis.speak(utterance);
+      
+      // Chrome bug workaround - speech can stop after 15 seconds
+      const resumeInterval = setInterval(() => {
+        if (!window.speechSynthesis.speaking) {
+          clearInterval(resumeInterval);
+        } else {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 10000);
+      
+      utterance.onend = () => {
+        clearInterval(resumeInterval);
+        console.log('Speech ended');
+        setIsAISpeaking(false);
+        if (!isMuted && recognitionRef.current) {
+          try {
+            recognitionRef.current.start();
+            setIsListening(true);
+          } catch (e) {
+            // Ignore
+          }
+        }
+      };
     };
 
-    utterance.onerror = () => {
-      setIsAISpeaking(false);
-    };
-
-    speechSynthRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
+    // Ensure voices are loaded before speaking
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length === 0) {
+      // Wait for voices to load
+      window.speechSynthesis.onvoiceschanged = () => {
+        speak();
+      };
+      // Also try after a short delay
+      setTimeout(speak, 200);
+    } else {
+      speak();
+    }
   };
 
   const toggleMute = useCallback(async () => {
