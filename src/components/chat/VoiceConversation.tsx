@@ -92,8 +92,15 @@ const RoomControls: React.FC<{
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Initialize speech recognition
+  // Initialize speech recognition and preload voices
   useEffect(() => {
+    // Preload voices for speech synthesis
+    const loadVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
     const win = window as any;
     if ('SpeechRecognition' in win || 'webkitSpeechRecognition' in win) {
       const SpeechRecognitionAPI = win.SpeechRecognition || win.webkitSpeechRecognition;
@@ -236,8 +243,36 @@ const RoomControls: React.FC<{
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    
+    // Select a beautiful female voice
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoice = voices.find(voice => 
+      // Prefer high-quality female voices
+      voice.name.includes('Samantha') || // macOS
+      voice.name.includes('Karen') || // macOS Australian
+      voice.name.includes('Victoria') || // macOS
+      voice.name.includes('Zira') || // Windows
+      voice.name.includes('Hazel') || // Windows UK
+      voice.name.includes('Susan') || // Windows UK
+      voice.name.includes('Google UK English Female') ||
+      voice.name.includes('Google US English') ||
+      (voice.name.toLowerCase().includes('female') && voice.lang.startsWith('en'))
+    ) || voices.find(voice => 
+      // Fallback to any English female-sounding voice
+      voice.lang.startsWith('en') && 
+      (voice.name.includes('Female') || 
+       voice.name.includes('woman') ||
+       voice.name.includes('Fiona') ||
+       voice.name.includes('Moira') ||
+       voice.name.includes('Tessa'))
+    ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+
+    if (femaleVoice) {
+      utterance.voice = femaleVoice;
+    }
+    
+    utterance.rate = 0.95; // Slightly slower for a more pleasant pace
+    utterance.pitch = 1.1; // Slightly higher for a softer feminine tone
     utterance.volume = 1;
 
     utterance.onstart = () => {
