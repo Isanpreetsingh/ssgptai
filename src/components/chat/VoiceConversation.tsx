@@ -274,32 +274,34 @@ const RoomControls: React.FC<{
       const utterance = new SpeechSynthesisUtterance(text);
       
       // Use pre-selected voice or find one now
-      if (selectedVoiceRef.current) {
-        utterance.voice = selectedVoiceRef.current;
-      } else {
-        const voices = window.speechSynthesis.getVoices();
-        const femaleVoice = voices.find(voice => 
-          voice.name.includes('Samantha') ||
-          voice.name.includes('Google UK English Female') ||
-          voice.name.includes('Zira')
+      // IMPORTANT: Prefer LOCAL voices over Google remote voices (which are buggy in Chrome)
+      const voices = window.speechSynthesis.getVoices();
+      let voice = selectedVoiceRef.current;
+      
+      if (!voice || voice.name.includes('Google')) {
+        // Find a local female voice (avoid Google remote voices)
+        voice = voices.find(v => 
+          !v.name.includes('Google') && 
+          (v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Victoria'))
+        ) || voices.find(v => 
+          !v.name.includes('Google') && v.lang.startsWith('en')
         ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
-        
-        if (femaleVoice) {
-          utterance.voice = femaleVoice;
-        }
+      }
+      
+      if (voice) {
+        utterance.voice = voice;
+        console.log('Using voice:', voice.name);
       }
       
       utterance.rate = 0.95;
       utterance.pitch = 1.1;
       utterance.volume = 1;
 
-      utterance.onstart = () => {
-        console.log('Speech started');
-        setIsAISpeaking(true);
-      };
+      let hasStarted = false;
+      let timeoutId: number | null = null;
 
-      utterance.onend = () => {
-        console.log('Speech ended');
+      const cleanup = () => {
+        if (timeoutId) clearTimeout(timeoutId);
         setIsAISpeaking(false);
         if (!isMuted && recognitionRef.current) {
           try {
@@ -311,13 +313,33 @@ const RoomControls: React.FC<{
         }
       };
 
+      utterance.onstart = () => {
+        hasStarted = true;
+        console.log('Speech started with voice:', voice?.name);
+        setIsAISpeaking(true);
+      };
+
+      utterance.onend = () => {
+        console.log('Speech ended');
+        cleanup();
+      };
+
       utterance.onerror = (event) => {
         console.error('Speech error:', event.error);
-        setIsAISpeaking(false);
+        cleanup();
       };
 
       speechSynthRef.current = utterance;
       window.speechSynthesis.speak(utterance);
+      
+      // Fallback: If speech doesn't start within 2 seconds, it probably failed silently
+      timeoutId = window.setTimeout(() => {
+        if (!hasStarted && !window.speechSynthesis.speaking) {
+          console.warn('Speech failed to start - Chrome may have blocked it');
+          toast.error('Voice playback failed. Try clicking the mic button first.');
+          cleanup();
+        }
+      }, 2000);
       
       // Chrome bug workaround - speech can stop after 15 seconds
       const resumeInterval = setInterval(() => {
@@ -327,31 +349,19 @@ const RoomControls: React.FC<{
           window.speechSynthesis.pause();
           window.speechSynthesis.resume();
         }
-      }, 10000);
+      }, 5000);
       
       utterance.onend = () => {
         clearInterval(resumeInterval);
         console.log('Speech ended');
-        setIsAISpeaking(false);
-        if (!isMuted && recognitionRef.current) {
-          try {
-            recognitionRef.current.start();
-            setIsListening(true);
-          } catch (e) {
-            // Ignore
-          }
-        }
+        cleanup();
       };
     };
 
     // Ensure voices are loaded before speaking
     const voices = window.speechSynthesis.getVoices();
     if (voices.length === 0) {
-      // Wait for voices to load
-      window.speechSynthesis.onvoiceschanged = () => {
-        speak();
-      };
-      // Also try after a short delay
+      window.speechSynthesis.onvoiceschanged = () => speak();
       setTimeout(speak, 200);
     } else {
       speak();
@@ -502,6 +512,15 @@ export const VoiceConversation: React.FC<VoiceConversationProps> = ({
     setIsConnecting(true);
 
     try {
+      // CRITICAL: Unlock Chrome's speech synthesis with a user gesture
+      // This must happen on user interaction before any speech will work
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const unlockUtterance = new SpeechSynthesisUtterance('');
+        unlockUtterance.volume = 0;
+        window.speechSynthesis.speak(unlockUtterance);
+      }
+
       // Request microphone permission first
       await navigator.mediaDevices.getUserMedia({ audio: true });
 
