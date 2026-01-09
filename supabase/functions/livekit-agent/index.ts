@@ -62,56 +62,69 @@ async function createAgentToken(
   return `${encodedHeader}.${encodedPayload}.${encodedSignature}`;
 }
 
-// Process text with Lovable AI Gateway
+// Process text with Google Gemini API directly
 async function processWithAI(
   userMessage: string, 
   conversationHistory: Array<{role: string, content: string}>
 ): Promise<string> {
-  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
   
-  if (!LOVABLE_API_KEY) {
-    throw new Error('Lovable API key not configured');
+  if (!GEMINI_API_KEY) {
+    throw new Error('Gemini API key not configured');
   }
 
-  const messages = [
-    {
-      role: 'system',
-      content: `You are a helpful voice AI assistant. Keep your responses concise and conversational since they will be spoken aloud. 
-      Avoid using markdown, bullet points, or other formatting that doesn't work well in speech.
-      Aim for responses that are 1-3 sentences unless the user asks for more detail.`
-    },
-    ...conversationHistory,
-    { role: 'user', content: userMessage }
+  // Convert conversation history to Gemini format
+  const contents = [
+    ...conversationHistory.map(msg => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    })),
+    { role: 'user', parts: [{ text: userMessage }] }
   ];
 
-  console.log('Calling Lovable AI with messages:', messages.length);
+  const systemInstruction = `You are a helpful voice AI assistant. Keep your responses concise and conversational since they will be spoken aloud. 
+Avoid using markdown, bullet points, or other formatting that doesn't work well in speech.
+Aim for responses that are 1-3 sentences unless the user asks for more detail.`;
 
-  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'google/gemini-2.5-flash',
-      messages,
-    }),
-  });
+  console.log('Calling Gemini API with messages:', contents.length);
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents,
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 256,
+        }
+      }),
+    }
+  );
 
   if (!response.ok) {
+    const error = await response.text();
+    console.error('Gemini API error:', response.status, error);
     if (response.status === 429) {
       throw new Error('Rate limit exceeded. Please wait a moment and try again.');
     }
-    if (response.status === 402) {
-      throw new Error('Payment required. Please add credits to your workspace.');
-    }
-    const error = await response.text();
-    console.error('Lovable AI error:', error);
-    throw new Error(`AI error: ${response.status}`);
+    throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json();
-  return data.choices[0].message.content;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  
+  if (!text) {
+    throw new Error('No response from Gemini');
+  }
+  
+  return text;
 }
 
 serve(async (req) => {
