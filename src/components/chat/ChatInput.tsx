@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Loader2, Mic, MicOff, FileText, X } from 'lucide-react';
+import { Send, Loader2, FileText, X, Phone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { VoiceConversation } from './VoiceConversation';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -28,13 +29,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onClearDocument
 }) => {
   const [message, setMessage] = useState('');
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [showVoiceConversation, setShowVoiceConversation] = useState(false);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const { toast } = useToast();
 
   // Auto-focus text area when autoFocus prop changes (after AI responses)
@@ -70,173 +69,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
-  const startRecording = async () => {
-    try {
-      // Check if getUserMedia is supported
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        toast({
-          title: "Microphone not supported",
-          description: "Your browser doesn't support microphone access",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          sampleRate: 44100,
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
-      });
-      
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
-      });
-      mediaRecorderRef.current = mediaRecorder;
-      
-      const audioChunks: Blob[] = [];
-      
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunks.push(event.data);
-        }
-      };
-      
-      mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-        await transcribeAudio(audioBlob);
-        stream.getTracks().forEach(track => track.stop());
-      };
-      
-      mediaRecorder.start(1000); // Collect data every second
-      setIsRecording(true);
-      
-      toast({
-        title: "Recording started",
-        description: "Speak into your microphone. Click again to stop.",
-      });
-    } catch (error) {
-      console.error('Error starting recording:', error);
-      let message = "Could not access microphone";
-      
-      if (error instanceof Error) {
-        if (error.name === 'NotAllowedError') {
-          message = "Microphone access denied. Please allow microphone permissions in your browser settings and try again.";
-        } else if (error.name === 'NotFoundError') {
-          message = "No microphone found. Please connect a microphone and try again.";
-        } else if (error.name === 'NotSupportedError') {
-          message = "Audio recording is not supported in your browser.";
-        }
-      }
-      
-      toast({
-        title: "Recording failed",
-        description: message,
-        variant: "destructive"
-      });
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
-  };
-
-  const transcribeAudio = async (audioBlob: Blob) => {
-    try {
-      setIsTranscribing(true);
-      
-      // Convert blob to base64
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      
-      reader.onloadend = async () => {
-        try {
-          const base64Audio = (reader.result as string).split(',')[1];
-          
-          const { data, error } = await supabase.functions.invoke('transcribe-audio', {
-            body: { audio: base64Audio }
-          });
-          
-          if (error) {
-            // Check for rate limit error
-            if (error.message?.includes('429') || error.message?.includes('busy')) {
-              toast({
-                title: "Service busy",
-                description: "Please wait a moment and try again",
-                variant: "destructive"
-              });
-              setIsTranscribing(false);
-              return;
-            }
-            throw error;
-          }
-          
-          // Check for error in response data
-          if (data?.error) {
-            toast({
-              title: "Transcription unavailable",
-              description: data.error,
-              variant: "destructive"
-            });
-            setIsTranscribing(false);
-            return;
-          }
-          
-          if (data?.text) {
-            const newText = data.text.trim();
-            setMessage(prev => {
-              const combined = prev ? prev + ' ' + newText : newText;
-              return combined;
-            });
-            
-            // Auto-resize textarea after a brief delay
-            setTimeout(() => {
-              if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
-                textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
-                textareaRef.current.focus();
-              }
-            }, 100);
-            
-            toast({
-              title: "Voice recorded",
-              description: "Speech converted to text successfully",
-            });
-          } else {
-            toast({
-              title: "No speech detected",
-              description: "Please try speaking again",
-              variant: "destructive"
-            });
-          }
-        } catch (err) {
-          console.error('Transcription error:', err);
-          toast({
-            title: "Transcription failed",
-            description: "Could not convert speech to text",
-            variant: "destructive"
-          });
-        } finally {
-          setIsTranscribing(false);
-        }
-      };
-    } catch (error) {
-      console.error('Error transcribing audio:', error);
-      toast({
-        title: "Transcription failed",
-        description: "Could not convert speech to text",
-        variant: "destructive"
-      });
-    } finally {
-      setIsTranscribing(false);
-    }
-  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -370,25 +202,17 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           )}
         </Button>
         
+        {/* Voice conversation button */}
         <Button
           type="button"
           variant="outline"
           size="send-icon"
-          disabled={isLoading || disabled || isTranscribing}
-          onClick={isRecording ? stopRecording : startRecording}
-          className={cn(
-            "self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]",
-            isRecording && "bg-red-500 hover:bg-red-600 text-white border-red-500"
-          )}
-          title="Voice-to-text"
+          disabled={isLoading || disabled}
+          onClick={() => setShowVoiceConversation(true)}
+          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
+          title="Voice conversation"
         >
-          {isTranscribing ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : isRecording ? (
-            <MicOff className="h-4 w-4" />
-          ) : (
-            <Mic className="h-4 w-4" />
-          )}
+          <Phone className="h-4 w-4" />
         </Button>
 
         
@@ -411,5 +235,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         }
       </p>
 
+      {/* Voice conversation dialog */}
+      <VoiceConversation 
+        open={showVoiceConversation} 
+        onOpenChange={setShowVoiceConversation} 
+      />
     </div>;
 };
