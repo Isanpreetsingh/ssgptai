@@ -1,11 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Loader2, Mic, MicOff, FileText, X, Phone } from 'lucide-react';
+import { Send, Loader2, Mic, MicOff, FileText, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { VoiceConversation } from './VoiceConversation';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -32,7 +31,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
-  const [showVoiceConversation, setShowVoiceConversation] = useState(false);
+  
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -360,18 +359,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           )}
         </Button>
 
-        {/* Voice conversation button */}
-        <Button
-          type="button"
-          variant="outline"
-          size="send-icon"
-          disabled={isLoading || disabled}
-          onClick={() => setShowVoiceConversation(true)}
-          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
-          title="Voice conversation"
-        >
-          <Phone className="h-4 w-4" />
-        </Button>
         
         <Button 
           type="submit" 
@@ -392,10 +379,5 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         }
       </p>
 
-      {/* Voice conversation dialog */}
-      <VoiceConversation 
-        open={showVoiceConversation} 
-        onOpenChange={setShowVoiceConversation} 
-      />
     </div>;
 };
