@@ -156,42 +156,74 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       reader.readAsDataURL(audioBlob);
       
       reader.onloadend = async () => {
-        const base64Audio = (reader.result as string).split(',')[1];
-        
-        const { data, error } = await supabase.functions.invoke('transcribe-audio', {
-          body: { audio: base64Audio }
-        });
-        
-        if (error) {
-          throw error;
-        }
-        
-        if (data?.text) {
-          const newText = data.text.trim();
-          setMessage(prev => {
-            const combined = prev ? prev + ' ' + newText : newText;
-            return combined;
+        try {
+          const base64Audio = (reader.result as string).split(',')[1];
+          
+          const { data, error } = await supabase.functions.invoke('transcribe-audio', {
+            body: { audio: base64Audio }
           });
           
-          // Auto-resize textarea after a brief delay
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.style.height = 'auto';
-              textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
-              textareaRef.current.focus(); // Focus after transcription
+          if (error) {
+            // Check for rate limit error
+            if (error.message?.includes('429') || error.message?.includes('busy')) {
+              toast({
+                title: "Service busy",
+                description: "Please wait a moment and try again",
+                variant: "destructive"
+              });
+              setIsTranscribing(false);
+              return;
             }
-          }, 100);
+            throw error;
+          }
           
+          // Check for error in response data
+          if (data?.error) {
+            toast({
+              title: "Transcription unavailable",
+              description: data.error,
+              variant: "destructive"
+            });
+            setIsTranscribing(false);
+            return;
+          }
+          
+          if (data?.text) {
+            const newText = data.text.trim();
+            setMessage(prev => {
+              const combined = prev ? prev + ' ' + newText : newText;
+              return combined;
+            });
+            
+            // Auto-resize textarea after a brief delay
+            setTimeout(() => {
+              if (textareaRef.current) {
+                textareaRef.current.style.height = 'auto';
+                textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+                textareaRef.current.focus();
+              }
+            }, 100);
+            
+            toast({
+              title: "Voice recorded",
+              description: "Speech converted to text successfully",
+            });
+          } else {
+            toast({
+              title: "No speech detected",
+              description: "Please try speaking again",
+              variant: "destructive"
+            });
+          }
+        } catch (err) {
+          console.error('Transcription error:', err);
           toast({
-            title: "Voice recorded",
-            description: "Speech converted to text successfully",
-          });
-        } else {
-          toast({
-            title: "No speech detected",
-            description: "Please try speaking again",
+            title: "Transcription failed",
+            description: "Could not convert speech to text",
             variant: "destructive"
           });
+        } finally {
+          setIsTranscribing(false);
         }
       };
     } catch (error) {
