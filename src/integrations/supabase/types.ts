@@ -80,6 +80,51 @@ export type Database = {
         }
         Relationships: []
       }
+      user_conversations: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          document_context: Json | null
+          id: string
+          is_shared: boolean | null
+          last_message: string | null
+          messages: Json
+          share_expires_at: string | null
+          share_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          document_context?: Json | null
+          id?: string
+          is_shared?: boolean | null
+          last_message?: string | null
+          messages?: Json
+          share_expires_at?: string | null
+          share_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          document_context?: Json | null
+          id?: string
+          is_shared?: boolean | null
+          last_message?: string | null
+          messages?: Json
+          share_expires_at?: string | null
+          share_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       public_shared_conversations: {

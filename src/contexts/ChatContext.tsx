@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode, useState } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode, useState, useCallback, useRef } from 'react';
 import { ChatState, Conversation, Message } from '@/types/chat';
 import { chatReducer, initialChatState } from '@/reducers/chatReducer';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { chatStateSchema, customizationSchema } from '@/lib/validation';
+import { customizationSchema } from '@/lib/validation';
 import { generateShareId } from '@/lib/sharing';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ChatContextType {
   state: ChatState;
@@ -20,6 +21,7 @@ interface ChatContextType {
   clearDocumentContext: () => void;
   isSharing: boolean;
   currentDocumentContext?: { fileName: string; content: string; uploadedAt: string };
+  isLoadingHistory: boolean;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -39,65 +41,129 @@ interface ChatProviderProps {
 export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
   const [isSharing, setIsSharing] = useState(false);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hasLoadedRef = useRef(false);
 
-  // Load chat history from localStorage on mount with validation
+  // Load chat history from database when user logs in
   useEffect(() => {
-    const savedState = localStorage.getItem('chat-history');
-    if (savedState) {
-      try {
-        const parsedState = JSON.parse(savedState);
-        const validatedState = chatStateSchema.parse(parsedState) as ChatState;
-        dispatch({ type: 'LOAD_STATE', payload: validatedState });
-      } catch (error) {
-        console.error('Invalid chat history, resetting:', error);
-        localStorage.removeItem('chat-history');
+    const loadConversationsFromDB = async () => {
+      if (!user) {
+        dispatch({ type: 'CLEAR_ALL_CONVERSATIONS' });
+        hasLoadedRef.current = false;
+        setIsLoadingHistory(false);
+        return;
       }
-    }
-  }, []);
 
-  // Save to localStorage whenever state changes (with quota handling)
-  useEffect(() => {
-    if (state.conversations.length > 0) {
+      // Prevent duplicate loads
+      if (hasLoadedRef.current) return;
+      hasLoadedRef.current = true;
+
+      setIsLoadingHistory(true);
       try {
-        // Create a sanitized state that doesn't store large base64 images
-        const sanitizedState = {
-          ...state,
-          conversations: state.conversations.map(conv => ({
-            ...conv,
-            messages: conv.messages.map(msg => {
-              // Skip storing base64 image data - only keep external URLs
-              if (msg.imageUrl && msg.imageUrl.startsWith('data:')) {
-                return { ...msg, imageUrl: undefined, content: msg.content || 'Image (expired - regenerate to view)' };
-              }
-              return msg;
-            })
-          }))
-        };
-        localStorage.setItem('chat-history', JSON.stringify(sanitizedState));
-      } catch (error) {
-        if (error instanceof Error && error.name === 'QuotaExceededError') {
-          console.warn('localStorage quota exceeded, pruning old conversations');
-          // Remove oldest conversations to free space
-          const prunedConversations = state.conversations.slice(0, Math.max(10, Math.floor(state.conversations.length / 2)));
-          try {
-            localStorage.setItem('chat-history', JSON.stringify({
-              ...state,
-              conversations: prunedConversations
-            }));
-            toast({
-              title: "Storage limit reached",
-              description: "Some older conversations were removed to free up space.",
-              variant: "destructive",
-            });
-          } catch {
-            // If still failing, clear all
-            localStorage.removeItem('chat-history');
-          }
+        const { data, error } = await supabase
+          .from('user_conversations')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('updated_at', { ascending: false });
+
+        if (error) {
+          console.error('Failed to load conversations:', error);
+          setIsLoadingHistory(false);
+          return;
         }
+
+        if (data && data.length > 0) {
+          const conversations: Conversation[] = data.map(conv => ({
+            id: conv.conversation_id,
+            title: conv.title,
+            timestamp: conv.created_at,
+            messages: (conv.messages as unknown as Message[]) || [],
+            lastMessage: conv.last_message || undefined,
+            shareId: conv.share_id || undefined,
+            isShared: conv.is_shared || false,
+            shareExpiresAt: conv.share_expires_at || undefined,
+            documentContext: conv.document_context ? (conv.document_context as { fileName: string; content: string; uploadedAt: string }) : undefined,
+          }));
+
+          dispatch({
+            type: 'LOAD_STATE',
+            payload: {
+              conversations,
+              activeConversationId: null,
+              currentMessages: [],
+              isLoading: false,
+              error: null,
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error loading conversations:', error);
+      } finally {
+        setIsLoadingHistory(false);
       }
+    };
+
+    loadConversationsFromDB();
+  }, [user]);
+
+  // Debounced save to database
+  const saveConversationToDB = useCallback(async (conversation: Conversation) => {
+    if (!user) return;
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const upsertData: any = {
+        user_id: user.id,
+        conversation_id: conversation.id,
+        title: conversation.title,
+        messages: conversation.messages,
+        last_message: conversation.lastMessage || null,
+        document_context: conversation.documentContext || null,
+        share_id: conversation.shareId || null,
+        is_shared: conversation.isShared || false,
+        share_expires_at: conversation.shareExpiresAt || null,
+      };
+
+      const { error } = await supabase
+        .from('user_conversations')
+        .upsert(upsertData, {
+          onConflict: 'user_id,conversation_id'
+        });
+
+      if (error) {
+        console.error('Failed to save conversation:', error);
+      }
+    } catch (error) {
+      console.error('Error saving conversation:', error);
     }
-  }, [state, toast]);
+  }, [user]);
+
+  // Save conversations to database with debouncing
+  useEffect(() => {
+    if (!user || state.conversations.length === 0) return;
+
+    // Clear any pending save
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    // Debounce save to avoid too many writes
+    saveTimeoutRef.current = setTimeout(() => {
+      const activeConv = state.conversations.find(c => c.id === state.activeConversationId);
+      if (activeConv && activeConv.messages.length > 0) {
+        saveConversationToDB(activeConv);
+      }
+    }, 1000);
+
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, [state.conversations, state.activeConversationId, user, saveConversationToDB]);
 
   const startNewConversation = () => {
     const newConversation: Conversation = {
@@ -127,7 +193,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
 
     try {
       const trimmed = content.trim();
-      const lowerTrimmed = trimmed.toLowerCase();
       
       // Check for image generation - natural language patterns
       const imagePatterns = [
@@ -265,6 +330,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Get document context if available
       const currentConv = state.conversations.find(c => c.id === state.activeConversationId);
       const documentContext = currentConv?.documentContext;
+
+      // Check if this is the first message in a new session (no prior messages in this conversation)
+      const isFirstMessageInSession = state.currentMessages.length === 0 && state.conversations.length > 0;
       
       const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
@@ -274,7 +342,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
           documentContext: documentContext ? {
             fileName: documentContext.fileName,
             content: documentContext.content
-          } : null
+          } : null,
+          isReturningUser: isFirstMessageInSession && state.conversations.length > 1
         }
       });
 
@@ -321,7 +390,20 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     }
   };
 
-  const deleteConversation = (conversationId: string) => {
+  const deleteConversation = async (conversationId: string) => {
+    // Delete from database
+    if (user) {
+      try {
+        await supabase
+          .from('user_conversations')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('conversation_id', conversationId);
+      } catch (error) {
+        console.error('Failed to delete conversation from DB:', error);
+      }
+    }
+
     dispatch({ type: 'DELETE_CONVERSATION', payload: conversationId });
     toast({
       title: "Conversation deleted",
@@ -329,9 +411,20 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     });
   };
 
-  const clearAllConversations = () => {
+  const clearAllConversations = async () => {
+    // Delete all from database
+    if (user) {
+      try {
+        await supabase
+          .from('user_conversations')
+          .delete()
+          .eq('user_id', user.id);
+      } catch (error) {
+        console.error('Failed to clear conversations from DB:', error);
+      }
+    }
+
     dispatch({ type: 'CLEAR_ALL_CONVERSATIONS' });
-    localStorage.removeItem('chat-history');
     toast({
       title: "All conversations cleared",
       description: "Your chat history has been reset.",
@@ -340,6 +433,15 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
 
   const renameConversation = (conversationId: string, title: string) => {
     dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: conversationId, title } });
+    
+    // Update in database
+    if (user) {
+      const conv = state.conversations.find(c => c.id === conversationId);
+      if (conv) {
+        saveConversationToDB({ ...conv, title });
+      }
+    }
+
     toast({
       title: "Conversation renamed",
       description: "The conversation title has been updated.",
@@ -368,8 +470,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     try {
       const shareId = generateShareId();
       
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (!authUser) throw new Error('Not authenticated');
 
       // Calculate expiration date
       let expiresAt: string | null = null;
@@ -395,7 +497,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         .from('shared_conversations')
         .insert([{
           share_id: shareId,
-          user_id: user.id,
+          user_id: authUser.id,
           title: conversation.title,
           messages: JSON.parse(JSON.stringify(conversation.messages)),
           expires_at: expiresAt,
@@ -538,6 +640,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         clearDocumentContext,
         isSharing,
         currentDocumentContext,
+        isLoadingHistory,
       }}
     >
       {children}
