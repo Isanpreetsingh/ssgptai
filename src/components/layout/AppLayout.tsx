@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
-import { LogOut, User } from 'lucide-react';
+import { LogOut, User, Shield } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
+import { useUserRole } from '@/hooks/useUserRole';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { ShareDialog } from '@/components/chat/ShareDialog';
 import { Conversation } from '@/types/chat';
 
 const ChatInterface: React.FC = () => {
+  const navigate = useNavigate();
   const { signOut, user } = useAuth();
+  const { isAdmin } = useUserRole();
   const {
     state,
     startNewConversation,
@@ -112,6 +116,12 @@ const ChatInterface: React.FC = () => {
               <User className="w-4 h-4 flex-shrink-0" />
               <span className="truncate max-w-32 lg:max-w-none">{user?.email}</span>
             </div>
+            {isAdmin && (
+              <Button variant="ghost" size="sm" onClick={() => navigate('/admin-panel')} className="flex-shrink-0 text-primary">
+                <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline ml-1">Admin</span>
+              </Button>
+            )}
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={signOut} className="flex-shrink-0">
               <LogOut className="w-4 h-4" />

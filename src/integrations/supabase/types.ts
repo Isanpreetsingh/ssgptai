@@ -125,6 +125,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       public_shared_conversations: {
@@ -162,13 +183,45 @@ export type Database = {
       }
     }
     Functions: {
+      admin_get_all_conversations: {
+        Args: never
+        Returns: {
+          conversation_id: string
+          created_at: string
+          document_context: Json | null
+          id: string
+          is_shared: boolean | null
+          last_message: string | null
+          messages: Json
+          share_expires_at: string | null
+          share_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "user_conversations"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_get_conversations_with_users: { Args: never; Returns: Json }
+      admin_get_user_stats: { Args: never; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       increment_share_view_count: {
         Args: { p_share_id: string }
         Returns: undefined
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -295,6 +348,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
