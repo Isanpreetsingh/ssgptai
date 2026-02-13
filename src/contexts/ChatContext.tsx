@@ -141,6 +141,24 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     }
   }, [user]);
 
+  // Generate AI-powered conversation title
+  const generateAndSetTitle = useCallback(async (firstMessage: string, conversationId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-title', {
+        body: { message: firstMessage }
+      });
+
+      const title = (!error && data?.title) 
+        ? data.title 
+        : firstMessage.length > 30 ? firstMessage.substring(0, 30) + '...' : firstMessage;
+
+      dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: conversationId, title } });
+    } catch {
+      const title = firstMessage.length > 30 ? firstMessage.substring(0, 30) + '...' : firstMessage;
+      dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: conversationId, title } });
+    }
+  }, []);
+
   // Save conversations to database with debouncing
   useEffect(() => {
     if (!user || state.conversations.length === 0) return;
@@ -246,11 +264,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         };
         dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
 
-        // Update conversation title if it's the first message
-        if (state.currentMessages.length === 1) {
-          const title = `Image: ${prompt.length > 25 ? prompt.substring(0, 25) + '...' : prompt}`;
-          dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
-        }
+      // Update conversation title if it's the first message
+      if (state.currentMessages.length === 1) {
+        generateAndSetTitle(content, state.activeConversationId!);
+      }
         return;
       }
       
@@ -299,11 +316,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         };
         dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
 
-        // Update conversation title if it's the first message
-        if (state.currentMessages.length === 1) {
-          const title = `Web: ${query.length > 30 ? query.substring(0, 30) + '...' : query}`;
-          dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
-        }
+      // Update conversation title if it's the first message
+      if (state.currentMessages.length === 1) {
+        generateAndSetTitle(content, state.activeConversationId!);
+      }
         return;
       }
 
@@ -363,8 +379,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       
       // Update conversation title if it's the first message
       if (state.currentMessages.length === 1) {
-        const title = content.length > 30 ? content.substring(0, 30) + '...' : content;
-        dispatch({ type: 'UPDATE_CONVERSATION_TITLE', payload: { id: state.activeConversationId!, title } });
+        generateAndSetTitle(content, state.activeConversationId!);
       }
     } catch (error) {
       console.error('Failed to send message:', error);
