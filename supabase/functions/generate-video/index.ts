@@ -60,10 +60,10 @@ serve(async (req) => {
         'X-Runway-Version': RUNWAY_VERSION,
       },
       body: JSON.stringify({
-        model: 'gen3a_turbo',
+        model: 'gen4.5',
         promptText: prompt,
-        ratio: '1280:768',
-        duration: 5,
+        ratio: '16:9',
+        duration: 10,
       }),
     });
 
