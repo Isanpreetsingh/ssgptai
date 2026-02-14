@@ -212,6 +212,59 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     try {
       const trimmed = content.trim();
       
+      // Check for video generation - natural language patterns
+      const videoPatterns = [
+        /^generate\s+(a\s+)?video\s+(of\s+)?/i,
+        /^create\s+(a\s+)?video\s+(of\s+)?/i,
+        /^make\s+(a\s+)?video\s+(of\s+)?/i,
+        /^\/video\s+/i,
+      ];
+      
+      const isVideoRequest = videoPatterns.some(pattern => pattern.test(trimmed));
+      
+      if (isVideoRequest) {
+        let prompt = trimmed;
+        for (const pattern of videoPatterns) {
+          prompt = prompt.replace(pattern, '');
+        }
+        prompt = prompt.trim();
+        
+        if (!prompt) {
+          throw new Error('Please describe what video you want to generate');
+        }
+        
+        if (prompt.length > 2000) {
+          throw new Error('Video prompt too long (max 2000 characters)');
+        }
+        
+        const { data, error } = await supabase.functions.invoke('generate-video', {
+          body: { prompt }
+        });
+        
+        if (error) {
+          throw new Error('Video generation service is temporarily unavailable');
+        }
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        const assistantMessage: Message = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: `Here's the generated video for: "${prompt}"`,
+          timestamp: new Date().toISOString(),
+          type: 'video',
+          videoUrl: data.videoUrl
+        };
+        dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
+
+        if (state.currentMessages.length === 1) {
+          generateAndSetTitle(content, state.activeConversationId!);
+        }
+        return;
+      }
+
       // Check for image generation - natural language patterns
       const imagePatterns = [
         /^generate\s+(an?\s+)?image\s+(of\s+)?/i,
@@ -227,7 +280,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       const isImageRequest = imagePatterns.some(pattern => pattern.test(trimmed));
       
       if (isImageRequest) {
-        // Extract the prompt by removing the command prefix
         let prompt = trimmed;
         for (const pattern of imagePatterns) {
           prompt = prompt.replace(pattern, '');
@@ -264,10 +316,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         };
         dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
 
-      // Update conversation title if it's the first message
-      if (state.currentMessages.length === 1) {
-        generateAndSetTitle(content, state.activeConversationId!);
-      }
+        if (state.currentMessages.length === 1) {
+          generateAndSetTitle(content, state.activeConversationId!);
+        }
         return;
       }
       

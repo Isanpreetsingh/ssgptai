@@ -53,8 +53,9 @@ export const messageSchema = z.object({
   role: z.enum(['user', 'assistant']),
   content: z.string().max(10000),
   timestamp: z.string(),
-  type: z.enum(['text', 'code', 'error', 'image']).optional(),
-  imageUrl: z.string().optional()
+  type: z.enum(['text', 'code', 'error', 'image', 'video']).optional(),
+  imageUrl: z.string().optional(),
+  videoUrl: z.string().optional()
 });
 
 export const conversationSchema = z.object({
