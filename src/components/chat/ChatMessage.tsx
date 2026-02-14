@@ -4,7 +4,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Video } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -19,6 +19,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   const [copied, setCopied] = React.useState(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [imageLoaded, setImageLoaded] = React.useState(false);
+  const [videoLoaded, setVideoLoaded] = React.useState(false);
   const { toast } = useToast();
 
   const copyToClipboard = async (text: string) => {
@@ -110,6 +111,53 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-8 sm:ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-8 sm:mr-12 animate-scale-in",
           !isUser && "hover:shadow-glow hover:scale-[1.02]"
         )}>
+          {/* Video Message */}
+          {message.type === 'video' && message.videoUrl && (
+            <div className="space-y-3">
+              <div className="relative group/video">
+                {!videoLoaded && (
+                  <div className="w-full h-64 bg-muted rounded-lg animate-pulse flex items-center justify-center">
+                    <Video className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                )}
+                <video
+                  src={message.videoUrl}
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  className={cn(
+                    "max-w-full rounded-lg transition-opacity duration-300",
+                    videoLoaded ? "opacity-100" : "opacity-0 h-0"
+                  )}
+                  onLoadedData={() => setVideoLoaded(true)}
+                />
+                {videoLoaded && (
+                  <div className="absolute top-2 right-2 opacity-0 group-hover/video:opacity-100 transition-opacity flex gap-1">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = message.videoUrl!;
+                        link.download = `ssgpt-video-${Date.now()}.mp4`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                      }}
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {message.content && (
+                <p className="text-sm text-muted-foreground">{message.content}</p>
+              )}
+            </div>
+          )}
+
           {/* Image Message */}
           {message.type === 'image' && message.imageUrl && (
             <div className="space-y-3">
@@ -148,7 +196,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           )}
           
           {/* Text Message */}
-          {message.type !== 'image' && isUser && (
+          {message.type !== 'image' && message.type !== 'video' && isUser && (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
                 code: ({
@@ -180,7 +228,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             </div>
           )}
           
-          {message.type !== 'image' && !isUser && (
+          {message.type !== 'image' && message.type !== 'video' && !isUser && (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
                 code: ({
