@@ -146,6 +146,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          message_count: number
+          period_end: string
+          period_start: string
+          plan: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_count?: number
+          period_end?: string
+          period_start?: string
+          plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_count?: number
+          period_end?: string
+          period_start?: string
+          plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       public_shared_conversations: {
@@ -215,6 +254,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_message_count: { Args: { p_user_id: string }; Returns: Json }
       increment_share_view_count: {
         Args: { p_share_id: string }
         Returns: undefined
