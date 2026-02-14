@@ -1,88 +1,117 @@
 
 
-# Add Video Generation to SSGPT
+# Remove Video Generation and Add Paid Plans
 
 ## Overview
-Add a video generation feature using Runway ML's API, following the same pattern as the existing image generation feature. Users will be able to generate short videos from text prompts using natural language commands.
+This plan removes the video generation feature entirely and introduces a freemium model: free users get 50 messages per month, paid users ($5.99/month) get 500 messages per month. Image generation is restricted to paid users only.
 
-## Prerequisites
-- A **Runway ML API key** is required. You can get one by signing up at [runwayml.com](https://runwayml.com) and navigating to your API settings.
-- The key will be securely stored as a Supabase secret (`RUNWAY_API_KEY`).
+## What Gets Removed
+- `supabase/functions/generate-video/index.ts` -- edge function deleted
+- Video generation config from `supabase/config.toml`
+- Video detection patterns and handling from `ChatContext.tsx`
+- Video renderer from `ChatMessage.tsx`
+- Video feature card from `ChatArea.tsx`
+- `videoUrl` and `'video'` type from `types/chat.ts` and `validation.ts`
 
-## How It Works
-1. User types a message like "generate a video of ocean waves" or "/video a cat playing piano"
-2. SSGPT detects the video request pattern
-3. Calls a new `generate-video` edge function
-4. The edge function calls Runway ML's API to start video generation
-5. Since video generation is async (takes 30-90 seconds), the function polls for completion
-6. Returns the video URL to the chat
-7. Video is displayed inline with a `<video>` player and download button
+## What Gets Added
 
-## Changes
+### 1. Database: `user_subscriptions` table
+Tracks each user's plan status and message usage.
 
-### 1. New Edge Function: `supabase/functions/generate-video/index.ts`
-- Accepts a `prompt` string from the client
-- Validates input (auth, prompt length)
-- Calls Runway ML's Gen-3 Alpha API to create a video generation task
-- Polls the task status until complete (with timeout)
-- Returns the video URL
-- Handles rate limits (429) and payment errors (402)
+```text
+user_subscriptions
+  - id (uuid, PK)
+  - user_id (uuid, references auth.users, unique)
+  - plan (text: 'free' | 'pro', default 'free')
+  - message_count (integer, default 0)
+  - period_start (timestamptz) -- start of current billing period
+  - period_end (timestamptz) -- end of current billing period
+  - stripe_customer_id (text, nullable)
+  - stripe_subscription_id (text, nullable)
+  - created_at, updated_at (timestamptz)
+```
 
-### 2. Update `supabase/config.toml`
-- Add `[functions.generate-video]` with `verify_jwt = true`
+RLS policies: users can read their own row. Inserts/updates handled via edge functions with service role.
 
-### 3. Update `src/types/chat.ts`
-- Add `'video'` to the `type` union on the `Message` interface
-- Add optional `videoUrl` property
+A database trigger on `profiles` insert will auto-create a `user_subscriptions` row for new users with `plan = 'free'`, `message_count = 0`, and period dates set to the current calendar month.
 
-### 4. Update `src/contexts/ChatContext.tsx`
-- Add video detection patterns (e.g., "generate a video of...", "create a video...", "/video ...")
-- Handle the video request flow similar to image generation
-- Call `generate-video` edge function
-- Create assistant message with `type: 'video'` and `videoUrl`
+### 2. Database function: `increment_message_count`
+A security-definer function that:
+- Checks if the user's period has expired; if so, resets `message_count` to 0 and sets a new period
+- Increments `message_count` by 1
+- Returns the new count and the user's plan limit (50 for free, 500 for pro)
+- Raises an error if the limit is exceeded
 
-### 5. Update `src/components/chat/ChatMessage.tsx`
-- Add a video message renderer (similar to image renderer)
-- Display a `<video>` element with controls, autoplay (muted), and loop
-- Add download button overlay on hover
-- Add loading skeleton while video loads
+### 3. Stripe Integration
+Enable Stripe to handle $5.99/month subscriptions. This creates:
+- A `stripe-webhook` edge function to handle `checkout.session.completed` and `customer.subscription.deleted` events, updating `user_subscriptions` accordingly
+- A `create-checkout` edge function that creates a Stripe Checkout session for the $5.99/month plan
 
-### 6. Update `src/components/chat/ChatArea.tsx`
-- Add a "Video Generation" feature card on the welcome screen with a Video icon
-- Update the loading indicator to show "Generating video..." for video requests
+### 4. Edge function: `check-subscription`
+Returns the user's current plan, message count, and limits so the frontend can display usage info and gate features.
 
----
+### 5. Frontend Changes
+
+**New: `src/hooks/useSubscription.ts`**
+- Fetches user's subscription status via `check-subscription` edge function
+- Exposes `plan`, `messageCount`, `messageLimit`, `canSendMessage`, `canGenerateImage`, `isProUser`
+
+**New: `src/pages/Pricing.tsx`**
+- Simple pricing page showing Free vs Pro plan comparison
+- Pro plan card with "Upgrade for $5.99/month" button that redirects to Stripe Checkout
+- Shows current usage stats
+
+**New: `src/components/chat/UsageBanner.tsx`**
+- Displays remaining messages (e.g., "42/50 messages used this month")
+- Shows upgrade prompt when nearing or at the limit
+
+**Updated: `src/contexts/ChatContext.tsx`**
+- Remove all video generation code
+- Before sending any message, check subscription limits
+- Block image generation for free users with a friendly message
+- After each successful message, increment the count via `increment_message_count`
+
+**Updated: `src/components/chat/ChatArea.tsx`**
+- Remove Video Generation feature card
+- Revert grid to 4 columns
+- Mark Image Generation card with a "Pro" badge
+- Add usage indicator near the input area
+
+**Updated: `src/components/chat/ChatMessage.tsx`**
+- Remove video rendering code and Video import
+
+**Updated: `src/types/chat.ts`**
+- Remove `'video'` from type union and `videoUrl` property
+
+**Updated: `src/App.tsx`**
+- Add `/pricing` route
+
+**Updated: `src/components/chat/ChatInput.tsx`**
+- Show "Upgrade to Pro" button when message limit is reached, instead of the send button
 
 ## Technical Details
 
-### Runway ML API Flow
+### Message Counting Flow
 
 ```text
-POST https://api.dev.runware.ai/v1/tasks
-  --> Creates generation task, returns task ID
-
-GET https://api.dev.runware.ai/v1/tasks/{id}
-  --> Poll until status = "SUCCEEDED"
-  --> Returns output video URL
+User sends message
+  --> ChatContext checks subscription via hook
+  --> If limit reached: show upgrade prompt, block message
+  --> If OK: send message, then call increment_message_count()
+  --> Update local usage display
 ```
 
-Note: Runway's actual API endpoint is `https://api.runwayml.com/v2/`, using their Gen-3 Alpha Turbo model for fastest generation.
+### Monthly Reset Logic
+The `increment_message_count` DB function checks if `now() > period_end`. If so, it resets `message_count = 0` and sets `period_start = now()`, `period_end = now() + 1 month`. This means no cron job is needed -- the reset happens lazily on next use.
 
-### Video Detection Patterns
-- "generate a video of ..."
-- "create a video of ..."
-- "make a video of ..."
-- "/video ..."
-
-### Message Type Extension
-```typescript
-type?: 'text' | 'code' | 'error' | 'image' | 'document' | 'video';
-videoUrl?: string;
+### Stripe Webhook Flow
+```text
+User clicks "Upgrade" --> create-checkout edge function --> Stripe Checkout
+  --> User pays --> Stripe sends webhook
+  --> stripe-webhook edge function updates user_subscriptions (plan='pro')
+  --> User refreshes or re-checks subscription --> sees Pro features
 ```
 
-### Video Player in Chat
-- Inline `<video>` element with native controls
-- Autoplay muted with loop for preview
-- Download button on hover
-- Loading skeleton placeholder
+### Image Generation Gating
+In `ChatContext.tsx`, when an image request is detected, check `isProUser`. If false, return a friendly message: "Image generation is available on the Pro plan. Upgrade for $5.99/month to unlock this feature!"
 
