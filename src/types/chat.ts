@@ -3,9 +3,8 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
-  type?: 'text' | 'code' | 'error' | 'image' | 'document' | 'video';
+  type?: 'text' | 'code' | 'error' | 'image' | 'document';
   imageUrl?: string;
-  videoUrl?: string;
   documentName?: string;
   documentContent?: string;
 }
