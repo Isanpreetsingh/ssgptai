@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
+import { PersonalityModeSelector } from './PersonalityModeSelector';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -150,6 +151,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         </div>
       )}
       
+      <div className="max-w-4xl mx-auto mb-2 flex items-center">
+        <PersonalityModeSelector />
+      </div>
       <form onSubmit={handleSubmit} className="flex gap-2 sm:gap-3 max-w-4xl mx-auto">
         {/* Hidden file input */}
         <input
