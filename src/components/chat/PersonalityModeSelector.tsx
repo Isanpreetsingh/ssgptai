@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,6 +12,19 @@ import { cn } from '@/lib/utils';
 export const PersonalityModeSelector: React.FC = () => {
   const { mode, setMode, getModeInfo } = usePersonalityMode();
   const currentMode = getModeInfo();
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [prevMode, setPrevMode] = useState(mode);
+
+  useEffect(() => {
+    if (mode !== prevMode) {
+      setIsTransitioning(true);
+      const timer = setTimeout(() => {
+        setIsTransitioning(false);
+        setPrevMode(mode);
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, [mode, prevMode]);
 
   return (
     <DropdownMenu>
@@ -19,11 +32,24 @@ export const PersonalityModeSelector: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5 text-xs h-8 px-2.5"
+          className={cn(
+            "gap-1.5 text-xs h-8 px-2.5 transition-all duration-300",
+            isTransitioning && "scale-110 shadow-glow"
+          )}
           title="Switch personality mode"
         >
-          <span>{currentMode.emoji}</span>
-          <span className="hidden sm:inline">{currentMode.label}</span>
+          <span className={cn(
+            "transition-transform duration-300",
+            isTransitioning && "animate-[spin_0.4s_ease-out]"
+          )}>
+            {currentMode.emoji}
+          </span>
+          <span className={cn(
+            "hidden sm:inline transition-opacity duration-200",
+            isTransitioning ? "opacity-0" : "opacity-100"
+          )}>
+            {currentMode.label}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
@@ -32,7 +58,7 @@ export const PersonalityModeSelector: React.FC = () => {
             key={m.id}
             onClick={() => setMode(m.id)}
             className={cn(
-              'flex items-center gap-2 cursor-pointer',
+              'flex items-center gap-2 cursor-pointer transition-all duration-200',
               mode === m.id && 'bg-primary/10 text-primary'
             )}
           >
