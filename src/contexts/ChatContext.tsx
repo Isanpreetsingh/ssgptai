@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { customizationSchema } from '@/lib/validation';
 import { generateShareId } from '@/lib/sharing';
 import { useAuth } from '@/contexts/AuthContext';
+import { PersonalityMode } from '@/contexts/PersonalityModeContext';
 
 interface ChatContextType {
   state: ChatState;
@@ -348,11 +349,15 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Check if this is the first message in a new session (no prior messages in this conversation)
       const isFirstMessageInSession = state.currentMessages.length === 0 && state.conversations.length > 0;
       
+      // Get personality mode from localStorage
+      const personalityMode = (localStorage.getItem('ssgpt-personality-mode') || 'normal') as PersonalityMode;
+
       const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
           message: content,
           conversationHistory,
           customization,
+          personalityMode,
           documentContext: documentContext ? {
             fileName: documentContext.fileName,
             content: documentContext.content
