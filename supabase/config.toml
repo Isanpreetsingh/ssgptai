@@ -15,12 +15,6 @@ verify_jwt = true
 [functions.parse-document]
 verify_jwt = true
 
-[functions.livekit-token]
-verify_jwt = false
-
-[functions.livekit-agent]
-verify_jwt = false
-
 [functions.elevenlabs-tts]
 verify_jwt = false
 

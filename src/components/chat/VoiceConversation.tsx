@@ -5,15 +5,6 @@ import { Mic, MicOff, Phone, PhoneOff, Volume2, Loader2, Bot, Send } from 'lucid
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import '@livekit/components-styles';
-import {
-  LiveKitRoom,
-  RoomAudioRenderer,
-  useRoomContext,
-  useLocalParticipant,
-  useParticipants,
-} from '@livekit/components-react';
-import { RoomEvent } from 'livekit-client';
 import { Input } from '@/components/ui/input';
 
 interface VoiceConversationProps {
@@ -66,13 +57,10 @@ const VoiceVisualizer: React.FC<{ isActive: boolean; isSpeaking: boolean }> = ({
   );
 };
 
-// Room controls component with AI integration
-const RoomControls: React.FC<{ 
+// Voice chat controls component
+const VoiceChatControls: React.FC<{ 
   onDisconnect: () => void;
-  roomName: string;
-}> = ({ onDisconnect, roomName }) => {
-  const room = useRoomContext();
-  const { localParticipant } = useLocalParticipant();
+}> = ({ onDisconnect }) => {
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -80,7 +68,7 @@ const RoomControls: React.FC<{
   const [inputMessage, setInputMessage] = useState('');
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const speechSynthRef = useRef<HTMLAudioElement | SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isAISpeaking, setIsAISpeaking] = useState(false);
 
   // Speech recognition
@@ -92,9 +80,8 @@ const RoomControls: React.FC<{
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Initialize speech recognition and preload voices
+  // Initialize speech recognition
   useEffect(() => {
-    // Initialize speech recognition
     const win = window as any;
     if ('SpeechRecognition' in win || 'webkitSpeechRecognition' in win) {
       const SpeechRecognitionAPI = win.SpeechRecognition || win.webkitSpeechRecognition;
@@ -108,7 +95,6 @@ const RoomControls: React.FC<{
           .map((result: any) => result[0].transcript)
           .join('');
 
-        // If the result is final, send the message
         if (event.results[event.results.length - 1].isFinal) {
           if (transcript.trim()) {
             sendMessage(transcript.trim());
@@ -116,7 +102,7 @@ const RoomControls: React.FC<{
         }
       };
 
-      recognition.onerror = (event) => {
+      recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
         if (event.error !== 'no-speech' && event.error !== 'aborted') {
           toast.error('Speech recognition error: ' + event.error);
@@ -124,29 +110,33 @@ const RoomControls: React.FC<{
       };
 
       recognition.onend = () => {
-        // Restart if still listening and not muted
         if (isListening && !isMuted) {
           try {
             recognition.start();
           } catch (e) {
-            // Ignore errors from restarting
+            // Ignore
           }
         }
       };
 
       recognitionRef.current = recognition;
+
+      // Start listening immediately
+      try {
+        recognition.start();
+        setIsListening(true);
+      } catch (e) {
+        // Ignore
+      }
     }
 
     return () => {
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
-      if (speechSynthRef.current) {
-        if (speechSynthRef.current instanceof HTMLAudioElement) {
-          speechSynthRef.current.pause();
-        } else {
-          window.speechSynthesis.cancel();
-        }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
       }
     };
   }, []);
@@ -168,22 +158,6 @@ const RoomControls: React.FC<{
     }
   }, [isMuted, isProcessing]);
 
-  // Track speaking state
-  useEffect(() => {
-    if (!room || !localParticipant) return;
-
-    const handleActiveSpeakers = (speakers: any[]) => {
-      const isLocalSpeaking = speakers.some(s => s.sid === localParticipant?.sid);
-      setIsSpeaking(isLocalSpeaking);
-    };
-
-    room.on(RoomEvent.ActiveSpeakersChanged, handleActiveSpeakers);
-
-    return () => {
-      room.off(RoomEvent.ActiveSpeakersChanged, handleActiveSpeakers);
-    };
-  }, [room, localParticipant]);
-
   const sendMessage = async (message: string) => {
     if (!message.trim() || isProcessing) return;
 
@@ -196,17 +170,15 @@ const RoomControls: React.FC<{
       setIsListening(false);
     }
 
-    // Add user message
     const userMessage: ConversationMessage = { role: 'user', content: message };
     setMessages(prev => [...prev, userMessage]);
 
     try {
-      const { data, error } = await supabase.functions.invoke('livekit-agent', {
+      const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
-          action: 'chat',
-          roomName,
-          userMessage: message,
-          conversationHistory
+          message,
+          conversationHistory,
+          personalityMode: 'normal',
         }
       });
 
@@ -215,13 +187,12 @@ const RoomControls: React.FC<{
       }
 
       if (data.response) {
-        // Add AI response
         const aiMessage: ConversationMessage = { role: 'assistant', content: data.response };
         setMessages(prev => [...prev, aiMessage]);
         setConversationHistory(prev => [...prev, userMessage, aiMessage]);
 
-        // Speak the response
-        speakText(data.response);
+        // Speak the response with ElevenLabs
+        await speakText(data.response);
       }
     } catch (error) {
       console.error('Error sending message:', error);
@@ -233,12 +204,13 @@ const RoomControls: React.FC<{
 
   const speakText = async (text: string) => {
     // Cancel any ongoing audio
-    if (speechSynthRef.current) {
-      (speechSynthRef.current as any)?.pause?.();
-      speechSynthRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
     }
 
     setIsAISpeaking(true);
+    setIsSpeaking(true);
 
     try {
       const response = await fetch(
@@ -264,31 +236,32 @@ const RoomControls: React.FC<{
 
       audio.onended = () => {
         setIsAISpeaking(false);
+        setIsSpeaking(false);
         URL.revokeObjectURL(audioUrl);
-        speechSynthRef.current = null;
-        // Resume listening after AI finishes speaking
+        audioRef.current = null;
+        // Resume listening
         if (!isMuted && recognitionRef.current) {
           try {
             recognitionRef.current.start();
             setIsListening(true);
-          } catch (e) {
-            // Ignore
-          }
+          } catch (e) {}
         }
       };
 
       audio.onerror = () => {
         console.error('Audio playback error');
         setIsAISpeaking(false);
+        setIsSpeaking(false);
         URL.revokeObjectURL(audioUrl);
-        speechSynthRef.current = null;
+        audioRef.current = null;
       };
 
-      speechSynthRef.current = audio as any;
+      audioRef.current = audio;
       await audio.play();
     } catch (error) {
       console.error('ElevenLabs TTS error:', error);
       setIsAISpeaking(false);
+      setIsSpeaking(false);
       // Fallback to browser speech synthesis
       if ('speechSynthesis' in window) {
         const utterance = new SpeechSynthesisUtterance(text);
@@ -297,38 +270,30 @@ const RoomControls: React.FC<{
         if (voice) utterance.voice = voice;
         utterance.rate = 0.95;
         utterance.pitch = 1.1;
-        utterance.onstart = () => setIsAISpeaking(true);
+        utterance.onstart = () => { setIsAISpeaking(true); setIsSpeaking(true); };
         utterance.onend = () => {
           setIsAISpeaking(false);
+          setIsSpeaking(false);
           if (!isMuted && recognitionRef.current) {
             try { recognitionRef.current.start(); setIsListening(true); } catch (e) {}
           }
         };
-        utterance.onerror = () => setIsAISpeaking(false);
+        utterance.onerror = () => { setIsAISpeaking(false); setIsSpeaking(false); };
         window.speechSynthesis.speak(utterance);
       }
     }
   };
 
-  const toggleMute = useCallback(async () => {
-    if (!localParticipant) return;
-    
-    try {
-      await localParticipant.setMicrophoneEnabled(isMuted);
-      setIsMuted(!isMuted);
-      
-      if (!isMuted) {
-        // Muting - stop listening
-        if (recognitionRef.current) {
-          recognitionRef.current.stop();
-          setIsListening(false);
-        }
+  const toggleMute = useCallback(() => {
+    setIsMuted(prev => {
+      const newMuted = !prev;
+      if (newMuted && recognitionRef.current) {
+        recognitionRef.current.stop();
+        setIsListening(false);
       }
-    } catch (error) {
-      console.error('Error toggling microphone:', error);
-      toast.error('Failed to toggle microphone');
-    }
-  }, [localParticipant, isMuted]);
+      return newMuted;
+    });
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -446,60 +411,21 @@ export const VoiceConversation: React.FC<VoiceConversationProps> = ({
 }) => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const [serverUrl, setServerUrl] = useState<string | null>(null);
-  const [roomName, setRoomName] = useState<string>('');
 
   const startVoiceChat = useCallback(async () => {
     setIsConnecting(true);
 
     try {
-      // CRITICAL: Unlock Chrome's speech synthesis with a user gesture
-      // This must happen on user interaction before any speech will work
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const unlockUtterance = new SpeechSynthesisUtterance('');
-        unlockUtterance.volume = 0;
-        window.speechSynthesis.speak(unlockUtterance);
-      }
-
-      // Request microphone permission first
+      // Request microphone permission
       await navigator.mediaDevices.getUserMedia({ audio: true });
-
-      // Generate a unique room name
-      const newRoomName = `voice-chat-${Date.now()}`;
-      const participantName = `user-${Math.random().toString(36).substring(7)}`;
-
-      console.log('Requesting LiveKit token...');
-
-      const { data, error } = await supabase.functions.invoke('livekit-token', {
-        body: { roomName: newRoomName, participantName },
-      });
-
-      if (error) {
-        console.error('Edge function error:', error);
-        throw new Error(error.message || 'Failed to get voice chat token');
-      }
-
-      if (!data?.token || !data?.url) {
-        throw new Error('Invalid response from server');
-      }
-
-      console.log('Token received, connecting to LiveKit...');
-
-      setToken(data.token);
-      setServerUrl(data.url);
-      setRoomName(newRoomName);
       setIsConnected(true);
-
       toast.success('Voice chat connected! Speak or type to interact with AI.');
     } catch (error) {
       console.error('Failed to start voice chat:', error);
-      
       if (error instanceof Error && error.name === 'NotAllowedError') {
         toast.error('Microphone access is required for voice chat');
       } else {
-        toast.error(error instanceof Error ? error.message : 'Failed to start voice chat');
+        toast.error('Failed to start voice chat');
       }
     } finally {
       setIsConnecting(false);
@@ -508,9 +434,6 @@ export const VoiceConversation: React.FC<VoiceConversationProps> = ({
 
   const handleDisconnect = useCallback(() => {
     setIsConnected(false);
-    setToken(null);
-    setServerUrl(null);
-    setRoomName('');
     toast.info('Voice chat ended');
   }, []);
 
@@ -566,19 +489,9 @@ export const VoiceConversation: React.FC<VoiceConversationProps> = ({
                 )}
               </Button>
             </div>
-          ) : token && serverUrl ? (
-            <LiveKitRoom
-              token={token}
-              serverUrl={serverUrl}
-              connect={true}
-              audio={true}
-              video={false}
-              onDisconnected={handleDisconnect}
-            >
-              <RoomAudioRenderer />
-              <RoomControls onDisconnect={handleDisconnect} roomName={roomName} />
-            </LiveKitRoom>
-          ) : null}
+          ) : (
+            <VoiceChatControls onDisconnect={handleDisconnect} />
+          )}
         </div>
       </DialogContent>
     </Dialog>
