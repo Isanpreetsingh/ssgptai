@@ -80,10 +80,8 @@ const RoomControls: React.FC<{
   const [inputMessage, setInputMessage] = useState('');
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const speechSynthRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speechSynthRef = useRef<HTMLAudioElement | SpeechSynthesisUtterance | null>(null);
   const [isAISpeaking, setIsAISpeaking] = useState(false);
-  const [voicesLoaded, setVoicesLoaded] = useState(false);
-  const selectedVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   // Speech recognition
   const recognitionRef = useRef<any>(null);
@@ -96,38 +94,7 @@ const RoomControls: React.FC<{
 
   // Initialize speech recognition and preload voices
   useEffect(() => {
-    // Preload voices for speech synthesis
-    const loadVoices = () => {
-      const voices = window.speechSynthesis.getVoices();
-      if (voices.length > 0) {
-        setVoicesLoaded(true);
-        // Pre-select a beautiful female voice
-        const femaleVoice = voices.find(voice => 
-          voice.name.includes('Samantha') ||
-          voice.name.includes('Karen') ||
-          voice.name.includes('Victoria') ||
-          voice.name.includes('Zira') ||
-          voice.name.includes('Hazel') ||
-          voice.name.includes('Google UK English Female') ||
-          voice.name.includes('Google US English')
-        ) || voices.find(voice => 
-          voice.lang.startsWith('en') && 
-          (voice.name.includes('Female') || voice.name.includes('Fiona') || voice.name.includes('Moira'))
-        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
-        
-        selectedVoiceRef.current = femaleVoice;
-        console.log('Selected voice:', femaleVoice?.name);
-      }
-    };
-    
-    // Load voices immediately and on change
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-    
-    // Chrome workaround - voices may take a moment to load
-    setTimeout(loadVoices, 100);
-    setTimeout(loadVoices, 500);
-
+    // Initialize speech recognition
     const win = window as any;
     if ('SpeechRecognition' in win || 'webkitSpeechRecognition' in win) {
       const SpeechRecognitionAPI = win.SpeechRecognition || win.webkitSpeechRecognition;
@@ -175,7 +142,11 @@ const RoomControls: React.FC<{
         recognitionRef.current.stop();
       }
       if (speechSynthRef.current) {
-        window.speechSynthesis.cancel();
+        if (speechSynthRef.current instanceof HTMLAudioElement) {
+          speechSynthRef.current.pause();
+        } else {
+          window.speechSynthesis.cancel();
+        }
       }
     };
   }, []);
@@ -260,49 +231,42 @@ const RoomControls: React.FC<{
     }
   };
 
-  const speakText = (text: string) => {
-    if (!('speechSynthesis' in window)) {
-      console.warn('Speech synthesis not supported');
-      toast.error('Speech synthesis not supported in this browser');
-      return;
+  const speakText = async (text: string) => {
+    // Cancel any ongoing audio
+    if (speechSynthRef.current) {
+      (speechSynthRef.current as any)?.pause?.();
+      speechSynthRef.current = null;
     }
 
-    // Cancel any ongoing speech
-    window.speechSynthesis.cancel();
+    setIsAISpeaking(true);
 
-    const speak = () => {
-      const utterance = new SpeechSynthesisUtterance(text);
-      
-      // Use pre-selected voice or find one now
-      // IMPORTANT: Prefer LOCAL voices over Google remote voices (which are buggy in Chrome)
-      const voices = window.speechSynthesis.getVoices();
-      let voice = selectedVoiceRef.current;
-      
-      if (!voice || voice.name.includes('Google')) {
-        // Find a local female voice (avoid Google remote voices)
-        voice = voices.find(v => 
-          !v.name.includes('Google') && 
-          (v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Victoria'))
-        ) || voices.find(v => 
-          !v.name.includes('Google') && v.lang.startsWith('en')
-        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ text }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`TTS request failed: ${response.status}`);
       }
-      
-      if (voice) {
-        utterance.voice = voice;
-        console.log('Using voice:', voice.name);
-      }
-      
-      utterance.rate = 0.95;
-      utterance.pitch = 1.1;
-      utterance.volume = 1;
 
-      let hasStarted = false;
-      let timeoutId: number | null = null;
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
 
-      const cleanup = () => {
-        if (timeoutId) clearTimeout(timeoutId);
+      audio.onended = () => {
         setIsAISpeaking(false);
+        URL.revokeObjectURL(audioUrl);
+        speechSynthRef.current = null;
+        // Resume listening after AI finishes speaking
         if (!isMuted && recognitionRef.current) {
           try {
             recognitionRef.current.start();
@@ -313,58 +277,36 @@ const RoomControls: React.FC<{
         }
       };
 
-      utterance.onstart = () => {
-        hasStarted = true;
-        console.log('Speech started with voice:', voice?.name);
-        setIsAISpeaking(true);
+      audio.onerror = () => {
+        console.error('Audio playback error');
+        setIsAISpeaking(false);
+        URL.revokeObjectURL(audioUrl);
+        speechSynthRef.current = null;
       };
 
-      utterance.onend = () => {
-        console.log('Speech ended');
-        cleanup();
-      };
-
-      utterance.onerror = (event) => {
-        console.error('Speech error:', event.error);
-        cleanup();
-      };
-
-      speechSynthRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-      
-      // Fallback: If speech doesn't start within 2 seconds, it probably failed silently
-      timeoutId = window.setTimeout(() => {
-        if (!hasStarted && !window.speechSynthesis.speaking) {
-          console.warn('Speech failed to start - Chrome may have blocked it');
-          toast.error('Voice playback failed. Try clicking the mic button first.');
-          cleanup();
-        }
-      }, 2000);
-      
-      // Chrome bug workaround - speech can stop after 15 seconds
-      const resumeInterval = setInterval(() => {
-        if (!window.speechSynthesis.speaking) {
-          clearInterval(resumeInterval);
-        } else {
-          window.speechSynthesis.pause();
-          window.speechSynthesis.resume();
-        }
-      }, 5000);
-      
-      utterance.onend = () => {
-        clearInterval(resumeInterval);
-        console.log('Speech ended');
-        cleanup();
-      };
-    };
-
-    // Ensure voices are loaded before speaking
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length === 0) {
-      window.speechSynthesis.onvoiceschanged = () => speak();
-      setTimeout(speak, 200);
-    } else {
-      speak();
+      speechSynthRef.current = audio as any;
+      await audio.play();
+    } catch (error) {
+      console.error('ElevenLabs TTS error:', error);
+      setIsAISpeaking(false);
+      // Fallback to browser speech synthesis
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const voice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+        if (voice) utterance.voice = voice;
+        utterance.rate = 0.95;
+        utterance.pitch = 1.1;
+        utterance.onstart = () => setIsAISpeaking(true);
+        utterance.onend = () => {
+          setIsAISpeaking(false);
+          if (!isMuted && recognitionRef.current) {
+            try { recognitionRef.current.start(); setIsListening(true); } catch (e) {}
+          }
+        };
+        utterance.onerror = () => setIsAISpeaking(false);
+        window.speechSynthesis.speak(utterance);
+      }
     }
   };
 
