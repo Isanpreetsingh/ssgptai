@@ -29,7 +29,7 @@ serve(async (req) => {
       );
     }
 
-    const voiceId = 'aEO01A4wXwd1O8GPgGlF';
+    const voiceId = 'EXAVITQu4vr4xnSDxMaL'; // Sarah - warm female voice
 
     const response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
