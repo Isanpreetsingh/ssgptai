@@ -170,6 +170,11 @@ const VoiceChatControls: React.FC<{
       setIsListening(false);
     }
 
+    // Pre-create and unlock Audio element in user gesture context
+    const preAudio = new Audio();
+    preAudio.play().catch(() => {});
+    preAudio.pause();
+
     const userMessage: ConversationMessage = { role: 'user', content: message };
     setMessages(prev => [...prev, userMessage]);
 
@@ -191,8 +196,8 @@ const VoiceChatControls: React.FC<{
         setMessages(prev => [...prev, aiMessage]);
         setConversationHistory(prev => [...prev, userMessage, aiMessage]);
 
-        // Speak the response with ElevenLabs
-        await speakText(data.response);
+        // Speak the response with ElevenLabs using the pre-unlocked audio element
+        await speakText(data.response, preAudio);
       }
     } catch (error) {
       console.error('Error sending message:', error);
@@ -202,7 +207,7 @@ const VoiceChatControls: React.FC<{
     }
   };
 
-  const speakText = async (text: string) => {
+  const speakText = async (text: string, preUnlockedAudio?: HTMLAudioElement) => {
     // Cancel any ongoing audio
     if (audioRef.current) {
       audioRef.current.pause();
@@ -211,6 +216,15 @@ const VoiceChatControls: React.FC<{
 
     setIsAISpeaking(true);
     setIsSpeaking(true);
+
+    const cleanup = () => {
+      setIsAISpeaking(false);
+      setIsSpeaking(false);
+      audioRef.current = null;
+      if (!isMuted && recognitionRef.current) {
+        try { recognitionRef.current.start(); setIsListening(true); } catch (e) {}
+      }
+    };
 
     try {
       const response = await fetch(
@@ -232,53 +246,39 @@ const VoiceChatControls: React.FC<{
 
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
-      const audio = new Audio(audioUrl);
+
+      // Reuse pre-unlocked audio element if available, otherwise create new
+      const audio = preUnlockedAudio || new Audio();
+      audio.src = audioUrl;
 
       audio.onended = () => {
-        setIsAISpeaking(false);
-        setIsSpeaking(false);
         URL.revokeObjectURL(audioUrl);
-        audioRef.current = null;
-        // Resume listening
-        if (!isMuted && recognitionRef.current) {
-          try {
-            recognitionRef.current.start();
-            setIsListening(true);
-          } catch (e) {}
-        }
+        cleanup();
       };
 
       audio.onerror = () => {
         console.error('Audio playback error');
-        setIsAISpeaking(false);
-        setIsSpeaking(false);
         URL.revokeObjectURL(audioUrl);
-        audioRef.current = null;
+        cleanup();
       };
 
       audioRef.current = audio;
       await audio.play();
     } catch (error) {
       console.error('ElevenLabs TTS error:', error);
-      setIsAISpeaking(false);
-      setIsSpeaking(false);
+      cleanup();
       // Fallback to browser speech synthesis
       if ('speechSynthesis' in window) {
+        setIsAISpeaking(true);
+        setIsSpeaking(true);
         const utterance = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
         const voice = voices.find(v => v.lang.startsWith('en')) || voices[0];
         if (voice) utterance.voice = voice;
         utterance.rate = 0.95;
         utterance.pitch = 1.1;
-        utterance.onstart = () => { setIsAISpeaking(true); setIsSpeaking(true); };
-        utterance.onend = () => {
-          setIsAISpeaking(false);
-          setIsSpeaking(false);
-          if (!isMuted && recognitionRef.current) {
-            try { recognitionRef.current.start(); setIsListening(true); } catch (e) {}
-          }
-        };
-        utterance.onerror = () => { setIsAISpeaking(false); setIsSpeaking(false); };
+        utterance.onend = () => cleanup();
+        utterance.onerror = () => cleanup();
         window.speechSynthesis.speak(utterance);
       }
     }
