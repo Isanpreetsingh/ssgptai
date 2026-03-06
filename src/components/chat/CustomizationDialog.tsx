@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { X, RotateCcw } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { X, RotateCcw, Shield, FileText, AlertTriangle, Bot, Info, Mail, ChevronRight } from 'lucide-react';
 import { useCustomization, CustomizationSettings } from '@/contexts/CustomizationContext';
 import { cn } from '@/lib/utils';
 interface CustomizationDialogProps {
@@ -130,6 +132,24 @@ export const CustomizationDialog: React.FC<CustomizationDialogProps> = ({
           </div>
         </div>
 
+        {/* Legal & Information */}
+        <Separator />
+        <div className="space-y-3">
+          <Label className="text-base font-medium">Legal & Information</Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {[
+              { label: 'Privacy Policy', to: '/privacy-policy', icon: Shield },
+              { label: 'Terms of Service', to: '/terms', icon: FileText },
+              { label: 'Disclaimer', to: '/disclaimer', icon: AlertTriangle },
+              { label: 'AI Usage Policy', to: '/ai-usage-policy', icon: Bot },
+              { label: 'About', to: '/about', icon: Info },
+              { label: 'Contact', to: '/contact', icon: Mail },
+            ].map(({ label, to, icon: Icon }) => (
+              <LegalLink key={to} label={label} to={to} icon={Icon} onOpenChange={onOpenChange} />
+            ))}
+          </div>
+        </div>
+
         {/* Footer */}
         <div className="flex items-center justify-between pt-4 border-t border-border">
           <Button variant="outline" onClick={handleReset} className="flex items-center gap-2">
@@ -148,4 +168,21 @@ export const CustomizationDialog: React.FC<CustomizationDialogProps> = ({
         </div>
       </DialogContent>
     </Dialog>;
+};
+
+const LegalLink: React.FC<{ label: string; to: string; icon: React.ElementType; onOpenChange: (open: boolean) => void }> = ({ label, to, icon: Icon, onOpenChange }) => {
+  const navigate = useNavigate();
+  return (
+    <Button
+      variant="outline"
+      className="justify-between h-auto py-2.5 px-3"
+      onClick={() => { onOpenChange(false); navigate(to); }}
+    >
+      <span className="flex items-center gap-2 text-sm">
+        <Icon className="h-4 w-4 text-muted-foreground" />
+        {label}
+      </span>
+      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+    </Button>
+  );
 };
