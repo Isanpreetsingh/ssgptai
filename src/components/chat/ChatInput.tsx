@@ -1,9 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Send, Loader2, FileText, X, Phone } from 'lucide-react';
+import { Send, Loader2, FileText, X, Phone, Plus, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
@@ -37,212 +35,183 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  // Auto-focus text area when autoFocus prop changes (after AI responses)
   React.useEffect(() => {
     if (autoFocus && textareaRef.current && !isLoading) {
       textareaRef.current.focus();
     }
   }, [autoFocus, isLoading]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading && !disabled) {
       onSendMessage(message.trim());
       setMessage('');
-      // Reset textarea height
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
     }
   };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit(e);
     }
   };
+
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setMessage(e.target.value);
-
-    // Auto-resize textarea
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
     }
   };
 
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !onUploadDocument) return;
 
-    // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Maximum file size is 10MB",
-        variant: "destructive"
-      });
+      toast({ title: "File too large", description: "Maximum file size is 10MB", variant: "destructive" });
       return;
     }
 
-    // Validate file type
-    const allowedTypes = [
-      'text/plain',
-      'application/pdf',
-      'application/json',
-      'text/csv',
-      'text/markdown',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ];
+    const allowedTypes = ['text/plain', 'application/pdf', 'application/json', 'text/csv', 'text/markdown', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     const allowedExtensions = ['.txt', '.pdf', '.json', '.csv', '.md', '.docx'];
-    
-    const isValidType = allowedTypes.includes(file.type) || 
-      allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    const isValidType = allowedTypes.includes(file.type) || allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
     
     if (!isValidType) {
-      toast({
-        title: "Unsupported file type",
-        description: "Supported formats: TXT, PDF, JSON, CSV, MD, DOCX",
-        variant: "destructive"
-      });
+      toast({ title: "Unsupported file type", description: "Supported formats: TXT, PDF, JSON, CSV, MD, DOCX", variant: "destructive" });
       return;
     }
 
     setIsUploadingDoc(true);
     try {
       await onUploadDocument(file);
-      toast({
-        title: "Document uploaded",
-        description: `${file.name} is ready. Ask me anything about it!`,
-      });
+      toast({ title: "Document uploaded", description: `${file.name} is ready. Ask me anything about it!` });
     } catch (error) {
       console.error('Document upload error:', error);
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Could not process document",
-        variant: "destructive"
-      });
+      toast({ title: "Upload failed", description: error instanceof Error ? error.message : "Could not process document", variant: "destructive" });
     } finally {
       setIsUploadingDoc(false);
-      // Reset file input
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  return <div className="border-t border-border bg-background/80 backdrop-blur-sm p-3 sm:p-4">
+  return (
+    <div className="bg-transparent p-3 sm:p-4 pb-4 sm:pb-6">
       {/* Document context indicator */}
       {hasDocumentContext && documentName && (
-        <div className="max-w-4xl mx-auto mb-2">
-          <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg text-sm">
+        <div className="max-w-3xl mx-auto mb-2">
+          <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-full text-sm backdrop-blur-md">
             <FileText className="h-4 w-4 text-primary" />
             <span className="text-muted-foreground">Chatting about:</span>
             <span className="font-medium text-foreground truncate">{documentName}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-5 w-5 ml-auto hover:bg-destructive/20"
-              onClick={onClearDocument}
-            >
+            <Button variant="ghost" size="icon" className="h-5 w-5 ml-auto hover:bg-destructive/20 rounded-full" onClick={onClearDocument}>
               <X className="h-3 w-3" />
             </Button>
           </div>
         </div>
       )}
-      
-      <div className="max-w-4xl mx-auto mb-2 flex items-center">
+
+      <div className="max-w-3xl mx-auto mb-2 flex items-center">
         <PersonalityModeSelector />
       </div>
-      <form onSubmit={handleSubmit} className="flex gap-2 sm:gap-3 max-w-4xl mx-auto">
-        {/* Hidden file input */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,.pdf,.json,.csv,.md,.docx"
-          onChange={handleFileUpload}
-          className="hidden"
-        />
-        
-        <div className="flex-1 relative">
-          <Textarea 
-            ref={textareaRef} 
-            value={message} 
-            onChange={handleTextChange} 
-            onKeyDown={handleKeyDown} 
-            placeholder={hasDocumentContext 
-              ? `Ask a question about ${documentName}...` 
-              : "Type your message... (Press Enter to send, Shift+Enter for new line)"
-            }
-            disabled={isLoading || disabled} 
-            className={cn(
-              "min-h-[44px] sm:min-h-[48px] max-h-[200px] resize-none pr-12 text-base sm:text-sm",
-              "border-border/40 focus:border-primary/40",
-              "transition-all duration-200"
-            )} 
-            rows={1} 
-          />
-          
-          {/* Character count - shown when approaching limit */}
-          {message.length > 1000 && <span className="absolute bottom-2 left-3 text-xs text-muted-foreground">
-              {message.length}/2000
-            </span>}
-        </div>
-        
-        {/* Document upload button */}
-        <Button
-          type="button"
-          variant="outline"
-          size="send-icon"
-          disabled={isLoading || disabled || isUploadingDoc}
-          onClick={() => fileInputRef.current?.click()}
-          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
-          title="Upload document (PDF, TXT, DOCX, etc.)"
-        >
-          {isUploadingDoc ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <FileText className="h-4 w-4" />
-          )}
-        </Button>
-        
-        {/* Voice conversation button */}
-        <Button
-          type="button"
-          variant="outline"
-          size="send-icon"
-          disabled={isLoading || disabled}
-          onClick={() => setShowVoiceConversation(true)}
-          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
-          title="Voice conversation"
-        >
-          <Phone className="h-4 w-4" />
-        </Button>
 
-        
-        <Button 
-          type="submit" 
-          variant="send" 
-          size="send-icon" 
-          disabled={!message.trim() || isLoading || disabled} 
-          className="self-end mb-1 min-h-[44px] sm:min-h-[48px] min-w-[44px] sm:min-w-[48px]"
-        >
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        </Button>
+      {/* Hidden file input */}
+      <input ref={fileInputRef} type="file" accept=".txt,.pdf,.json,.csv,.md,.docx" onChange={handleFileUpload} className="hidden" />
+
+      {/* Liquid Glass Input Bar */}
+      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
+        <div className={cn(
+          "relative flex items-end gap-1 sm:gap-2 rounded-[2rem] px-2 py-2",
+          "bg-background/60 dark:bg-card/40",
+          "backdrop-blur-2xl backdrop-saturate-150",
+          "border border-border/30 dark:border-border/20",
+          "shadow-[0_8px_32px_hsl(var(--primary)/0.06),0_2px_8px_hsl(var(--foreground)/0.04),inset_0_1px_0_hsl(0_0%_100%/0.5)]",
+          "dark:shadow-[0_8px_32px_hsl(var(--primary)/0.12),0_2px_8px_hsl(0_0%_0%/0.3),inset_0_1px_0_hsl(0_0%_100%/0.06)]",
+          "transition-all duration-300",
+          "focus-within:shadow-[0_8px_40px_hsl(var(--primary)/0.12),0_2px_12px_hsl(var(--foreground)/0.06),inset_0_1px_0_hsl(0_0%_100%/0.6)]",
+          "focus-within:border-primary/20"
+        )}>
+          {/* Plus / Upload Button */}
+          <button
+            type="button"
+            disabled={isLoading || disabled || isUploadingDoc}
+            onClick={() => fileInputRef.current?.click()}
+            className={cn(
+              "flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center",
+              "bg-secondary/60 dark:bg-secondary/30 hover:bg-secondary dark:hover:bg-secondary/50",
+              "text-muted-foreground hover:text-foreground",
+              "transition-all duration-200",
+              "backdrop-blur-sm"
+            )}
+            title="Upload document"
+          >
+            {isUploadingDoc ? <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Plus className="h-4 w-4 sm:h-5 sm:w-5" />}
+          </button>
+
+          {/* Text Input */}
+          <textarea
+            ref={textareaRef}
+            value={message}
+            onChange={handleTextChange}
+            onKeyDown={handleKeyDown}
+            placeholder={hasDocumentContext ? `Ask about ${documentName}...` : "Ask SSGPT"}
+            disabled={isLoading || disabled}
+            rows={1}
+            className={cn(
+              "flex-1 bg-transparent border-0 outline-none resize-none",
+              "text-base text-foreground placeholder:text-muted-foreground/60",
+              "py-2 px-1 sm:px-2",
+              "min-h-[36px] max-h-[200px]",
+              "focus:ring-0 focus:outline-none"
+            )}
+          />
+
+          {/* Character count */}
+          {message.length > 1000 && (
+            <span className="absolute -top-6 right-4 text-xs text-muted-foreground">{message.length}/2000</span>
+          )}
+
+          {/* Voice / Mic Button */}
+          <button
+            type="button"
+            disabled={isLoading || disabled}
+            onClick={() => setShowVoiceConversation(true)}
+            className={cn(
+              "flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center",
+              "text-muted-foreground/70 hover:text-foreground",
+              "transition-all duration-200"
+            )}
+            title="Voice conversation"
+          >
+            <Mic className="h-4 w-4 sm:h-5 sm:w-5" />
+          </button>
+
+          {/* Send Button */}
+          <button
+            type="submit"
+            disabled={!message.trim() || isLoading || disabled}
+            className={cn(
+              "flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center",
+              "transition-all duration-300",
+              message.trim() && !isLoading
+                ? "bg-foreground text-background shadow-lg hover:scale-110 active:scale-95"
+                : "bg-muted text-muted-foreground/40 cursor-not-allowed"
+            )}
+          >
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          </button>
+        </div>
       </form>
-      
+
       {/* Hint text */}
-      <p className="text-xs text-muted-foreground text-center mt-2 max-w-4xl mx-auto px-2">
-        {hasDocumentContext 
-          ? "Ask questions about your uploaded document" 
-          : "SSGPT can make mistakes. Please verify important information."
-        }
+      <p className="text-[11px] text-muted-foreground/50 text-center mt-2.5 max-w-3xl mx-auto">
+        {hasDocumentContext ? "Ask questions about your uploaded document" : "SSGPT can make mistakes. Please verify important information."}
       </p>
 
-      {/* Voice conversation dialog */}
-      <VoiceConversation 
-        open={showVoiceConversation} 
-        onOpenChange={setShowVoiceConversation} 
-      />
-    </div>;
+      <VoiceConversation open={showVoiceConversation} onOpenChange={setShowVoiceConversation} />
+    </div>
+  );
 };
