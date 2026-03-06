@@ -112,10 +112,10 @@ const ChatInterface: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground mr-2">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/profile')} className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
               <User className="w-4 h-4 flex-shrink-0" />
               <span className="truncate max-w-32 lg:max-w-none">{user?.email}</span>
-            </div>
+            </Button>
             {isAdmin && (
               <Button variant="ghost" size="sm" onClick={() => navigate('/admin-panel')} className="flex-shrink-0 text-primary">
                 <Shield className="w-4 h-4" />

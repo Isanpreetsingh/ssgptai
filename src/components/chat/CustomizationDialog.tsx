@@ -8,7 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { X, RotateCcw, Shield, FileText, AlertTriangle, Bot, Info, Mail, ChevronRight } from 'lucide-react';
+import { X, RotateCcw, Shield, FileText, AlertTriangle, Bot, Info, Mail, ChevronRight, User } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCustomization, CustomizationSettings } from '@/contexts/CustomizationContext';
 import { cn } from '@/lib/utils';
 interface CustomizationDialogProps {
@@ -129,6 +130,15 @@ export const CustomizationDialog: React.FC<CustomizationDialogProps> = ({
             ...prev,
             enableForNewChats: checked
           }))} />
+          </div>
+        </div>
+
+        {/* Profile & Account */}
+        <Separator />
+        <div className="space-y-3">
+          <Label className="text-base font-medium">Account</Label>
+          <div className="grid grid-cols-1 gap-2">
+            <LegalLink key="/profile" label="Your Profile" to="/profile" icon={User} onOpenChange={onOpenChange} />
           </div>
         </div>
 
