@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState as useLocalState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -7,11 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 interface ChatMessageProps {
   message: Message;
   onResendWithStyle?: (style: string) => void;
 }
+
 export const ChatMessage: React.FC<ChatMessageProps> = ({
   message,
   onResendWithStyle
@@ -19,8 +23,29 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   const [copied, setCopied] = React.useState(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [imageLoaded, setImageLoaded] = React.useState(false);
-  
+  const [avatarUrl, setAvatarUrl] = useLocalState<string | null>(null);
+  const [userInitials, setUserInitials] = useLocalState('You');
+
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  // Fetch user profile avatar
+  useEffect(() => {
+    if (message.role === 'user' && user) {
+      supabase
+        .from('profiles')
+        .select('avatar_url, full_name')
+        .eq('user_id', user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.avatar_url) setAvatarUrl(data.avatar_url);
+          if (data?.full_name) {
+            const parts = data.full_name.trim().split(' ');
+            setUserInitials(parts.map((p: string) => p[0]).join('').toUpperCase().slice(0, 2));
+          }
+        });
+    }
+  }, [message.role, user]);
 
   const copyToClipboard = async (text: string) => {
     await navigator.clipboard.writeText(text);
@@ -36,78 +61,89 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast({
-        title: "Image downloaded",
-        description: "The image has been saved to your downloads.",
-      });
+      toast({ title: "Image downloaded", description: "The image has been saved to your downloads." });
     } catch (error) {
-      toast({
-        title: "Download failed",
-        description: "Could not download the image.",
-        variant: "destructive"
-      });
+      toast({ title: "Download failed", description: "Could not download the image.", variant: "destructive" });
     }
   };
 
   const speakMessage = async () => {
     if (isPlaying) {
-      // Stop current audio
       window.speechSynthesis.cancel();
       setIsPlaying(false);
       return;
     }
-
     try {
       setIsPlaying(true);
-      
-      // Clean the message content from markdown
       const cleanText = message.content.replace(/[#*`_~\[\]]/g, '').replace(/\n/g, ' ');
-      
-      // Use Web Speech API as fallback
       const utterance = new SpeechSynthesisUtterance(cleanText);
       utterance.onend = () => setIsPlaying(false);
       utterance.onerror = () => {
         setIsPlaying(false);
-        toast({
-          title: "Speech Error",
-          description: "Could not read the message aloud",
-          variant: "destructive"
-        });
+        toast({ title: "Speech Error", description: "Could not read the message aloud", variant: "destructive" });
       };
-      
       window.speechSynthesis.speak(utterance);
     } catch (error) {
       setIsPlaying(false);
-      toast({
-        title: "Speech Error",
-        description: "Text-to-speech is not supported in your browser",
-        variant: "destructive"
-      });
+      toast({ title: "Speech Error", description: "Text-to-speech is not supported in your browser", variant: "destructive" });
     }
   };
+
   const formatTime = (timestamp: string) => {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
   const isUser = message.role === 'user';
   const isLongResponse = !isUser && message.content.length > 500;
-  return <div className={cn("flex w-full gap-2 sm:gap-3 p-3 sm:p-4 group hover:bg-muted/30 transition-colors duration-200", 
-    isUser ? "flex-row-reverse" : "flex-row",
-    !isUser && "animate-fade-in"
-  )}>
+
+  const CodeBlock = ({ className, children, ...props }: any) => {
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : '';
+    const isInline = !language;
+    if (!isInline && language) {
+      return (
+        <div className="relative group">
+          <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
+            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+          </Button>
+          <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
+            {String(children).replace(/\n$/, '')}
+          </SyntaxHighlighter>
+        </div>
+      );
+    }
+    return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>{children}</code>;
+  };
+
+  return (
+    <div className={cn(
+      "flex w-full gap-2 sm:gap-3 p-3 sm:p-4 group hover:bg-muted/30 transition-colors duration-200",
+      isUser ? "flex-row-reverse" : "flex-row",
+      !isUser && "animate-fade-in"
+    )}>
       {/* Avatar */}
-      <div className={cn("flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-medium transition-transform duration-300", 
-        isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border",
-        !isUser && "animate-scale-in hover-scale shadow-glow"
-      )}>
-        {isUser ? "You" : "AI"}
-      </div>
+      {isUser ? (
+        <Avatar className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0">
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt="You" />
+          ) : null}
+          <AvatarFallback className="bg-chat-bubble-user text-chat-bubble-user-foreground text-xs font-medium">
+            {userInitials}
+          </AvatarFallback>
+        </Avatar>
+      ) : (
+        <Avatar className={cn("w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 animate-scale-in hover-scale shadow-glow")}>
+          <AvatarImage src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" alt="SSGPT" />
+          <AvatarFallback className="bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border text-xs font-medium">
+            AI
+          </AvatarFallback>
+        </Avatar>
+      )}
 
       {/* Message Content */}
       <div className={cn("flex-1 max-w-3xl min-w-0", isUser ? "flex flex-col items-end" : "")}>
-        <div className={cn("rounded-2xl px-3 sm:px-4 py-2 sm:py-3 shadow-chat transition-all duration-500", 
+        <div className={cn(
+          "rounded-2xl px-3 sm:px-4 py-2 sm:py-3 shadow-chat transition-all duration-500",
           isUser ? "bg-chat-bubble-user text-chat-bubble-user-foreground ml-8 sm:ml-12" : "bg-chat-bubble-assistant text-chat-bubble-assistant-foreground mr-8 sm:mr-12 animate-scale-in",
           !isUser && "hover:shadow-glow hover:scale-[1.02]"
         )}>
@@ -120,107 +156,42 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                     <ImageIcon className="h-8 w-8 text-muted-foreground" />
                   </div>
                 )}
-                <img 
-                  src={message.imageUrl} 
+                <img
+                  src={message.imageUrl}
                   alt="Generated image"
-                  className={cn(
-                    "max-w-full rounded-lg transition-opacity duration-300",
-                    imageLoaded ? "opacity-100" : "opacity-0 h-0"
-                  )}
+                  className={cn("max-w-full rounded-lg transition-opacity duration-300", imageLoaded ? "opacity-100" : "opacity-0 h-0")}
                   onLoad={() => setImageLoaded(true)}
                 />
                 {imageLoaded && (
                   <div className="absolute top-2 right-2 opacity-0 group-hover/image:opacity-100 transition-opacity flex gap-1">
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="h-8 w-8 p-0"
-                      onClick={() => downloadImage(message.imageUrl!)}
-                    >
+                    <Button variant="secondary" size="sm" className="h-8 w-8 p-0" onClick={() => downloadImage(message.imageUrl!)}>
                       <Download className="h-4 w-4" />
                     </Button>
                   </div>
                 )}
               </div>
-              {message.content && (
-                <p className="text-sm text-muted-foreground">{message.content}</p>
-              )}
+              {message.content && <p className="text-sm text-muted-foreground">{message.content}</p>}
             </div>
           )}
-          
+
           {/* Text Message */}
-          {message.type !== 'image' && isUser && (
+          {message.type !== 'image' && (
             <div className="prose prose-sm max-w-none dark:prose-invert">
-              <ReactMarkdown components={{
-                code: ({
-                  node,
-                  className,
-                  children,
-                  ...props
-                }) => {
-                  const match = /language-(\w+)/.exec(className || '');
-                  const language = match ? match[1] : '';
-                  const isInline = !language;
-                  if (!isInline && language) {
-                    return <div className="relative group">
-                            <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
-                              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                            </Button>
-                            <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-                              {String(children).replace(/\n$/, '')}
-                            </SyntaxHighlighter>
-                          </div>;
-                  }
-                  return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>
-                          {children}
-                        </code>;
-                }
-              }}>
-                {message.content}
-              </ReactMarkdown>
-            </div>
-          )}
-          
-          {message.type !== 'image' && !isUser && (
-            <div className="prose prose-sm max-w-none dark:prose-invert">
-              <ReactMarkdown components={{
-                code: ({
-                  node,
-                  className,
-                  children,
-                  ...props
-                }) => {
-                  const match = /language-(\w+)/.exec(className || '');
-                  const language = match ? match[1] : '';
-                  const isInline = !language;
-                  if (!isInline && language) {
-                    return <div className="relative group">
-                            <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
-                              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                            </Button>
-                            <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-                              {String(children).replace(/\n$/, '')}
-                            </SyntaxHighlighter>
-                          </div>;
-                  }
-                  return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>
-                          {children}
-                        </code>;
-                }
-              }}>
+              <ReactMarkdown components={{ code: CodeBlock }}>
                 {message.content}
               </ReactMarkdown>
             </div>
           )}
         </div>
-        
+
         {/* Timestamp */}
         <span className={cn("text-xs text-muted-foreground mt-1 px-2", isUser ? "text-right" : "text-left")}>
           {formatTime(message.timestamp)}
         </span>
 
         {/* Style options for long AI responses */}
-        {isLongResponse && onResendWithStyle && <div className="mt-3 mr-8 sm:mr-12">
+        {isLongResponse && onResendWithStyle && (
+          <div className="mt-3 mr-8 sm:mr-12">
             <div className="bg-muted/50 rounded-lg p-2 sm:p-3 border border-border/50">
               <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                 Let me know if you'd like this in a more formal, funny, or infographic-style version!
@@ -229,33 +200,24 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={() => copyToClipboard(message.content)}>
                   {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
-                  <ThumbsUp className="h-3 w-3" />
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
-                  <ThumbsDown className="h-3 w-3" />
-                </Button>
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2"><ThumbsUp className="h-3 w-3" /></Button>
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2"><ThumbsDown className="h-3 w-3" /></Button>
                 <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={speakMessage}>
                   <Volume2 className={cn("h-3 w-3", isPlaying && "text-primary")} />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
-                  <Edit className="h-3 w-3" />
-                </Button>
+                <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2"><Edit className="h-3 w-3" /></Button>
                 <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2" onClick={() => onResendWithStyle?.('formal')}>
                   <RefreshCw className="h-3 w-3" />
                 </Button>
                 <div className="flex gap-1 ml-1 sm:ml-2">
-                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('formal')}>
-                    Formal
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('funny')}>
-                    Funny
-                  </Button>
-                  
+                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('formal')}>Formal</Button>
+                  <Button variant="outline" size="sm" className="h-6 sm:h-7 px-1 sm:px-2 text-xs" onClick={() => onResendWithStyle?.('funny')}>Funny</Button>
                 </div>
               </div>
             </div>
-          </div>}
+          </div>
+        )}
       </div>
-    </div>;
+    </div>
+  );
 };

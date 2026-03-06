@@ -141,9 +141,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           
           {/* Loading indicator */}
           {isLoading && <div className="flex w-full gap-3 p-4 animate-fade-in">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-chat-bubble-assistant border border-border flex items-center justify-center text-xs font-medium animate-pulse shadow-glow">
-                AI
-              </div>
+              <img src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" alt="SSGPT" className="flex-shrink-0 w-8 h-8 rounded-full animate-pulse shadow-glow" />
               <div className="flex-1 max-w-3xl mr-12">
                 <div className="rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat animate-scale-in">
                   <div className="flex items-center space-x-2">
