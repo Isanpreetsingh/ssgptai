@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, Shield } from 'lucide-react';
+import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, Shield, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -15,7 +15,7 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -220,7 +220,11 @@ const Profile: React.FC = () => {
           </Card>
 
           {/* Save Button */}
-          <div className="flex justify-end">
+          <div className="flex justify-between items-center">
+            <Button variant="destructive" onClick={signOut} size="lg">
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
             <Button onClick={handleSave} disabled={saving} size="lg">
               {saving ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

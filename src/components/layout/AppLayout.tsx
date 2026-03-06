@@ -6,7 +6,7 @@ import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
-import { LogOut, User, Shield } from 'lucide-react';
+import { User, Shield } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -16,7 +16,7 @@ import { Conversation } from '@/types/chat';
 
 const ChatInterface: React.FC = () => {
   const navigate = useNavigate();
-  const { signOut, user } = useAuth();
+  const { user } = useAuth();
   const { isAdmin } = useUserRole();
   const {
     state,
@@ -112,10 +112,6 @@ const ChatInterface: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/profile')} className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
-              <User className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate max-w-32 lg:max-w-none">{user?.email}</span>
-            </Button>
             {isAdmin && (
               <Button variant="ghost" size="sm" onClick={() => navigate('/admin-panel')} className="flex-shrink-0 text-primary">
                 <Shield className="w-4 h-4" />
@@ -123,9 +119,8 @@ const ChatInterface: React.FC = () => {
               </Button>
             )}
             <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={signOut} className="flex-shrink-0">
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline ml-1">Sign Out</span>
+            <Button variant="ghost" size="icon" onClick={() => navigate('/profile')} className="flex-shrink-0 rounded-full">
+              <User className="w-5 h-5" />
             </Button>
           </div>
         </header>
