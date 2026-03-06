@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
-export type PersonalityMode = 'normal' | 'bestfriend' | 'funnysavage' | 'motivator' | 'aigirlfriend';
+export type PersonalityMode = 'normal' | 'bestfriend' | 'funnysavage' | 'motivator' | 'aigirlfriend' | 'kids';
 
 export interface PersonalityModeInfo {
   id: PersonalityMode;
@@ -15,6 +15,7 @@ export const PERSONALITY_MODES: PersonalityModeInfo[] = [
   { id: 'funnysavage', label: 'Funny Savage', emoji: '😈', description: 'Witty & sarcastic' },
   { id: 'motivator', label: 'Motivator', emoji: '🔥', description: 'Inspiring & powerful' },
   { id: 'aigirlfriend', label: 'AI Girlfriend', emoji: '💖', description: 'Sweet & supportive' },
+  { id: 'kids', label: 'Kids Mode', emoji: '🧒', description: 'Safe & fun for children' },
 ];
 
 interface PersonalityModeContextType {
