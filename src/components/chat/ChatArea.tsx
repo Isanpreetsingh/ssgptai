@@ -236,6 +236,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           onClearDocument={onClearDocument}
         />
       </div>;
+  }
   return <div className="flex flex-col h-full">
       {/* Messages Area */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
