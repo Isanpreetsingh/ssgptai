@@ -127,7 +127,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35, duration: 0.6 }}
         >
-          Your intelligent AI companion for coding, creativity, and real-time answers. Powered by SSGPT.
+          Experience next-gen AI — seamlessly blending code, creativity & intelligence in real time.
         </motion.p>
 
         {/* CTA Buttons */}
