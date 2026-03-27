@@ -13,7 +13,8 @@ import {
   FileText,
   FileCode,
   HardDrive,
-  Share2
+  Share2,
+  Sparkles
 } from 'lucide-react';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
@@ -33,7 +34,6 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   useSidebar
@@ -60,7 +60,7 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
-const STORAGE_LIMIT = 5 * 1024 * 1024; // 5MB typical localStorage limit
+const STORAGE_LIMIT = 5 * 1024 * 1024;
 
 interface ChatHistoryProps {
   conversations: Conversation[];
@@ -151,74 +151,80 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
     
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
     
     return date.toLocaleDateString();
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border">
+    <Sidebar className="border-r border-sidebar-border bg-sidebar-background/80 backdrop-blur-xl">
       <SidebarContent>
         <SidebarGroup>
           {/* Header */}
-          <div className="p-4 border-b border-sidebar-border">
-            <div className="flex items-center justify-between mb-3">
-              {sidebarOpen && (
-                <>
-                  <h2 className="font-semibold text-sidebar-foreground">Conversations</h2>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
-                          <Download className="h-4 w-4 mr-2" />
-                          Export All
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent>
-                          <DropdownMenuItem onClick={() => handleExportAll('txt')}>
-                            <FileText className="h-4 w-4 mr-2" />
-                            As Text (.txt)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleExportAll('md')}>
-                            <FileCode className="h-4 w-4 mr-2" />
-                            As Markdown (.md)
-                          </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={onClearAll} className="text-destructive">
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Clear all conversations
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </>
-              )}
-            </div>
+          <div className="p-3 sm:p-4">
+            {sidebarOpen && (
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-semibold text-sm text-sidebar-foreground">Chats</h2>
+                  <p className="text-[10px] text-muted-foreground">Powered by Sanpreet Singh</p>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg hover:bg-sidebar-accent">
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export All
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent>
+                        <DropdownMenuItem onClick={() => handleExportAll('txt')}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          As Text (.txt)
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleExportAll('md')}>
+                          <FileCode className="h-4 w-4 mr-2" />
+                          As Markdown (.md)
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={onClearAll} className="text-destructive">
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Clear all
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
             
             <Button 
               onClick={onNewConversation}
-              variant="ai"
-              className={cn("mb-3", sidebarOpen ? "w-full" : "w-12 h-12 p-0")}
+              className={cn(
+                "bg-primary/10 hover:bg-primary/20 text-primary border-0 font-medium transition-all duration-200",
+                sidebarOpen ? "w-full justify-start gap-2 h-10 rounded-xl text-sm" : "w-10 h-10 p-0 rounded-xl"
+              )}
               title={!sidebarOpen ? "New Chat" : undefined}
             >
-              <Plus className="h-4 w-4" />
-              {sidebarOpen && <span className="ml-2">New Chat</span>}
+              <Plus className="h-4 w-4 flex-shrink-0" />
+              {sidebarOpen && "New Chat"}
             </Button>
             
             {/* Search */}
             {sidebarOpen && (
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <div className="relative mt-3">
+                <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Search conversations..."
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9"
+                  className="pl-8 h-8 text-xs rounded-lg bg-sidebar-accent/50 border-sidebar-border/50 focus:bg-sidebar-accent"
                 />
               </div>
             )}
@@ -227,58 +233,53 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
           {/* Conversations List */}
           <SidebarGroupContent>
             <ScrollArea className="flex-1">
-              <div className="p-2">
+              <div className="px-2 pb-2">
                 {filteredConversations.length === 0 ? (
-                  <div className="text-center py-8">
-                    <MessageSquare className={cn(
-                      "text-muted-foreground mx-auto mb-3",
-                      sidebarOpen ? "h-12 w-12" : "h-6 w-6"
-                    )} />
+                  <div className="text-center py-10">
+                    <div className="w-10 h-10 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
+                      <MessageSquare className="h-5 w-5 text-muted-foreground/60" />
+                    </div>
                     {sidebarOpen && (
-                      <>
-                        <p className="text-sm text-muted-foreground">
-                          {searchQuery ? 'No conversations found' : 'No conversations yet'}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {searchQuery ? 'Try a different search term' : 'Start a new chat to begin'}
-                        </p>
-                      </>
+                      <p className="text-xs text-muted-foreground">
+                        {searchQuery ? 'No results' : 'No chats yet'}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <SidebarMenu className="space-y-1">
+                  <SidebarMenu className="space-y-0.5">
                     {filteredConversations.map((conversation) => (
                       <SidebarMenuItem key={conversation.id}>
                         <div
                           className={cn(
-                            "group relative rounded-lg cursor-pointer transition-all duration-200",
-                            "hover:bg-sidebar-accent border border-transparent",
+                            "group relative rounded-xl cursor-pointer transition-all duration-200",
                             activeConversationId === conversation.id
-                              ? "bg-sidebar-accent border-sidebar-primary/20 shadow-sm"
-                              : "hover:border-sidebar-border",
-                            sidebarOpen ? "p-3" : "p-2"
+                              ? "bg-sidebar-accent shadow-sm"
+                              : "hover:bg-sidebar-accent/50",
+                            sidebarOpen ? "px-3 py-2.5" : "p-2 flex items-center justify-center"
                           )}
                           onClick={() => onSelectConversation(conversation.id)}
                           title={!sidebarOpen ? conversation.title : undefined}
                         >
-                          <div className="flex items-start justify-between">
+                          <div className="flex items-start justify-between gap-1">
                             <div className={cn("flex-1 min-w-0", !sidebarOpen && "flex items-center justify-center")}>
                               {sidebarOpen ? (
                                 <>
-                                  <h3 className={cn(
-                                    "font-medium text-sm truncate",
-                                    activeConversationId === conversation.id
-                                      ? "text-sidebar-primary"
-                                      : "text-sidebar-foreground"
-                                  )}>
-                                    {conversation.title}
-                                  </h3>
+                                  <div className="flex items-center gap-2">
+                                    <h3 className={cn(
+                                      "font-medium text-[13px] truncate leading-tight",
+                                      activeConversationId === conversation.id
+                                        ? "text-sidebar-primary"
+                                        : "text-sidebar-foreground"
+                                    )}>
+                                      {conversation.title}
+                                    </h3>
+                                  </div>
                                   {conversation.lastMessage && (
-                                    <p className="text-xs text-muted-foreground mt-1 truncate">
+                                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate leading-tight">
                                       {conversation.lastMessage}
                                     </p>
                                   )}
-                                  <p className="text-xs text-muted-foreground mt-2">
+                                  <p className="text-[10px] text-muted-foreground/60 mt-1">
                                     {formatDate(conversation.timestamp)}
                                   </p>
                                 </>
@@ -298,13 +299,13 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="h-6 w-6 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <MoreHorizontal className="h-3 w-3" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
+                                <DropdownMenuContent align="end" className="w-44">
                                   <DropdownMenuItem 
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -334,21 +335,21 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
                                         handleExport(conversation, 'txt');
                                       }}>
                                         <FileText className="h-4 w-4 mr-2" />
-                                        As Text (.txt)
+                                        Text (.txt)
                                       </DropdownMenuItem>
                                       <DropdownMenuItem onClick={(e) => {
                                         e.stopPropagation();
                                         handleExport(conversation, 'md');
                                       }}>
                                         <FileCode className="h-4 w-4 mr-2" />
-                                        As Markdown (.md)
+                                        Markdown (.md)
                                       </DropdownMenuItem>
                                       <DropdownMenuItem onClick={(e) => {
                                         e.stopPropagation();
                                         handleExport(conversation, 'pdf');
                                       }}>
                                         <FileText className="h-4 w-4 mr-2" />
-                                        As PDF (Print)
+                                        PDF (Print)
                                       </DropdownMenuItem>
                                     </DropdownMenuSubContent>
                                   </DropdownMenuSub>
@@ -376,54 +377,57 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
             </ScrollArea>
           </SidebarGroupContent>
 
-          {/* Footer - Storage & Settings */}
-          <div className="p-4 border-t border-sidebar-border mt-auto space-y-3">
+          {/* Footer */}
+          <div className="p-3 border-t border-sidebar-border/50 mt-auto space-y-2">
             {sidebarOpen && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <HardDrive className="h-3 w-3" />
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10px]">
+                  <div className="flex items-center gap-1 text-muted-foreground/70">
+                    <HardDrive className="h-2.5 w-2.5" />
                     <span>Storage</span>
                   </div>
                   <span className={cn(
                     "font-medium",
-                    isStorageCritical ? "text-destructive" : isStorageHigh ? "text-yellow-500" : "text-muted-foreground"
+                    isStorageCritical ? "text-destructive" : isStorageHigh ? "text-yellow-500" : "text-muted-foreground/70"
                   )}>
-                    {formatBytes(storageSize)} / {formatBytes(STORAGE_LIMIT)}
+                    {formatBytes(storageSize)}
                   </span>
                 </div>
                 <Progress 
                   value={storagePercent} 
                   className={cn(
-                    "h-1.5",
-                    isStorageCritical ? "[&>div]:bg-destructive" : isStorageHigh ? "[&>div]:bg-yellow-500" : ""
+                    "h-1",
+                    isStorageCritical ? "[&>div]:bg-destructive" : isStorageHigh ? "[&>div]:bg-yellow-500" : "[&>div]:bg-primary/40"
                   )}
                 />
                 {isStorageHigh && (
                   <Button 
-                    variant="outline" 
+                    variant="ghost" 
                     size="sm" 
-                    className="w-full text-xs h-7"
+                    className="w-full text-[10px] h-6 rounded-lg text-destructive hover:text-destructive"
                     onClick={handleClearStorage}
                   >
-                    <Trash2 className="h-3 w-3 mr-1.5" />
-                    Clear All Data
+                    <Trash2 className="h-2.5 w-2.5 mr-1" />
+                    Clear Data
                   </Button>
                 )}
               </div>
             )}
             <Button 
-              variant="ai-ghost" 
+              variant="ghost" 
               size={sidebarOpen ? "sm" : "icon"}
-              className={sidebarOpen ? "w-full" : "w-12 h-12"}
+              className={cn(
+                "rounded-lg hover:bg-sidebar-accent",
+                sidebarOpen ? "w-full justify-start gap-2 h-8 text-xs" : "w-10 h-10"
+              )}
               onClick={() => {
                 console.log('Settings button clicked, opening customization dialog');
                 setCustomizationOpen(true);
               }}
               title={!sidebarOpen ? "Settings" : undefined}
             >
-              <Settings className="h-4 w-4" />
-              {sidebarOpen && <span className="ml-2">Settings</span>}
+              <Settings className="h-3.5 w-3.5" />
+              {sidebarOpen && "Settings"}
             </Button>
           </div>
         </SidebarGroup>
