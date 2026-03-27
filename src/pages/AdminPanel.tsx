@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
@@ -16,10 +14,13 @@ import {
   BarChart3,
   RefreshCw,
   Loader2,
-  Trash2,
   Eye,
+  Shield,
+  TrendingUp,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface UserStats {
   total_users: number;
@@ -51,6 +52,7 @@ const AdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics'>('conversations');
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -74,7 +76,6 @@ const AdminPanel: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
-  // Auto-refresh every 30s for live monitoring
   useEffect(() => {
     const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
@@ -83,226 +84,310 @@ const AdminPanel: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
-          <p className="text-muted-foreground">Loading admin panel...</p>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center space-y-4"
+        >
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+          </div>
+          <p className="text-sm text-muted-foreground">Loading admin panel...</p>
+        </motion.div>
       </div>
     );
   }
 
+  const statCards = [
+    { icon: Users, label: 'Total Users', value: stats?.total_users ?? 0, color: 'text-blue-500' },
+    { icon: MessageSquare, label: 'Conversations', value: stats?.total_conversations ?? 0, color: 'text-primary' },
+    { icon: BarChart3, label: 'Messages', value: stats?.total_messages ?? 0, color: 'text-emerald-500' },
+    { icon: Activity, label: 'Active Today', value: stats?.active_today ?? 0, color: 'text-amber-500', accent: true },
+  ];
+
+  const tabs = [
+    { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
+    { id: 'users' as const, label: 'Users', icon: Users },
+    { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
+  ];
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative overflow-hidden">
+      {/* Background orbs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <motion.div
+          className="absolute w-[600px] h-[600px] rounded-full bg-primary/3 blur-[150px]"
+          animate={{ x: [0, 50, 0], y: [0, -30, 0] }}
+          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ top: '-15%', right: '-10%' }}
+        />
+      </div>
+
       {/* Header */}
-      <header className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+      <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="rounded-xl h-9 w-9">
+              <ArrowLeft className="w-4 h-4" />
             </Button>
-            <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-                SSGPT Admin Panel
-              </h1>
-              <p className="text-xs text-muted-foreground">System Overview & Management</p>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Shield className="w-4.5 h-4.5 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold bg-gradient-primary bg-clip-text text-transparent">
+                  Admin Panel
+                </h1>
+                <p className="text-[10px] text-muted-foreground">Powered by Sanpreet Singh</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={fetchData} disabled={refreshing}>
-              <RefreshCw className={`w-4 h-4 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={fetchData}
+              disabled={refreshing}
+              className="rounded-xl h-8 text-xs gap-1.5"
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
             <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={signOut}>
+            <Button variant="ghost" size="sm" onClick={signOut} className="rounded-xl h-8 text-xs">
               Sign Out
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard icon={Users} label="Total Users" value={stats?.total_users ?? 0} />
-          <StatCard icon={MessageSquare} label="Total Conversations" value={stats?.total_conversations ?? 0} />
-          <StatCard icon={BarChart3} label="Total Messages" value={stats?.total_messages ?? 0} />
-          <StatCard icon={Activity} label="Active Today" value={stats?.active_today ?? 0} accent />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5 relative z-10">
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {statCards.map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              className={cn(
+                "rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl p-4",
+                stat.accent && "border-primary/20 bg-primary/5"
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center",
+                  stat.accent ? "bg-primary/10" : "bg-muted/50"
+                )}>
+                  <stat.icon className={cn("w-5 h-5", stat.color)} />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{stat.value.toLocaleString()}</p>
+                  <p className="text-[11px] text-muted-foreground">{stat.label}</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="conversations" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
-            <TabsTrigger value="conversations">Chat Monitor</TabsTrigger>
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          </TabsList>
+        <div className="flex gap-1 p-1 rounded-xl bg-muted/50 w-fit">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+                activeTab === tab.id
+                  ? "bg-background shadow-sm text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <tab.icon className="w-3.5 h-3.5" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Live Chat Monitor */}
-          <TabsContent value="conversations" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Conversation List */}
-              <Card className="lg:col-span-1">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">All Conversations</CardTitle>
-                  <CardDescription>{conversations.length} total</CardDescription>
-                </CardHeader>
-                <ScrollArea className="h-[500px]">
-                  <CardContent className="space-y-2 pt-0">
-                    {conversations.map((conv) => (
-                      <button
-                        key={conv.id}
-                        onClick={() => setSelectedConversation(conv)}
-                        className={`w-full text-left p-3 rounded-lg border transition-colors ${
-                          selectedConversation?.id === conv.id
-                            ? 'border-primary bg-accent'
-                            : 'border-border hover:bg-muted'
-                        }`}
-                      >
-                        <p className="text-sm font-medium truncate">{conv.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{conv.user_name || conv.user_email}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="secondary" className="text-xs">
-                            {conv.message_count} msgs
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(new Date(conv.updated_at), 'MMM d, HH:mm')}
-                          </span>
-                        </div>
-                      </button>
-                    ))}
-                    {conversations.length === 0 && (
-                      <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
-                    )}
-                  </CardContent>
-                </ScrollArea>
-              </Card>
-
-              {/* Conversation Detail */}
-              <Card className="lg:col-span-2">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">
-                    {selectedConversation ? selectedConversation.title : 'Select a conversation'}
-                  </CardTitle>
-                  {selectedConversation && (
-                    <CardDescription>
-                      {selectedConversation.user_name} ({selectedConversation.user_email}) · {selectedConversation.message_count} messages
-                    </CardDescription>
-                  )}
-                </CardHeader>
-                <ScrollArea className="h-[500px]">
-                  <CardContent className="space-y-3 pt-0">
-                    {selectedConversation?.messages?.map((msg: any, i: number) => (
-                      <div
-                        key={i}
-                        className={`p-3 rounded-lg text-sm ${
-                          msg.role === 'user'
-                            ? 'bg-primary/10 ml-8'
-                            : 'bg-muted mr-8'
-                        }`}
-                      >
-                        <p className="text-xs font-medium text-muted-foreground mb-1">
-                          {msg.role === 'user' ? '👤 User' : '🤖 Assistant'}
-                          {msg.timestamp && (
-                            <span className="ml-2">{format(new Date(msg.timestamp), 'HH:mm:ss')}</span>
-                          )}
-                        </p>
-                        <p className="whitespace-pre-wrap break-words">{msg.content?.substring(0, 500)}{msg.content?.length > 500 ? '...' : ''}</p>
-                      </div>
-                    ))}
-                    {!selectedConversation && (
-                      <p className="text-sm text-muted-foreground text-center py-16">
-                        Select a conversation from the left to view messages
+        {/* Chat Monitor */}
+        {activeTab === 'conversations' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="grid grid-cols-1 lg:grid-cols-3 gap-4"
+          >
+            {/* List */}
+            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30">
+                <h3 className="text-sm font-semibold">All Conversations</h3>
+                <p className="text-[11px] text-muted-foreground">{conversations.length} total</p>
+              </div>
+              <ScrollArea className="h-[500px]">
+                <div className="p-2 space-y-1">
+                  {conversations.map((conv) => (
+                    <button
+                      key={conv.id}
+                      onClick={() => setSelectedConversation(conv)}
+                      className={cn(
+                        "w-full text-left px-3 py-2.5 rounded-xl transition-all text-sm",
+                        selectedConversation?.id === conv.id
+                          ? "bg-primary/10 border border-primary/20"
+                          : "hover:bg-muted/50 border border-transparent"
+                      )}
+                    >
+                      <p className="font-medium text-[13px] truncate">{conv.title}</p>
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {conv.user_name || conv.user_email}
                       </p>
-                    )}
-                  </CardContent>
-                </ScrollArea>
-              </Card>
-            </div>
-          </TabsContent>
-
-          {/* Users */}
-          <TabsContent value="users">
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Signups</CardTitle>
-                <CardDescription>Last 10 users who joined</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {stats?.recent_signups?.map((user, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-border">
-                      <div>
-                        <p className="text-sm font-medium">{user.full_name || 'Unknown'}</p>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {format(new Date(user.created_at), 'MMM d, yyyy')}
-                      </span>
-                    </div>
-                  )) || (
-                    <p className="text-sm text-muted-foreground text-center py-8">No users yet</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Analytics */}
-          <TabsContent value="analytics">
-            <Card>
-              <CardHeader>
-                <CardTitle>Conversations by Day</CardTitle>
-                <CardDescription>Last 30 days activity</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {stats?.conversations_by_day?.map((day, i) => {
-                    const maxCount = Math.max(...(stats.conversations_by_day?.map(d => d.count) || [1]));
-                    return (
-                      <div key={i} className="flex items-center gap-3">
-                        <span className="text-xs text-muted-foreground w-24 flex-shrink-0">
-                          {format(new Date(day.date), 'MMM d')}
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5">
+                          {conv.message_count} msgs
+                        </Badge>
+                        <span className="text-[10px] text-muted-foreground">
+                          {format(new Date(conv.updated_at), 'MMM d, HH:mm')}
                         </span>
-                        <div className="flex-1 bg-muted rounded-full h-6 overflow-hidden">
-                          <div
-                            className="h-full bg-primary/80 rounded-full flex items-center justify-end pr-2"
-                            style={{ width: `${Math.max((day.count / maxCount) * 100, 10)}%` }}
-                          >
-                            <span className="text-xs font-medium text-primary-foreground">{day.count}</span>
-                          </div>
-                        </div>
                       </div>
-                    );
-                  }) || (
-                    <p className="text-sm text-muted-foreground text-center py-8">No data yet</p>
+                    </button>
+                  ))}
+                  {conversations.length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-12">No conversations yet</p>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+              </ScrollArea>
+            </div>
+
+            {/* Detail */}
+            <div className="lg:col-span-2 rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30">
+                <h3 className="text-sm font-semibold truncate">
+                  {selectedConversation ? selectedConversation.title : 'Select a conversation'}
+                </h3>
+                {selectedConversation && (
+                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    {selectedConversation.user_name} · {selectedConversation.message_count} messages
+                  </p>
+                )}
+              </div>
+              <ScrollArea className="h-[500px]">
+                <div className="p-3 space-y-2">
+                  {selectedConversation?.messages?.map((msg: any, i: number) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        "px-3 py-2.5 rounded-xl text-sm",
+                        msg.role === 'user'
+                          ? 'bg-primary/8 ml-8 border border-primary/10'
+                          : 'bg-muted/50 mr-8'
+                      )}
+                    >
+                      <p className="text-[10px] font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
+                        {msg.role === 'user' ? '👤 User' : '🤖 SSGPT'}
+                        {msg.timestamp && (
+                          <span className="opacity-60">{format(new Date(msg.timestamp), 'HH:mm')}</span>
+                        )}
+                      </p>
+                      <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
+                        {msg.content?.substring(0, 500)}{msg.content?.length > 500 ? '...' : ''}
+                      </p>
+                    </div>
+                  ))}
+                  {!selectedConversation && (
+                    <div className="text-center py-20">
+                      <Eye className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                      <p className="text-xs text-muted-foreground">Select a conversation to view</p>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Users */}
+        {activeTab === 'users' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-border/30">
+              <h3 className="text-sm font-semibold">Recent Signups</h3>
+              <p className="text-[11px] text-muted-foreground">Last 10 users</p>
+            </div>
+            <div className="p-3 space-y-1">
+              {stats?.recent_signups?.map((user, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                      {(user.full_name || 'U')[0].toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-medium">{user.full_name || 'Unknown'}</p>
+                      <p className="text-[11px] text-muted-foreground">{user.email}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">
+                    {format(new Date(user.created_at), 'MMM d, yyyy')}
+                  </span>
+                </motion.div>
+              )) || (
+                <p className="text-xs text-muted-foreground text-center py-12">No users yet</p>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Analytics */}
+        {activeTab === 'analytics' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-border/30">
+              <h3 className="text-sm font-semibold">Conversations by Day</h3>
+              <p className="text-[11px] text-muted-foreground">Last 30 days</p>
+            </div>
+            <div className="p-4 space-y-2">
+              {stats?.conversations_by_day?.map((day, i) => {
+                const maxCount = Math.max(...(stats.conversations_by_day?.map(d => d.count) || [1]));
+                return (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, scaleX: 0 }}
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    transition={{ delay: i * 0.03, duration: 0.4 }}
+                    style={{ transformOrigin: 'left' }}
+                    className="flex items-center gap-3"
+                  >
+                    <span className="text-[11px] text-muted-foreground w-16 flex-shrink-0 font-medium">
+                      {format(new Date(day.date), 'MMM d')}
+                    </span>
+                    <div className="flex-1 bg-muted/30 rounded-lg h-7 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-primary/60 to-primary/30 rounded-lg flex items-center justify-end pr-2.5 transition-all"
+                        style={{ width: `${Math.max((day.count / maxCount) * 100, 8)}%` }}
+                      >
+                        <span className="text-[10px] font-bold text-primary-foreground">{day.count}</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              }) || (
+                <p className="text-xs text-muted-foreground text-center py-12">No data yet</p>
+              )}
+            </div>
+          </motion.div>
+        )}
       </main>
     </div>
   );
 };
-
-const StatCard: React.FC<{
-  icon: React.ElementType;
-  label: string;
-  value: number;
-  accent?: boolean;
-}> = ({ icon: Icon, label, value, accent }) => (
-  <Card className={accent ? 'border-primary/30 bg-primary/5' : ''}>
-    <CardContent className="p-4 flex items-center gap-3">
-      <div className={`p-2 rounded-lg ${accent ? 'bg-primary/10' : 'bg-muted'}`}>
-        <Icon className={`w-5 h-5 ${accent ? 'text-primary' : 'text-muted-foreground'}`} />
-      </div>
-      <div>
-        <p className="text-2xl font-bold">{value.toLocaleString()}</p>
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </div>
-    </CardContent>
-  </Card>
-);
 
 export default AdminPanel;
