@@ -107,7 +107,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/40 dark:bg-card/30 backdrop-blur-xl border border-border/30 mb-8"
         >
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Powered by Advanced AI</span>
+          <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Powered by Sanpreet Singh</span>
         </motion.div>
 
         {/* Hero heading */}
