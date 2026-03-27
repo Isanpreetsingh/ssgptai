@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Button } from '@/components/ui/button';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
+import { WelcomeScreen } from './WelcomeScreen';
 import { Message } from '@/types/chat';
-import { Bot, Sparkles, MessageCircle, Image, ArrowRight, Zap, Brain, Code2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 
 interface ChatAreaProps {
   messages: Message[];
