@@ -107,7 +107,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/40 dark:bg-card/30 backdrop-blur-xl border border-border/30 mb-8"
         >
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Powered by Advanced AI</span>
+          <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Powered by Sanpreet Singh</span>
         </motion.div>
 
         {/* Hero heading */}
@@ -127,7 +127,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35, duration: 0.6 }}
         >
-          Your intelligent AI companion for coding, creativity, and real-time answers. Powered by SSGPT.
+          Experience next-gen AI — seamlessly blending code, creativity & intelligence in real time.
         </motion.p>
 
         {/* CTA Buttons */}
