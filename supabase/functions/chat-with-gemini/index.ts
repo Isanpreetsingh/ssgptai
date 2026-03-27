@@ -62,8 +62,19 @@ serve(async (req) => {
       );
     }
 
+    // Build current date/time for real-time awareness
+    const now = new Date();
+    const dateTimeStr = now.toLocaleString('en-US', { 
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata', timeZoneName: 'short'
+    });
+
     // Build system message with customization
     let systemMessage = `You are SSGPT, a large language model trained by Sanpreet Singh. 
+
+CURRENT DATE AND TIME: ${dateTimeStr}
+- Always use this exact date and time when users ask about the current date, time, day, or anything related to "today" or "now".
+- You have real-time awareness of the current date and time. Never say you don't know the current time.
 
 IMPORTANT CAPABILITIES:
 - You CAN generate images! Users can say things like "Generate image of a sunset" or "Create a picture of a robot" and you will generate an image for them.
