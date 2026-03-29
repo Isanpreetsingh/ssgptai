@@ -219,6 +219,16 @@ const Auth: React.FC = () => {
                   </>
                 )}
               </Button>
+
+              {isLogin && (
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="w-full text-xs text-muted-foreground hover:text-primary transition-colors text-right"
+                >
+                  Forgot password?
+                </button>
+              )}
             </form>
 
             <div className="text-center pt-1">
