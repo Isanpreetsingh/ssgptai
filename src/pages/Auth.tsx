@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Sparkles, ArrowRight } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { authSchema } from '@/lib/validation';
@@ -55,6 +56,28 @@ const Auth: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Authentication error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      toast.error('Please enter your email address first');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success('Password reset link sent! Check your email.');
+      }
+    } catch (error: any) {
+      toast.error('Failed to send reset email');
     } finally {
       setLoading(false);
     }
@@ -219,6 +242,16 @@ const Auth: React.FC = () => {
                   </>
                 )}
               </Button>
+
+              {isLogin && (
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="w-full text-xs text-muted-foreground hover:text-primary transition-colors text-right"
+                >
+                  Forgot password?
+                </button>
+              )}
             </form>
 
             <div className="text-center pt-1">
