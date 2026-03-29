@@ -109,7 +109,7 @@ const ResetPassword: React.FC = () => {
           <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-2xl shadow-elegant p-6 space-y-5">
             {success ? (
               <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-4">
-                <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+                <CheckCircle className="w-12 h-12 text-primary mx-auto mb-3" />
                 <h2 className="text-lg font-semibold">Password Updated!</h2>
                 <p className="text-xs text-muted-foreground mt-1">Redirecting you to SSGPT...</p>
               </motion.div>
