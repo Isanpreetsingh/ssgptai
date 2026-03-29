@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Sparkles, ArrowRight } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { authSchema } from '@/lib/validation';
