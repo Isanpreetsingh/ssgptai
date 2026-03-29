@@ -116,12 +116,23 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     return <code className="bg-muted px-1.5 py-0.5 rounded text-sm" {...props}>{children}</code>;
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0, y: 12, scale: 0.97 },
+    visible: { 
+      opacity: 1, y: 0, scale: 1,
+      transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }
+    }
+  };
+
   return (
-    <div className={cn(
-      "flex w-full gap-2 sm:gap-3 p-3 sm:p-4 group hover:bg-muted/30 transition-colors duration-200",
-      isUser ? "flex-row-reverse" : "flex-row",
-      !isUser && "animate-fade-in"
-    )}>
+    <motion.div
+      variants={!isUser ? containerVariants : undefined}
+      initial={!isUser ? "hidden" : undefined}
+      animate={!isUser ? "visible" : undefined}
+      className={cn(
+        "flex w-full gap-2 sm:gap-3 p-3 sm:p-4 group hover:bg-muted/30 transition-colors duration-200",
+        isUser ? "flex-row-reverse" : "flex-row"
+      )}>
       {/* Avatar */}
       {isUser ? (
         <Avatar className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0">
