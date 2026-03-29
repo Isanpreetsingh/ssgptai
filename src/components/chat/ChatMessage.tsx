@@ -230,6 +230,6 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };

@@ -40,6 +40,7 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               <Route path="/auth" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/shared/:shareId" element={<SharedConversation />} />
               <Route path="/admin-panel" element={
                 <AdminRoute>
