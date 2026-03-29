@@ -10,6 +10,7 @@ import { Footer } from '@/components/layout/Footer';
 import { authSchema } from '@/lib/validation';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { getAuthRedirectUrl } from '@/lib/authRedirect';
 
 const Auth: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -69,7 +70,7 @@ const Auth: React.FC = () => {
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: getAuthRedirectUrl('/reset-password'),
       });
       if (error) {
         toast.error(error.message);

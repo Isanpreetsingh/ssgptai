@@ -14,17 +14,29 @@ const ResetPassword: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [isRecovery, setIsRecovery] = useState(false);
+  const [isRecovery, setIsRecovery] = useState<boolean | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    if (hashParams.get('type') === 'recovery') {
-      setIsRecovery(true);
-    }
+    const searchParams = new URLSearchParams(window.location.search);
+    const hasRecoveryState =
+      hashParams.get('type') === 'recovery' ||
+      searchParams.get('type') === 'recovery' ||
+      hashParams.has('access_token') ||
+      hashParams.has('refresh_token') ||
+      searchParams.has('code');
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
+    setIsRecovery(hasRecoveryState);
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setIsRecovery(true);
+      }
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' || session) {
         setIsRecovery(true);
       }
     });
@@ -59,6 +71,14 @@ const ResetPassword: React.FC = () => {
       setLoading(false);
     }
   };
+
+  if (isRecovery === null) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!isRecovery) {
     return (
