@@ -6,7 +6,7 @@ import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
-import { User, Shield } from 'lucide-react';
+import { User, Shield, Crown } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -132,6 +132,16 @@ const ChatInterface: React.FC = () => {
               <Button variant="ghost" size="sm" onClick={() => navigate('/admin-panel')} className="flex-shrink-0 text-primary">
                 <Shield className="w-4 h-4" />
                 <span className="hidden sm:inline ml-1">Admin</span>
+              </Button>
+            )}
+            {!isProUser && (
+              <Button
+                size="sm"
+                onClick={() => navigate('/upgrade')}
+                className="flex-shrink-0 rounded-full h-8 text-xs font-bold gap-1 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Upgrade</span>
               </Button>
             )}
             <ThemeToggle />
