@@ -170,6 +170,13 @@ const ChatInterface: React.FC = () => {
           onUnshare={handleUnshare}
         />
       )}
+
+      {/* Image Limit Modal */}
+      <ImageLimitModal
+        open={imageLimitOpen}
+        onClose={() => setImageLimitOpen(false)}
+        resetAt={imageLimitResetAt}
+      />
     </div>
   );
 };
