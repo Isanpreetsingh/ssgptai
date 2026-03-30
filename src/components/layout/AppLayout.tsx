@@ -45,13 +45,20 @@ const ChatInterface: React.FC = () => {
   const [shareInfo, setShareInfo] = useState<{ shareId?: string; viewCount: number; expiresAt?: string | null }>({ viewCount: 0 });
 
   const handleSendMessage = async (content: string) => {
-    // If no active conversation, create a new one
     if (!state.activeConversationId) {
       startNewConversation();
-      // Small delay to ensure conversation is created
       await new Promise(resolve => setTimeout(resolve, 50));
     }
-    await sendMessage(content);
+    try {
+      await sendMessage(content);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.startsWith('IMAGE_LIMIT_REACHED::')) {
+        const resetAt = msg.split('::')[1];
+        setImageLimitResetAt(resetAt || undefined);
+        setImageLimitOpen(true);
+      }
+    }
   };
 
   const handleShareConversation = async (conversation: Conversation) => {
