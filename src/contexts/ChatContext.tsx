@@ -241,6 +241,17 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         if (prompt.length > 2000) {
           throw new Error('Image prompt too long (max 2000 characters)');
         }
+
+        // Check image generation limit
+        if (user) {
+          const { data: limitData, error: limitError } = await supabase.rpc('check_image_limit', { p_user_id: user.id });
+          if (limitError) {
+            console.error('Image limit check error:', limitError);
+          } else if (limitData && !(limitData as any).allowed) {
+            const resetAt = (limitData as any).reset_at;
+            throw new Error(`IMAGE_LIMIT_REACHED::${resetAt || ''}`);
+          }
+        }
         
         const { data, error } = await supabase.functions.invoke('generate-image', {
           body: { prompt }
