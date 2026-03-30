@@ -10,8 +10,11 @@ import { User, Shield } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
+import { useSubscription } from '@/hooks/useSubscription';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { ShareDialog } from '@/components/chat/ShareDialog';
+import { ImageLimitModal } from '@/components/chat/ImageLimitModal';
+import { ProBadge } from '@/components/chat/ProBadge';
 import { Conversation } from '@/types/chat';
 
 const ChatInterface: React.FC = () => {
