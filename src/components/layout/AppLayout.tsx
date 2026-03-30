@@ -21,6 +21,9 @@ const ChatInterface: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
+  const { isProUser } = useSubscription();
+  const [imageLimitOpen, setImageLimitOpen] = useState(false);
+  const [imageLimitResetAt, setImageLimitResetAt] = useState<string | undefined>();
   const {
     state,
     startNewConversation,
