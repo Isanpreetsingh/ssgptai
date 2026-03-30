@@ -17,10 +17,16 @@ import {
   Eye,
   Shield,
   TrendingUp,
+  CreditCard,
+  CheckCircle2,
+  XCircle,
+  Crown,
+  ExternalLink,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserStats {
   total_users: number;
@@ -44,26 +50,59 @@ interface ConversationEntry {
   message_count: number;
 }
 
+interface PaymentSubmission {
+  id: string;
+  user_id: string;
+  screenshot_url: string | null;
+  transaction_id: string;
+  amount: number;
+  status: string;
+  created_at: string;
+  user_name?: string;
+  user_email?: string;
+}
+
 const AdminPanel: React.FC = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
+  const { toast } = useToast();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [conversations, setConversations] = useState<ConversationEntry[]>([]);
+  const [payments, setPayments] = useState<PaymentSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics'>('conversations');
+  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments'>('conversations');
+  const [approvingId, setApprovingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [statsResult, convsResult] = await Promise.all([
+      const [statsResult, convsResult, paymentsResult] = await Promise.all([
         supabase.rpc('admin_get_user_stats'),
         supabase.rpc('admin_get_conversations_with_users'),
+        supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
       ]);
 
       if (statsResult.data) setStats(statsResult.data as unknown as UserStats);
       if (convsResult.data) setConversations((convsResult.data as unknown as ConversationEntry[]) || []);
+      
+      if (paymentsResult.data) {
+        // Enrich with user info
+        const userIds = [...new Set(paymentsResult.data.map(p => p.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, email')
+          .in('user_id', userIds);
+        
+        const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+        const enriched = paymentsResult.data.map(p => ({
+          ...p,
+          user_name: profileMap.get(p.user_id)?.full_name || 'Unknown',
+          user_email: profileMap.get(p.user_id)?.email || '',
+        }));
+        setPayments(enriched);
+      }
     } catch (err) {
       console.error('Admin fetch error:', err);
     } finally {
@@ -80,6 +119,23 @@ const AdminPanel: React.FC = () => {
     const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
   }, [fetchData]);
+
+  const handleApprovePayment = async (submissionId: string) => {
+    setApprovingId(submissionId);
+    try {
+      const { data, error } = await supabase.rpc('admin_approve_payment', { p_submission_id: submissionId });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      
+      toast({ title: '👑 Welcome to SSGPT Pro!', description: 'God-Level Unlocked! User has been upgraded.' });
+      fetchData();
+    } catch (err) {
+      console.error('Approve error:', err);
+      toast({ title: 'Failed to approve', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setApprovingId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -105,9 +161,12 @@ const AdminPanel: React.FC = () => {
     { icon: Activity, label: 'Active Today', value: stats?.active_today ?? 0, color: 'text-amber-500', accent: true },
   ];
 
+  const pendingPayments = payments.filter(p => p.status === 'pending');
+
   const tabs = [
     { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
     { id: 'users' as const, label: 'Users', icon: Users },
+    { id: 'payments' as const, label: `Payments${pendingPayments.length ? ` (${pendingPayments.length})` : ''}`, icon: CreditCard },
     { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
   ];
 
@@ -191,13 +250,13 @@ const AdminPanel: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 p-1 rounded-xl bg-muted/50 w-fit">
+        <div className="flex gap-1 p-1 rounded-xl bg-muted/50 w-fit overflow-x-auto">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+                "flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
                 activeTab === tab.id
                   ? "bg-background shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -339,6 +398,115 @@ const AdminPanel: React.FC = () => {
               )) || (
                 <p className="text-xs text-muted-foreground text-center py-12">No users yet</p>
               )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Payments */}
+        {activeTab === 'payments' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="space-y-4"
+          >
+            {/* Pending */}
+            <div className="rounded-2xl border border-amber-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
+                <Crown className="w-4 h-4 text-amber-500" />
+                <h3 className="text-sm font-semibold">Pending Payments</h3>
+                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingPayments.length}</Badge>
+              </div>
+              <div className="p-3 space-y-2">
+                {pendingPayments.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">No pending payments</p>
+                ) : pendingPayments.map((p) => (
+                  <motion.div
+                    key={p.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center gap-4 px-4 py-3 rounded-xl bg-background/50 border border-border/30"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-sm font-bold text-amber-500">
+                      {(p.user_name || 'U')[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-medium truncate">{p.user_name}</p>
+                      <p className="text-[11px] text-muted-foreground">{p.user_email}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant="outline" className="text-[10px] h-5 font-mono">UTR: {p.transaction_id}</Badge>
+                        <span className="text-[10px] text-muted-foreground">₹{p.amount}</span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {format(new Date(p.created_at), 'MMM d, HH:mm')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {p.screenshot_url && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" asChild>
+                          <a href={p.screenshot_url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        onClick={() => handleApprovePayment(p.id)}
+                        disabled={approvingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      >
+                        {approvingId === p.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3 h-3" />
+                        )}
+                        Approve Pro
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* All Payments History */}
+            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30">
+                <h3 className="text-sm font-semibold">All Payment History</h3>
+                <p className="text-[11px] text-muted-foreground">{payments.length} total</p>
+              </div>
+              <ScrollArea className="max-h-[400px]">
+                <div className="p-3 space-y-1">
+                  {payments.filter(p => p.status !== 'pending').map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-8 h-8 rounded-lg flex items-center justify-center",
+                          p.status === 'approved' ? 'bg-emerald-500/10' : 'bg-destructive/10'
+                        )}>
+                          {p.status === 'approved' ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          ) : (
+                            <XCircle className="w-4 h-4 text-destructive" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-medium">{p.user_name}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono">UTR: {p.transaction_id}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[12px] font-medium">₹{p.amount}</p>
+                        <p className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d')}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {payments.filter(p => p.status !== 'pending').length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-8">No processed payments yet</p>
+                  )}
+                </div>
+              </ScrollArea>
             </div>
           </motion.div>
         )}
