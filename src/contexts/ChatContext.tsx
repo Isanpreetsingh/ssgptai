@@ -398,6 +398,13 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Failed to send message:', error);
       const message = error instanceof Error ? error.message : 'Failed to send message. Please try again.';
+      
+      // Re-throw image limit errors so UI can show the modal
+      if (message.startsWith('IMAGE_LIMIT_REACHED::')) {
+        dispatch({ type: 'SET_LOADING', payload: false });
+        throw error;
+      }
+      
       dispatch({ type: 'SET_ERROR', payload: message });
       toast({
         title: "Error",
