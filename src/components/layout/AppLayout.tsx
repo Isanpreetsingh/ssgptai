@@ -118,7 +118,10 @@ const ChatInterface: React.FC = () => {
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent truncate">SSGPT</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent truncate">SSGPT</h1>
+                  {isProUser && <ProBadge size="md" />}
+                </div>
                 <p className="text-xs sm:text-sm text-muted-foreground truncate">Powered by Sanpreet Singh</p>
               </div>
             </div>
