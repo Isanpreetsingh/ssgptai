@@ -10,14 +10,20 @@ import { User, Shield } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
+import { useSubscription } from '@/hooks/useSubscription';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { ShareDialog } from '@/components/chat/ShareDialog';
+import { ImageLimitModal } from '@/components/chat/ImageLimitModal';
+import { ProBadge } from '@/components/chat/ProBadge';
 import { Conversation } from '@/types/chat';
 
 const ChatInterface: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
+  const { isProUser } = useSubscription();
+  const [imageLimitOpen, setImageLimitOpen] = useState(false);
+  const [imageLimitResetAt, setImageLimitResetAt] = useState<string | undefined>();
   const {
     state,
     startNewConversation,
@@ -39,13 +45,20 @@ const ChatInterface: React.FC = () => {
   const [shareInfo, setShareInfo] = useState<{ shareId?: string; viewCount: number; expiresAt?: string | null }>({ viewCount: 0 });
 
   const handleSendMessage = async (content: string) => {
-    // If no active conversation, create a new one
     if (!state.activeConversationId) {
       startNewConversation();
-      // Small delay to ensure conversation is created
       await new Promise(resolve => setTimeout(resolve, 50));
     }
-    await sendMessage(content);
+    try {
+      await sendMessage(content);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.startsWith('IMAGE_LIMIT_REACHED::')) {
+        const resetAt = msg.split('::')[1];
+        setImageLimitResetAt(resetAt || undefined);
+        setImageLimitOpen(true);
+      }
+    }
   };
 
   const handleShareConversation = async (conversation: Conversation) => {
@@ -105,7 +118,10 @@ const ChatInterface: React.FC = () => {
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent truncate">SSGPT</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent truncate">SSGPT</h1>
+                  {isProUser && <ProBadge size="md" />}
+                </div>
                 <p className="text-xs sm:text-sm text-muted-foreground truncate">Powered by Sanpreet Singh</p>
               </div>
             </div>
@@ -154,6 +170,13 @@ const ChatInterface: React.FC = () => {
           onUnshare={handleUnshare}
         />
       )}
+
+      {/* Image Limit Modal */}
+      <ImageLimitModal
+        open={imageLimitOpen}
+        onClose={() => setImageLimitOpen(false)}
+        resetAt={imageLimitResetAt}
+      />
     </div>
   );
 };

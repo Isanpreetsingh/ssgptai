@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      payment_submissions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          screenshot_url: string | null
+          status: string
+          transaction_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          screenshot_url?: string | null
+          status?: string
+          transaction_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          screenshot_url?: string | null
+          status?: string
+          transaction_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -149,6 +182,8 @@ export type Database = {
       user_subscriptions: {
         Row: {
           created_at: string
+          daily_image_count: number
+          daily_image_reset_at: string
           id: string
           message_count: number
           period_end: string
@@ -161,6 +196,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          daily_image_count?: number
+          daily_image_reset_at?: string
           id?: string
           message_count?: number
           period_end?: string
@@ -173,6 +210,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          daily_image_count?: number
+          daily_image_reset_at?: string
           id?: string
           message_count?: number
           period_end?: string
@@ -222,6 +261,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_approve_payment: {
+        Args: { p_submission_id: string }
+        Returns: Json
+      }
       admin_get_all_conversations: {
         Args: never
         Returns: {
@@ -247,6 +290,7 @@ export type Database = {
       }
       admin_get_conversations_with_users: { Args: never; Returns: Json }
       admin_get_user_stats: { Args: never; Returns: Json }
+      check_image_limit: { Args: { p_user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
