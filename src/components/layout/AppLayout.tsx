@@ -134,6 +134,16 @@ const ChatInterface: React.FC = () => {
                 <span className="hidden sm:inline ml-1">Admin</span>
               </Button>
             )}
+            {!isProUser && (
+              <Button
+                size="sm"
+                onClick={() => navigate('/upgrade')}
+                className="flex-shrink-0 rounded-full h-8 text-xs font-bold gap-1 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Upgrade</span>
+              </Button>
+            )}
             <ThemeToggle />
             <Button variant="ghost" size="icon" onClick={() => navigate('/profile')} className="flex-shrink-0 rounded-full">
               <User className="w-5 h-5" />
