@@ -67,7 +67,12 @@ const App = () => (
               } />
               <Route path="/upgrade" element={
                 <ProtectedRoute>
-                  <Upgrade />
+              <Upgrade />
+                </ProtectedRoute>
+              } />
+              <Route path="/shame" element={
+                <ProtectedRoute>
+                  <HallOfShame />
                 </ProtectedRoute>
               } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
