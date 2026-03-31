@@ -22,6 +22,7 @@ import {
   XCircle,
   Crown,
   ExternalLink,
+  AlertTriangle,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
@@ -57,6 +58,7 @@ interface PaymentSubmission {
   transaction_id: string;
   amount: number;
   status: string;
+  is_fraudulent: boolean;
   created_at: string;
   user_name?: string;
   user_email?: string;
@@ -74,6 +76,7 @@ const AdminPanel: React.FC = () => {
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
   const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments'>('conversations');
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -88,7 +91,6 @@ const AdminPanel: React.FC = () => {
       if (convsResult.data) setConversations((convsResult.data as unknown as ConversationEntry[]) || []);
       
       if (paymentsResult.data) {
-        // Enrich with user info
         const userIds = [...new Set(paymentsResult.data.map(p => p.user_id))];
         const { data: profiles } = await supabase
           .from('profiles')
@@ -111,10 +113,7 @@ const AdminPanel: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
+  useEffect(() => { fetchData(); }, [fetchData]);
   useEffect(() => {
     const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
@@ -126,7 +125,6 @@ const AdminPanel: React.FC = () => {
       const { data, error } = await supabase.rpc('admin_approve_payment', { p_submission_id: submissionId });
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
-      
       toast({ title: '👑 Welcome to SSGPT Pro!', description: 'God-Level Unlocked! User has been upgraded.' });
       fetchData();
     } catch (err) {
@@ -137,14 +135,32 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleRejectPayment = async (submissionId: string, isFraud: boolean) => {
+    setRejectingId(submissionId);
+    try {
+      const { data, error } = await supabase.rpc('admin_reject_payment', { 
+        p_submission_id: submissionId, 
+        p_is_fraud: isFraud 
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ 
+        title: isFraud ? '🚫 Fraud Flagged!' : '❌ Payment Rejected', 
+        description: isFraud ? 'User has been flagged and sent to the Hall of Shame.' : 'Payment has been rejected.' 
+      });
+      fetchData();
+    } catch (err) {
+      console.error('Reject error:', err);
+      toast({ title: 'Failed to reject', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setRejectingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="text-center space-y-4"
-        >
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
           </div>
@@ -172,7 +188,6 @@ const AdminPanel: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Background orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <motion.div
           className="absolute w-[600px] h-[600px] rounded-full bg-primary/3 blur-[150px]"
@@ -182,7 +197,6 @@ const AdminPanel: React.FC = () => {
         />
       </div>
 
-      {/* Header */}
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -194,28 +208,18 @@ const AdminPanel: React.FC = () => {
                 <Shield className="w-4.5 h-4.5 text-primary" />
               </div>
               <div>
-                <h1 className="text-base font-bold bg-gradient-primary bg-clip-text text-transparent">
-                  Admin Panel
-                </h1>
+                <h1 className="text-base font-bold bg-gradient-primary bg-clip-text text-transparent">Admin Panel</h1>
                 <p className="text-[10px] text-muted-foreground">Powered by Sanpreet Singh</p>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={fetchData}
-              disabled={refreshing}
-              className="rounded-xl h-8 text-xs gap-1.5"
-            >
+            <Button variant="ghost" size="sm" onClick={fetchData} disabled={refreshing} className="rounded-xl h-8 text-xs gap-1.5">
               <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
               <span className="hidden sm:inline">Refresh</span>
             </Button>
             <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={signOut} className="rounded-xl h-8 text-xs">
-              Sign Out
-            </Button>
+            <Button variant="ghost" size="sm" onClick={signOut} className="rounded-xl h-8 text-xs">Sign Out</Button>
           </div>
         </div>
       </header>
@@ -235,9 +239,7 @@ const AdminPanel: React.FC = () => {
               )}
             >
               <div className="flex items-center gap-3">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center",
-                  stat.accent ? "bg-primary/10" : "bg-muted/50"
-                )}>
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", stat.accent ? "bg-primary/10" : "bg-muted/50")}>
                   <stat.icon className={cn("w-5 h-5", stat.color)} />
                 </div>
                 <div>
@@ -257,9 +259,7 @@ const AdminPanel: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={cn(
                 "flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
-                activeTab === tab.id
-                  ? "bg-background shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                activeTab === tab.id ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <tab.icon className="w-3.5 h-3.5" />
@@ -268,14 +268,9 @@ const AdminPanel: React.FC = () => {
           ))}
         </div>
 
-        {/* Chat Monitor */}
+        {/* Conversations */}
         {activeTab === 'conversations' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="grid grid-cols-1 lg:grid-cols-3 gap-4"
-          >
-            {/* List */}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30">
                 <h3 className="text-sm font-semibold">All Conversations</h3>
@@ -295,16 +290,10 @@ const AdminPanel: React.FC = () => {
                       )}
                     >
                       <p className="font-medium text-[13px] truncate">{conv.title}</p>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                        {conv.user_name || conv.user_email}
-                      </p>
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{conv.user_name || conv.user_email}</p>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5">
-                          {conv.message_count} msgs
-                        </Badge>
-                        <span className="text-[10px] text-muted-foreground">
-                          {format(new Date(conv.updated_at), 'MMM d, HH:mm')}
-                        </span>
+                        <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5">{conv.message_count} msgs</Badge>
+                        <span className="text-[10px] text-muted-foreground">{format(new Date(conv.updated_at), 'MMM d, HH:mm')}</span>
                       </div>
                     </button>
                   ))}
@@ -315,7 +304,7 @@ const AdminPanel: React.FC = () => {
               </ScrollArea>
             </div>
 
-            {/* Detail */}
+            {/* Chat thread view */}
             <div className="lg:col-span-2 rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30">
                 <h3 className="text-sm font-semibold truncate">
@@ -323,31 +312,34 @@ const AdminPanel: React.FC = () => {
                 </h3>
                 {selectedConversation && (
                   <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                    {selectedConversation.user_name} · {selectedConversation.message_count} messages
+                    {selectedConversation.user_name} · {selectedConversation.user_email} · {selectedConversation.message_count} messages
                   </p>
                 )}
               </div>
               <ScrollArea className="h-[500px]">
-                <div className="p-3 space-y-2">
+                <div className="p-4 space-y-3">
                   {selectedConversation?.messages?.map((msg: any, i: number) => (
                     <div
                       key={i}
                       className={cn(
-                        "px-3 py-2.5 rounded-xl text-sm",
+                        "max-w-[85%] px-4 py-3 rounded-2xl text-sm",
                         msg.role === 'user'
-                          ? 'bg-primary/8 ml-8 border border-primary/10'
-                          : 'bg-muted/50 mr-8'
+                          ? 'bg-primary/10 border border-primary/15 ml-auto rounded-br-md'
+                          : 'bg-muted/50 mr-auto rounded-bl-md'
                       )}
                     >
-                      <p className="text-[10px] font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <p className="text-[10px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1.5">
                         {msg.role === 'user' ? '👤 User' : '🤖 SSGPT'}
                         {msg.timestamp && (
-                          <span className="opacity-60">{format(new Date(msg.timestamp), 'HH:mm')}</span>
+                          <span className="opacity-60 font-normal">{format(new Date(msg.timestamp), 'HH:mm')}</span>
                         )}
                       </p>
                       <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
-                        {msg.content?.substring(0, 500)}{msg.content?.length > 500 ? '...' : ''}
+                        {msg.content?.substring(0, 800)}{msg.content?.length > 800 ? '...' : ''}
                       </p>
+                      {msg.imageUrl && (
+                        <img src={msg.imageUrl} alt="Generated" className="mt-2 rounded-lg max-w-[200px] border border-border/30" />
+                      )}
                     </div>
                   ))}
                   {!selectedConversation && (
@@ -364,11 +356,7 @@ const AdminPanel: React.FC = () => {
 
         {/* Users */}
         {activeTab === 'users' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border/30">
               <h3 className="text-sm font-semibold">Recent Signups</h3>
               <p className="text-[11px] text-muted-foreground">Last 10 users</p>
@@ -391,9 +379,7 @@ const AdminPanel: React.FC = () => {
                       <p className="text-[11px] text-muted-foreground">{user.email}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
-                    {format(new Date(user.created_at), 'MMM d, yyyy')}
-                  </span>
+                  <span className="text-[10px] text-muted-foreground">{format(new Date(user.created_at), 'MMM d, yyyy')}</span>
                 </motion.div>
               )) || (
                 <p className="text-xs text-muted-foreground text-center py-12">No users yet</p>
@@ -404,11 +390,7 @@ const AdminPanel: React.FC = () => {
 
         {/* Payments */}
         {activeTab === 'payments' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="space-y-4"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
             {/* Pending */}
             <div className="rounded-2xl border border-amber-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
@@ -424,20 +406,18 @@ const AdminPanel: React.FC = () => {
                     key={p.id}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-4 px-4 py-3 rounded-xl bg-background/50 border border-border/30"
+                    className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl bg-background/50 border border-border/30"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-sm font-bold text-amber-500">
+                    <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-sm font-bold text-amber-500 flex-shrink-0">
                       {(p.user_name || 'U')[0].toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium truncate">{p.user_name}</p>
+                      <p className="text-[13px] font-semibold truncate">{p.user_name}</p>
                       <p className="text-[11px] text-muted-foreground">{p.user_email}</p>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <Badge variant="outline" className="text-[10px] h-5 font-mono">UTR: {p.transaction_id}</Badge>
                         <span className="text-[10px] text-muted-foreground">₹{p.amount}</span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {format(new Date(p.created_at), 'MMM d, HH:mm')}
-                        </span>
+                        <span className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d, HH:mm')}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
@@ -451,15 +431,31 @@ const AdminPanel: React.FC = () => {
                       <Button
                         size="sm"
                         onClick={() => handleApprovePayment(p.id)}
-                        disabled={approvingId === p.id}
+                        disabled={approvingId === p.id || rejectingId === p.id}
                         className="rounded-lg h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                       >
-                        {approvingId === p.id ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="w-3 h-3" />
-                        )}
-                        Approve Pro
+                        {approvingId === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRejectPayment(p.id, false)}
+                        disabled={approvingId === p.id || rejectingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 border-destructive/30 text-destructive hover:bg-destructive/10"
+                      >
+                        {rejectingId === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <XCircle className="w-3 h-3" />}
+                        Reject
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRejectPayment(p.id, true)}
+                        disabled={approvingId === p.id || rejectingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                      >
+                        <AlertTriangle className="w-3 h-3" />
+                        Fraud
                       </Button>
                     </div>
                   </motion.div>
@@ -467,7 +463,7 @@ const AdminPanel: React.FC = () => {
               </div>
             </div>
 
-            {/* All Payments History */}
+            {/* History */}
             <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30">
                 <h3 className="text-sm font-semibold">All Payment History</h3>
@@ -476,23 +472,26 @@ const AdminPanel: React.FC = () => {
               <ScrollArea className="max-h-[400px]">
                 <div className="p-3 space-y-1">
                   {payments.filter(p => p.status !== 'pending').map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors"
-                    >
+                    <div key={p.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors">
                       <div className="flex items-center gap-3">
                         <div className={cn(
                           "w-8 h-8 rounded-lg flex items-center justify-center",
-                          p.status === 'approved' ? 'bg-emerald-500/10' : 'bg-destructive/10'
+                          p.status === 'approved' ? 'bg-emerald-500/10' : p.is_fraudulent ? 'bg-red-500/10' : 'bg-destructive/10'
                         )}>
                           {p.status === 'approved' ? (
                             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          ) : p.is_fraudulent ? (
+                            <AlertTriangle className="w-4 h-4 text-red-500" />
                           ) : (
                             <XCircle className="w-4 h-4 text-destructive" />
                           )}
                         </div>
                         <div>
-                          <p className="text-[13px] font-medium">{p.user_name}</p>
+                          <p className="text-[13px] font-medium flex items-center gap-1.5">
+                            {p.user_name}
+                            {p.is_fraudulent && <Badge variant="destructive" className="text-[9px] h-4 px-1">FRAUD</Badge>}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">{p.user_email}</p>
                           <p className="text-[10px] text-muted-foreground font-mono">UTR: {p.transaction_id}</p>
                         </div>
                       </div>
@@ -513,11 +512,7 @@ const AdminPanel: React.FC = () => {
 
         {/* Analytics */}
         {activeTab === 'analytics' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border/30">
               <h3 className="text-sm font-semibold">Conversations by Day</h3>
               <p className="text-[11px] text-muted-foreground">Last 30 days</p>

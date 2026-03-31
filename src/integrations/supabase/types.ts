@@ -19,6 +19,7 @@ export type Database = {
           amount: number
           created_at: string
           id: string
+          is_fraudulent: boolean
           screenshot_url: string | null
           status: string
           transaction_id: string
@@ -29,6 +30,7 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
+          is_fraudulent?: boolean
           screenshot_url?: string | null
           status?: string
           transaction_id: string
@@ -39,6 +41,7 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
+          is_fraudulent?: boolean
           screenshot_url?: string | null
           status?: string
           transaction_id?: string
@@ -290,6 +293,11 @@ export type Database = {
       }
       admin_get_conversations_with_users: { Args: never; Returns: Json }
       admin_get_user_stats: { Args: never; Returns: Json }
+      admin_reject_payment: {
+        Args: { p_is_fraud?: boolean; p_submission_id: string }
+        Returns: Json
+      }
+      check_fraud_status: { Args: { p_user_id: string }; Returns: boolean }
       check_image_limit: { Args: { p_user_id: string }; Returns: Json }
       has_role: {
         Args: {

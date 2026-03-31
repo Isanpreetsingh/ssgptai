@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFraudCheck } from '@/hooks/useFraudCheck';
 import { Loader2 } from 'lucide-react';
 
 interface ProtectedRouteProps {
@@ -9,8 +10,10 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { user, loading } = useAuth();
+  const { isFraud, loading: fraudLoading } = useFraudCheck();
+  const location = useLocation();
 
-  if (loading) {
+  if (loading || fraudLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-4">
@@ -23,6 +26,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Redirect fraud-flagged users to Hall of Shame (except when already there)
+  if (isFraud && location.pathname !== '/shame' && location.pathname !== '/contact') {
+    return <Navigate to="/shame" replace />;
   }
 
   return <>{children}</>;
