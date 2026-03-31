@@ -22,6 +22,7 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Profile from "./pages/Profile";
 import Upgrade from "./pages/Upgrade";
+import HallOfShame from "./pages/HallOfShame";
 
 const queryClient = new QueryClient();
 
