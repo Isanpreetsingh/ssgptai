@@ -6,12 +6,18 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, Shield, LogOut } from 'lucide-react';
+import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, LogOut, Trophy, Copy, Share2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Footer } from '@/components/layout/Footer';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { Switch } from '@/components/ui/switch';
+import { RankBadge } from '@/components/chat/RankBadge';
+import { useRankPoints } from '@/hooks/useRankPoints';
+import { useReferral } from '@/hooks/useReferral';
+import { getProgressToNextRank } from '@/lib/ranks';
+import { Progress } from '@/components/ui/progress';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -23,6 +29,9 @@ const Profile: React.FC = () => {
   const [email, setEmail] = useState('');
   const [createdAt, setCreatedAt] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
+  const { points } = useRankPoints();
+  const { stats: referralStats, getReferralLink } = useReferral();
 
   useEffect(() => {
     if (!user) return;
@@ -39,6 +48,7 @@ const Profile: React.FC = () => {
         setAvatarUrl(data.avatar_url || '');
         setEmail(data.email || user.email || '');
         setCreatedAt(data.created_at);
+        setShowOnLeaderboard((data as any).show_on_leaderboard ?? true);
       } else {
         setEmail(user.email || '');
       }
@@ -52,7 +62,7 @@ const Profile: React.FC = () => {
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: fullName.trim(), avatar_url: avatarUrl.trim() })
+      .update({ full_name: fullName.trim(), avatar_url: avatarUrl.trim(), show_on_leaderboard: showOnLeaderboard } as any)
       .eq('user_id', user.id);
 
     if (error) {
@@ -214,6 +224,77 @@ const Profile: React.FC = () => {
                     <Calendar className="w-4 h-4" />
                     <span>Member since {new Date(createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                   </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Rank & Leaderboard */}
+          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-500" />
+                Your Rank
+              </CardTitle>
+              <CardDescription>Earn points: 5 per chat, 10 per image, 50 per video</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <RankBadge points={points} />
+                <span className="text-lg font-bold">{points.toLocaleString()} pts</span>
+              </div>
+              <Progress value={getProgressToNextRank(points)} className="h-2" />
+              <Separator />
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-sm font-medium">Show on Public Leaderboard</Label>
+                  <p className="text-xs text-muted-foreground">Display as "Anonymous Creator" when off</p>
+                </div>
+                <Switch checked={showOnLeaderboard} onCheckedChange={setShowOnLeaderboard} />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Referral */}
+          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Share2 className="w-5 h-5 text-primary" />
+                Savage Referrals
+              </CardTitle>
+              <CardDescription>Invite 3 friends → Get 1 day of Pro (stackable!)</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {referralStats && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Input value={getReferralLink()} readOnly className="text-xs font-mono" />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        navigator.clipboard.writeText(getReferralLink());
+                        toast.success('Referral link copied!');
+                      }}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-muted/50 p-3 text-center">
+                      <p className="text-2xl font-bold">{referralStats.referral_count}</p>
+                      <p className="text-[11px] text-muted-foreground">Referrals</p>
+                    </div>
+                    <div className="rounded-xl bg-muted/50 p-3 text-center">
+                      <p className="text-2xl font-bold">{referralStats.pro_days_earned}</p>
+                      <p className="text-[11px] text-muted-foreground">Pro Days Earned</p>
+                    </div>
+                  </div>
+                  {referralStats.referral_count === 0 && (
+                    <p className="text-xs text-muted-foreground text-center italic">
+                      0 friends? That's embarrassing. Go find some and I'll give you Pro access. 😏
+                    </p>
+                  )}
                 </>
               )}
             </CardContent>

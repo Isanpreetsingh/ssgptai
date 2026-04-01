@@ -74,9 +74,11 @@ const AdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments'>('conversations');
+  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments' | 'fraud'>('conversations');
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [fraudUsers, setFraudUsers] = useState<any[]>([]);
+  const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -105,6 +107,9 @@ const AdminPanel: React.FC = () => {
         }));
         setPayments(enriched);
       }
+      // Fetch fraud users
+      const fraudResult = await supabase.rpc('admin_get_fraud_users');
+      if (fraudResult.data) setFraudUsers((fraudResult.data as any) || []);
     } catch (err) {
       console.error('Admin fetch error:', err);
     } finally {
@@ -157,6 +162,22 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleUnfraudUser = async (userId: string) => {
+    setUnfraudingId(userId);
+    try {
+      const { data, error } = await supabase.rpc('admin_unfraud_user', { p_user_id: userId });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ title: '✅ User Restored', description: 'Fraud flag removed. User can access the app again.' });
+      fetchData();
+    } catch (err) {
+      console.error('Unfraud error:', err);
+      toast({ title: 'Failed to restore user', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setUnfraudingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -179,10 +200,12 @@ const AdminPanel: React.FC = () => {
 
   const pendingPayments = payments.filter(p => p.status === 'pending');
 
+  const fraudCount = fraudUsers.length;
   const tabs = [
     { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
     { id: 'users' as const, label: 'Users', icon: Users },
     { id: 'payments' as const, label: `Payments${pendingPayments.length ? ` (${pendingPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'fraud' as const, label: `Fraud${fraudCount ? ` (${fraudCount})` : ''}`, icon: AlertTriangle },
     { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
   ];
 
@@ -506,6 +529,47 @@ const AdminPanel: React.FC = () => {
                   )}
                 </div>
               </ScrollArea>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Fraud Users */}
+        {activeTab === 'fraud' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-red-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-500" />
+              <h3 className="text-sm font-semibold">Fraud-Flagged Users</h3>
+              <Badge variant="destructive" className="ml-auto text-[10px]">{fraudCount}</Badge>
+            </div>
+            <div className="p-3 space-y-2">
+              {fraudUsers.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-8">No fraud-flagged users 🎉</p>
+              ) : fraudUsers.map((u: any) => (
+                <motion.div
+                  key={u.user_id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/5 border border-red-500/20"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold truncate">{u.full_name || 'Unknown'}</p>
+                    <p className="text-[11px] text-muted-foreground">{u.email}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono">Last UTR: {u.transaction_id}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => handleUnfraudUser(u.user_id)}
+                    disabled={unfraudingId === u.user_id}
+                    className="rounded-lg h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {unfraudingId === u.user_id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                    Restore
+                  </Button>
+                </motion.div>
+              ))}
             </div>
           </motion.div>
         )}

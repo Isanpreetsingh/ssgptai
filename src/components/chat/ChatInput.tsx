@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
+import { VibePresets } from './VibePresets';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -30,6 +31,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [message, setMessage] = useState('');
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showVoiceConversation, setShowVoiceConversation] = useState(false);
+  const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
+  const [vibePrompt, setVibePrompt] = useState('');
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,7 +47,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading && !disabled) {
-      onSendMessage(message.trim());
+      const finalMessage = vibePrompt ? `${message.trim()} ${vibePrompt}` : message.trim();
+      onSendMessage(finalMessage);
       setMessage('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
@@ -114,8 +118,17 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         </div>
       )}
 
-      <div className="max-w-3xl mx-auto mb-2 flex items-center">
+      <div className="max-w-3xl mx-auto mb-2 flex items-center gap-2">
         <PersonalityModeSelector />
+        <div className="flex-1 overflow-hidden">
+          <VibePresets
+            selectedVibe={selectedVibe}
+            onSelectVibe={(id, prompt) => {
+              setSelectedVibe(id);
+              setVibePrompt(prompt);
+            }}
+          />
+        </div>
       </div>
 
       {/* Hidden file input */}
