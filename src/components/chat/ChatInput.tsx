@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
+import { VibePresets } from './VibePresets';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
