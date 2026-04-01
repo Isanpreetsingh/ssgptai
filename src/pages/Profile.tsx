@@ -62,7 +62,7 @@ const Profile: React.FC = () => {
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: fullName.trim(), avatar_url: avatarUrl.trim() })
+      .update({ full_name: fullName.trim(), avatar_url: avatarUrl.trim(), show_on_leaderboard: showOnLeaderboard } as any)
       .eq('user_id', user.id);
 
     if (error) {
