@@ -229,6 +229,77 @@ const Profile: React.FC = () => {
             </CardContent>
           </Card>
 
+          {/* Rank & Leaderboard */}
+          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-500" />
+                Your Rank
+              </CardTitle>
+              <CardDescription>Earn points: 5 per chat, 10 per image, 50 per video</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <RankBadge points={points} />
+                <span className="text-lg font-bold">{points.toLocaleString()} pts</span>
+              </div>
+              <Progress value={getProgressToNextRank(points)} className="h-2" />
+              <Separator />
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-sm font-medium">Show on Public Leaderboard</Label>
+                  <p className="text-xs text-muted-foreground">Display as "Anonymous Creator" when off</p>
+                </div>
+                <Switch checked={showOnLeaderboard} onCheckedChange={setShowOnLeaderboard} />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Referral */}
+          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Share2 className="w-5 h-5 text-primary" />
+                Savage Referrals
+              </CardTitle>
+              <CardDescription>Invite 3 friends → Get 1 day of Pro (stackable!)</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {referralStats && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Input value={getReferralLink()} readOnly className="text-xs font-mono" />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        navigator.clipboard.writeText(getReferralLink());
+                        toast.success('Referral link copied!');
+                      }}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-muted/50 p-3 text-center">
+                      <p className="text-2xl font-bold">{referralStats.referral_count}</p>
+                      <p className="text-[11px] text-muted-foreground">Referrals</p>
+                    </div>
+                    <div className="rounded-xl bg-muted/50 p-3 text-center">
+                      <p className="text-2xl font-bold">{referralStats.pro_days_earned}</p>
+                      <p className="text-[11px] text-muted-foreground">Pro Days Earned</p>
+                    </div>
+                  </div>
+                  {referralStats.referral_count === 0 && (
+                    <p className="text-xs text-muted-foreground text-center italic">
+                      0 friends? That's embarrassing. Go find some and I'll give you Pro access. 😏
+                    </p>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Save Button */}
           <div className="flex justify-between items-center">
             <Button variant="destructive" onClick={signOut} size="lg">

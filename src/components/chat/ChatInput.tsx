@@ -118,8 +118,17 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         </div>
       )}
 
-      <div className="max-w-3xl mx-auto mb-2 flex items-center">
+      <div className="max-w-3xl mx-auto mb-2 flex items-center gap-2">
         <PersonalityModeSelector />
+        <div className="flex-1 overflow-hidden">
+          <VibePresets
+            selectedVibe={selectedVibe}
+            onSelectVibe={(id, prompt) => {
+              setSelectedVibe(id);
+              setVibePrompt(prompt);
+            }}
+          />
+        </div>
       </div>
 
       {/* Hidden file input */}

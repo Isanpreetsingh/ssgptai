@@ -533,6 +533,47 @@ const AdminPanel: React.FC = () => {
           </motion.div>
         )}
 
+        {/* Fraud Users */}
+        {activeTab === 'fraud' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-red-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-500" />
+              <h3 className="text-sm font-semibold">Fraud-Flagged Users</h3>
+              <Badge variant="destructive" className="ml-auto text-[10px]">{fraudCount}</Badge>
+            </div>
+            <div className="p-3 space-y-2">
+              {fraudUsers.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-8">No fraud-flagged users 🎉</p>
+              ) : fraudUsers.map((u: any) => (
+                <motion.div
+                  key={u.user_id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/5 border border-red-500/20"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold truncate">{u.full_name || 'Unknown'}</p>
+                    <p className="text-[11px] text-muted-foreground">{u.email}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono">Last UTR: {u.transaction_id}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => handleUnfraudUser(u.user_id)}
+                    disabled={unfraudingId === u.user_id}
+                    className="rounded-lg h-8 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {unfraudingId === u.user_id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                    Restore
+                  </Button>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
         {/* Analytics */}
         {activeTab === 'analytics' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">

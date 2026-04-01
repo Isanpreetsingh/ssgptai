@@ -144,6 +144,9 @@ const ChatInterface: React.FC = () => {
                 <span className="hidden sm:inline">Upgrade</span>
               </Button>
             )}
+            <Button variant="ghost" size="icon" onClick={() => navigate('/leaderboard')} className="flex-shrink-0 rounded-full" title="Leaderboard">
+              <Trophy className="w-4 h-4 text-amber-500" />
+            </Button>
             <ThemeToggle />
             <Button variant="ghost" size="icon" onClick={() => navigate('/profile')} className="flex-shrink-0 rounded-full">
               <User className="w-5 h-5" />
