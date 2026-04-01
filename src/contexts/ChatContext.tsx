@@ -277,7 +277,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
 
         // Award 10 points for image generation
         if (user) {
-          supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 10 }).catch(() => {});
+          (supabase.rpc as any)('add_rank_points', { p_user_id: user.id, p_points: 10 });
         }
 
         if (state.currentMessages.length === 1) {
