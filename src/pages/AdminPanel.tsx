@@ -74,9 +74,11 @@ const AdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments'>('conversations');
+  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments' | 'fraud'>('conversations');
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [fraudUsers, setFraudUsers] = useState<any[]>([]);
+  const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
