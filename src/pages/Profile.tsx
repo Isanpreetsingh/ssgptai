@@ -29,6 +29,9 @@ const Profile: React.FC = () => {
   const [email, setEmail] = useState('');
   const [createdAt, setCreatedAt] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
+  const { points } = useRankPoints();
+  const { stats: referralStats, getReferralLink } = useReferral();
 
   useEffect(() => {
     if (!user) return;
