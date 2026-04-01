@@ -48,6 +48,7 @@ const Profile: React.FC = () => {
         setAvatarUrl(data.avatar_url || '');
         setEmail(data.email || user.email || '');
         setCreatedAt(data.created_at);
+        setShowOnLeaderboard((data as any).show_on_leaderboard ?? true);
       } else {
         setEmail(user.email || '');
       }
