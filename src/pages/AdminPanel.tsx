@@ -107,6 +107,9 @@ const AdminPanel: React.FC = () => {
         }));
         setPayments(enriched);
       }
+      // Fetch fraud users
+      const fraudResult = await supabase.rpc('admin_get_fraud_users');
+      if (fraudResult.data) setFraudUsers((fraudResult.data as any) || []);
     } catch (err) {
       console.error('Admin fetch error:', err);
     } finally {
