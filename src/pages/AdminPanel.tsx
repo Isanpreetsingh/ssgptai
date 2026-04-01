@@ -200,10 +200,12 @@ const AdminPanel: React.FC = () => {
 
   const pendingPayments = payments.filter(p => p.status === 'pending');
 
+  const fraudCount = fraudUsers.length;
   const tabs = [
     { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
     { id: 'users' as const, label: 'Users', icon: Users },
     { id: 'payments' as const, label: `Payments${pendingPayments.length ? ` (${pendingPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'fraud' as const, label: `Fraud${fraudCount ? ` (${fraudCount})` : ''}`, icon: AlertTriangle },
     { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
   ];
 
