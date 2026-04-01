@@ -31,6 +31,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [message, setMessage] = useState('');
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showVoiceConversation, setShowVoiceConversation] = useState(false);
+  const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
+  const [vibePrompt, setVibePrompt] = useState('');
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
