@@ -47,7 +47,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading && !disabled) {
-      onSendMessage(message.trim());
+      const finalMessage = vibePrompt ? `${message.trim()} ${vibePrompt}` : message.trim();
+      onSendMessage(finalMessage);
       setMessage('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
