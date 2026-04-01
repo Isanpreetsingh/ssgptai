@@ -398,7 +398,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       
       // Award 5 points for chat message
       if (user) {
-        supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 5 }).catch(() => {});
+        supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 5 }).then(() => {});
       }
 
       // Update conversation title if it's the first message
