@@ -57,6 +57,8 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          rank_points: number
+          show_on_leaderboard: boolean
           updated_at: string
           user_id: string
         }
@@ -66,6 +68,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          rank_points?: number
+          show_on_leaderboard?: boolean
           updated_at?: string
           user_id: string
         }
@@ -75,6 +79,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          rank_points?: number
+          show_on_leaderboard?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -158,6 +164,33 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_referrals: {
+        Row: {
+          converted_at: string | null
+          created_at: string
+          id: string
+          referral_code: string
+          referred_user_id: string | null
+          referrer_user_id: string
+        }
+        Insert: {
+          converted_at?: string | null
+          created_at?: string
+          id?: string
+          referral_code: string
+          referred_user_id?: string | null
+          referrer_user_id: string
+        }
+        Update: {
+          converted_at?: string | null
+          created_at?: string
+          id?: string
+          referral_code?: string
+          referred_user_id?: string | null
+          referrer_user_id?: string
         }
         Relationships: []
       }
@@ -264,6 +297,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_rank_points: {
+        Args: { p_points: number; p_user_id: string }
+        Returns: Json
+      }
       admin_approve_payment: {
         Args: { p_submission_id: string }
         Returns: Json
@@ -292,13 +329,17 @@ export type Database = {
         }
       }
       admin_get_conversations_with_users: { Args: never; Returns: Json }
+      admin_get_fraud_users: { Args: never; Returns: Json }
       admin_get_user_stats: { Args: never; Returns: Json }
       admin_reject_payment: {
         Args: { p_is_fraud?: boolean; p_submission_id: string }
         Returns: Json
       }
+      admin_unfraud_user: { Args: { p_user_id: string }; Returns: Json }
       check_fraud_status: { Args: { p_user_id: string }; Returns: boolean }
       check_image_limit: { Args: { p_user_id: string }; Returns: Json }
+      get_leaderboard: { Args: { p_limit?: number }; Returns: Json }
+      get_referral_stats: { Args: { p_user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
