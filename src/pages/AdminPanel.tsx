@@ -162,6 +162,22 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleUnfraudUser = async (userId: string) => {
+    setUnfraudingId(userId);
+    try {
+      const { data, error } = await supabase.rpc('admin_unfraud_user', { p_user_id: userId });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ title: '✅ User Restored', description: 'Fraud flag removed. User can access the app again.' });
+      fetchData();
+    } catch (err) {
+      console.error('Unfraud error:', err);
+      toast({ title: 'Failed to restore user', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setUnfraudingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
