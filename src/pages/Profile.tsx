@@ -6,12 +6,18 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, Shield, LogOut } from 'lucide-react';
+import { ArrowLeft, Camera, Loader2, Save, User, Mail, Calendar, Shield, LogOut, Trophy, Link, Copy, Share2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Footer } from '@/components/layout/Footer';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { Switch } from '@/components/ui/switch';
+import { RankBadge } from '@/components/chat/RankBadge';
+import { useRankPoints } from '@/hooks/useRankPoints';
+import { useReferral } from '@/hooks/useReferral';
+import { getProgressToNextRank, getRank } from '@/lib/ranks';
+import { Progress } from '@/components/ui/progress';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
