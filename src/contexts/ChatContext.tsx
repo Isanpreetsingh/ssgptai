@@ -396,6 +396,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
 
       dispatch({ type: 'ADD_MESSAGE', payload: assistantMessage });
       
+      // Award 5 points for chat message
+      if (user) {
+        supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 5 }).catch(() => {});
+      }
+
       // Update conversation title if it's the first message
       if (state.currentMessages.length === 1) {
         generateAndSetTitle(content, state.activeConversationId!);

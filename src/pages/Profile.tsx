@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/switch';
 import { RankBadge } from '@/components/chat/RankBadge';
 import { useRankPoints } from '@/hooks/useRankPoints';
 import { useReferral } from '@/hooks/useReferral';
-import { getProgressToNextRank, getRank } from '@/lib/ranks';
+import { getProgressToNextRank } from '@/lib/ranks';
 import { Progress } from '@/components/ui/progress';
 
 const Profile: React.FC = () => {
