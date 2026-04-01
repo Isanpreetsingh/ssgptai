@@ -23,6 +23,7 @@ import Contact from "./pages/Contact";
 import Profile from "./pages/Profile";
 import Upgrade from "./pages/Upgrade";
 import HallOfShame from "./pages/HallOfShame";
+import Leaderboard from "./pages/Leaderboard";
 
 const queryClient = new QueryClient();
 
