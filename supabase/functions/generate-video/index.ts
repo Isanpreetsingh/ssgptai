@@ -143,8 +143,10 @@ serve(async (req) => {
           );
         }
 
-        // Fetch the actual video bytes and return as base64
-        const videoResponse = await fetch(`${videoUri}&key=${GOOGLE_AI_STUDIO_KEY}`);
+        const videoDownloadUrl = new URL(videoUri);
+        videoDownloadUrl.searchParams.set('key', GOOGLE_AI_STUDIO_KEY);
+
+        const videoResponse = await fetch(videoDownloadUrl.toString());
         if (!videoResponse.ok) {
           return new Response(
             JSON.stringify({ error: 'Failed to download generated video.' }),
@@ -152,18 +154,22 @@ serve(async (req) => {
           );
         }
 
-        const videoBuffer = await videoResponse.arrayBuffer();
-        const base64Video = btoa(
-          new Uint8Array(videoBuffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
-        );
+        if (!videoResponse.body) {
+          return new Response(
+            JSON.stringify({ error: 'Generated video stream was empty.' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
 
         console.log('Video generation complete');
-        return new Response(
-          JSON.stringify({
-            videoData: `data:video/mp4;base64,${base64Video}`,
-          }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(videoResponse.body, {
+          headers: {
+            ...corsHeaders,
+            'Content-Type': 'application/octet-stream',
+            'X-Video-Content-Type': videoResponse.headers.get('Content-Type') || 'video/mp4',
+            'Cache-Control': 'no-store',
+          },
+        });
       }
 
       console.log(`Polling attempt ${i + 1}/${maxAttempts}...`);

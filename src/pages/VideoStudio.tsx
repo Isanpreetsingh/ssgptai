@@ -64,6 +64,14 @@ const VideoStudio: React.FC = () => {
     return () => clearInterval(interval);
   }, [resetAt, hasCredits, refetch]);
 
+  useEffect(() => {
+    return () => {
+      if (videoData?.startsWith('blob:')) {
+        URL.revokeObjectURL(videoData);
+      }
+    };
+  }, [videoData]);
+
   const handleGenerate = async () => {
     if (!user || !prompt.trim()) return;
 
@@ -102,9 +110,20 @@ const VideoStudio: React.FC = () => {
       });
 
       if (error) throw error;
-      if (data?.error) throw new Error(data.error);
 
-      setVideoData(data.videoData);
+      if (data instanceof Blob) {
+        const videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
+        setVideoData(videoUrl);
+      } else if (data instanceof ArrayBuffer) {
+        const videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
+        setVideoData(videoUrl);
+      } else if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
+        throw new Error(data.error);
+      } else if (data && typeof data === 'object' && 'videoData' in data && typeof data.videoData === 'string') {
+        setVideoData(data.videoData);
+      } else {
+        throw new Error('No video data returned from the generator.');
+      }
 
       // Award rank points
       await supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 50 });
