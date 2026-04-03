@@ -259,8 +259,7 @@ const Upgrade: React.FC = () => {
 
           {/* Price warning */}
           <p className="text-[11px] text-center text-amber-500/80 italic px-4">
-            Note: Payments of more or less than ₹{price} will not be approved. Accuracy is mandatory for God-Level
-            access.
+            Note: Exact payments only. Incorrect amounts will not be approved.
           </p>
 
           {submitted ? (

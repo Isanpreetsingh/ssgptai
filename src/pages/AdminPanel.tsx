@@ -443,9 +443,9 @@ const AdminPanel: React.FC = () => {
                 <Badge variant="secondary" className="ml-auto text-[10px]">{pendingProPayments.length}</Badge>
               </div>
               <div className="p-3 space-y-2">
-                {pendingPayments.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-8">No pending payments</p>
-                ) : pendingPayments.map((p) => (
+                {pendingProPayments.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">No pending pro subscriptions</p>
+                ) : pendingProPayments.map((p) => (
                   <motion.div
                     key={p.id}
                     initial={{ opacity: 0, y: 8 }}
