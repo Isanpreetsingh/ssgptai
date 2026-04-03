@@ -48,7 +48,7 @@ serve(async (req) => {
 
     // Step 1: Start the generation (long-running operation)
     const generateResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-preview:predictLongRunning?key=${GOOGLE_AI_STUDIO_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/veo-3.1-generate-preview:predictLongRunning?key=${GOOGLE_AI_STUDIO_KEY}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
