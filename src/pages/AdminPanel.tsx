@@ -439,8 +439,8 @@ const AdminPanel: React.FC = () => {
             <div className="rounded-2xl border border-amber-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
                 <Crown className="w-4 h-4 text-amber-500" />
-                <h3 className="text-sm font-semibold">Pending Payments</h3>
-                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingPayments.length}</Badge>
+                <h3 className="text-sm font-semibold">Pending Pro Subscriptions</h3>
+                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingProPayments.length}</Badge>
               </div>
               <div className="p-3 space-y-2">
                 {pendingPayments.length === 0 ? (
