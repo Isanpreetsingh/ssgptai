@@ -218,7 +218,7 @@ const AdminPanel: React.FC = () => {
 
   const pendingProPayments = payments.filter(p => p.status === 'pending' && p.amount !== 199);
   const pendingTopUps = payments.filter(p => p.status === 'pending' && p.amount === 199);
-  const pendingPayments = payments.filter(p => p.status === 'pending');
+  
 
   const fraudCount = fraudUsers.length;
   const tabs = [
