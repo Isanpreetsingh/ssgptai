@@ -198,13 +198,16 @@ const AdminPanel: React.FC = () => {
     { icon: Activity, label: 'Active Today', value: stats?.active_today ?? 0, color: 'text-amber-500', accent: true },
   ];
 
+  const pendingProPayments = payments.filter(p => p.status === 'pending' && p.amount !== 199);
+  const pendingTopUps = payments.filter(p => p.status === 'pending' && p.amount === 199);
   const pendingPayments = payments.filter(p => p.status === 'pending');
 
   const fraudCount = fraudUsers.length;
   const tabs = [
     { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
     { id: 'users' as const, label: 'Users', icon: Users },
-    { id: 'payments' as const, label: `Payments${pendingPayments.length ? ` (${pendingPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'payments' as const, label: `Pro${pendingProPayments.length ? ` (${pendingProPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'topups' as const, label: `Top-Ups${pendingTopUps.length ? ` (${pendingTopUps.length})` : ''}`, icon: Video },
     { id: 'fraud' as const, label: `Fraud${fraudCount ? ` (${fraudCount})` : ''}`, icon: AlertTriangle },
     { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
   ];
