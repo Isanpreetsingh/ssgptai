@@ -55,7 +55,7 @@ serve(async (req) => {
         body: JSON.stringify({
           instances: [{ prompt }],
           parameters: {
-            aspectRatio: "16:9",
+            aspectRatio: aspectRatio || "16:9",
             sampleCount: 1,
             durationSeconds: 8,
             enhancePrompt: true,
