@@ -165,7 +165,8 @@ serve(async (req) => {
         return new Response(videoResponse.body, {
           headers: {
             ...corsHeaders,
-            'Content-Type': videoResponse.headers.get('Content-Type') || 'video/mp4',
+            'Content-Type': 'application/octet-stream',
+            'X-Video-Content-Type': videoResponse.headers.get('Content-Type') || 'video/mp4',
             'Cache-Control': 'no-store',
           },
         });
