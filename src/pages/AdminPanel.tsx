@@ -180,6 +180,22 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleApproveTopUp = async (submissionId: string) => {
+    setApprovingTopUpId(submissionId);
+    try {
+      const { data, error } = await supabase.rpc('admin_approve_topup', { p_submission_id: submissionId });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ title: '🎬 Top-Up Approved!', description: '+5 video credits added to user account.' });
+      fetchData();
+    } catch (err) {
+      console.error('Top-up approve error:', err);
+      toast({ title: 'Failed to approve top-up', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setApprovingTopUpId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
