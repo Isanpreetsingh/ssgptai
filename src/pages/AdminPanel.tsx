@@ -23,6 +23,7 @@ import {
   Crown,
   ExternalLink,
   AlertTriangle,
+  Video,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
@@ -74,11 +75,12 @@ const AdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments' | 'fraud'>('conversations');
+  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments' | 'topups' | 'fraud'>('conversations');
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [fraudUsers, setFraudUsers] = useState<any[]>([]);
   const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
+  const [approvingTopUpId, setApprovingTopUpId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -178,6 +180,22 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleApproveTopUp = async (submissionId: string) => {
+    setApprovingTopUpId(submissionId);
+    try {
+      const { data, error } = await supabase.rpc('admin_approve_topup', { p_submission_id: submissionId });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ title: '🎬 Top-Up Approved!', description: '+5 video credits added to user account.' });
+      fetchData();
+    } catch (err) {
+      console.error('Top-up approve error:', err);
+      toast({ title: 'Failed to approve top-up', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setApprovingTopUpId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -198,13 +216,16 @@ const AdminPanel: React.FC = () => {
     { icon: Activity, label: 'Active Today', value: stats?.active_today ?? 0, color: 'text-amber-500', accent: true },
   ];
 
-  const pendingPayments = payments.filter(p => p.status === 'pending');
+  const pendingProPayments = payments.filter(p => p.status === 'pending' && p.amount !== 199);
+  const pendingTopUps = payments.filter(p => p.status === 'pending' && p.amount === 199);
+  
 
   const fraudCount = fraudUsers.length;
   const tabs = [
     { id: 'conversations' as const, label: 'Chats', icon: MessageSquare },
     { id: 'users' as const, label: 'Users', icon: Users },
-    { id: 'payments' as const, label: `Payments${pendingPayments.length ? ` (${pendingPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'payments' as const, label: `Pro${pendingProPayments.length ? ` (${pendingProPayments.length})` : ''}`, icon: CreditCard },
+    { id: 'topups' as const, label: `Top-Ups${pendingTopUps.length ? ` (${pendingTopUps.length})` : ''}`, icon: Video },
     { id: 'fraud' as const, label: `Fraud${fraudCount ? ` (${fraudCount})` : ''}`, icon: AlertTriangle },
     { id: 'analytics' as const, label: 'Analytics', icon: TrendingUp },
   ];
@@ -418,13 +439,13 @@ const AdminPanel: React.FC = () => {
             <div className="rounded-2xl border border-amber-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
                 <Crown className="w-4 h-4 text-amber-500" />
-                <h3 className="text-sm font-semibold">Pending Payments</h3>
-                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingPayments.length}</Badge>
+                <h3 className="text-sm font-semibold">Pending Pro Subscriptions</h3>
+                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingProPayments.length}</Badge>
               </div>
               <div className="p-3 space-y-2">
-                {pendingPayments.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-8">No pending payments</p>
-                ) : pendingPayments.map((p) => (
+                {pendingProPayments.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">No pending pro subscriptions</p>
+                ) : pendingProPayments.map((p) => (
                   <motion.div
                     key={p.id}
                     initial={{ opacity: 0, y: 8 }}
@@ -533,7 +554,114 @@ const AdminPanel: React.FC = () => {
           </motion.div>
         )}
 
-        {/* Fraud Users */}
+        {/* Top-Ups */}
+        {activeTab === 'topups' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+            <div className="rounded-2xl border border-purple-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
+                <Video className="w-4 h-4 text-purple-500" />
+                <h3 className="text-sm font-semibold">Pending ₹199 Top-Ups</h3>
+                <Badge variant="secondary" className="ml-auto text-[10px]">{pendingTopUps.length}</Badge>
+              </div>
+              <div className="p-3 space-y-2">
+                {pendingTopUps.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">No pending top-ups</p>
+                ) : pendingTopUps.map((p) => (
+                  <motion.div
+                    key={p.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl bg-background/50 border border-border/30"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center text-sm font-bold text-purple-500 flex-shrink-0">
+                      {(p.user_name || 'U')[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-semibold truncate">{p.user_name}</p>
+                      <p className="text-[11px] text-muted-foreground">{p.user_email}</p>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <Badge variant="outline" className="text-[10px] h-5 font-mono">UTR: {p.transaction_id}</Badge>
+                        <span className="text-[10px] font-bold text-purple-500">₹199 Top-Up</span>
+                        <span className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d, HH:mm')}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {p.screenshot_url && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" asChild>
+                          <a href={p.screenshot_url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        onClick={() => handleApproveTopUp(p.id)}
+                        disabled={approvingTopUpId === p.id || rejectingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 bg-purple-600 hover:bg-purple-700 text-white"
+                      >
+                        {approvingTopUpId === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                        +5 Credits
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRejectPayment(p.id, false)}
+                        disabled={approvingTopUpId === p.id || rejectingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 border-destructive/30 text-destructive hover:bg-destructive/10"
+                      >
+                        <XCircle className="w-3 h-3" />
+                        Reject
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRejectPayment(p.id, true)}
+                        disabled={approvingTopUpId === p.id || rejectingId === p.id}
+                        className="rounded-lg h-8 text-xs gap-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                      >
+                        <AlertTriangle className="w-3 h-3" />
+                        Fraud
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Top-Up History */}
+            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/30">
+                <h3 className="text-sm font-semibold">Top-Up History</h3>
+              </div>
+              <ScrollArea className="max-h-[300px]">
+                <div className="p-3 space-y-1">
+                  {payments.filter(p => p.amount === 199 && p.status !== 'pending').map((p) => (
+                    <div key={p.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", p.status === 'approved' ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
+                          {p.status === 'approved' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-destructive" />}
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-medium">{p.user_name}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono">UTR: {p.transaction_id}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[12px] font-medium text-purple-500">₹199</p>
+                        <p className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d')}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {payments.filter(p => p.amount === 199 && p.status !== 'pending').length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-8">No processed top-ups</p>
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
+          </motion.div>
+        )}
+
+
         {activeTab === 'fraud' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-red-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">

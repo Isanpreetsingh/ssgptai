@@ -19,7 +19,7 @@ serve(async (req) => {
       );
     }
 
-    const { prompt } = await req.json();
+    const { prompt, aspectRatio } = await req.json();
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
       return new Response(
@@ -55,7 +55,7 @@ serve(async (req) => {
         body: JSON.stringify({
           instances: [{ prompt }],
           parameters: {
-            aspectRatio: "16:9",
+            aspectRatio: aspectRatio || "16:9",
             sampleCount: 1,
             durationSeconds: 8,
             enhancePrompt: true,

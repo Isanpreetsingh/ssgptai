@@ -220,6 +220,8 @@ export type Database = {
           created_at: string
           daily_image_count: number
           daily_image_reset_at: string
+          daily_video_count: number
+          daily_video_reset_at: string
           id: string
           message_count: number
           period_end: string
@@ -229,11 +231,14 @@ export type Database = {
           razorpay_subscription_id: string | null
           updated_at: string
           user_id: string
+          video_credits: number
         }
         Insert: {
           created_at?: string
           daily_image_count?: number
           daily_image_reset_at?: string
+          daily_video_count?: number
+          daily_video_reset_at?: string
           id?: string
           message_count?: number
           period_end?: string
@@ -243,11 +248,14 @@ export type Database = {
           razorpay_subscription_id?: string | null
           updated_at?: string
           user_id: string
+          video_credits?: number
         }
         Update: {
           created_at?: string
           daily_image_count?: number
           daily_image_reset_at?: string
+          daily_video_count?: number
+          daily_video_reset_at?: string
           id?: string
           message_count?: number
           period_end?: string
@@ -257,6 +265,7 @@ export type Database = {
           razorpay_subscription_id?: string | null
           updated_at?: string
           user_id?: string
+          video_credits?: number
         }
         Relationships: []
       }
@@ -305,6 +314,7 @@ export type Database = {
         Args: { p_submission_id: string }
         Returns: Json
       }
+      admin_approve_topup: { Args: { p_submission_id: string }; Returns: Json }
       admin_get_all_conversations: {
         Args: never
         Returns: {
@@ -338,6 +348,7 @@ export type Database = {
       admin_unfraud_user: { Args: { p_user_id: string }; Returns: Json }
       check_fraud_status: { Args: { p_user_id: string }; Returns: boolean }
       check_image_limit: { Args: { p_user_id: string }; Returns: Json }
+      check_video_limit: { Args: { p_user_id: string }; Returns: Json }
       get_leaderboard: { Args: { p_limit?: number }; Returns: Json }
       get_referral_stats: { Args: { p_user_id: string }; Returns: Json }
       has_role: {

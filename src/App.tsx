@@ -24,6 +24,7 @@ import Profile from "./pages/Profile";
 import Upgrade from "./pages/Upgrade";
 import HallOfShame from "./pages/HallOfShame";
 import Leaderboard from "./pages/Leaderboard";
+import VideoStudio from "./pages/VideoStudio";
 
 const queryClient = new QueryClient();
 
@@ -79,6 +80,11 @@ const App = () => (
               <Route path="/leaderboard" element={
                 <ProtectedRoute>
                   <Leaderboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/video-studio" element={
+                <ProtectedRoute>
+                  <VideoStudio />
                 </ProtectedRoute>
               } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
