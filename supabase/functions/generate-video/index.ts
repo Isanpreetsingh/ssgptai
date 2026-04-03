@@ -58,9 +58,6 @@ serve(async (req) => {
             aspectRatio: aspectRatio || "16:9",
             sampleCount: 1,
             durationSeconds: 8,
-            enhancePrompt: true,
-            generateAudio: true,
-            personGeneration: "allow_adult",
           },
         }),
       }
@@ -69,6 +66,13 @@ serve(async (req) => {
     if (!generateResponse.ok) {
       const errorText = await generateResponse.text();
       console.error('Veo API error:', generateResponse.status, errorText);
+
+      if (generateResponse.status === 400) {
+        return new Response(
+          JSON.stringify({ error: 'The video request was rejected by Veo. Please try a different prompt.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
 
       if (generateResponse.status === 429) {
         return new Response(
