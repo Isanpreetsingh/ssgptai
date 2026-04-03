@@ -80,6 +80,7 @@ const AdminPanel: React.FC = () => {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [fraudUsers, setFraudUsers] = useState<any[]>([]);
   const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
+  const [approvingTopUpId, setApprovingTopUpId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
