@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, Video, Clapperboard, Sparkles, Film, Monitor, Smartphone,
-  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, ImagePlus
+  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
