@@ -189,6 +189,37 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           ))}
         </motion.div>
 
+        {/* Video Studio Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 }}
+          whileHover={{ scale: 1.01, y: -2 }}
+          onClick={() => navigate('/video-studio')}
+          className="w-full px-2 sm:px-0 cursor-pointer"
+        >
+          <div className="relative rounded-2xl border border-purple-500/20 bg-gradient-to-r from-purple-500/10 via-pink-500/5 to-purple-500/10 backdrop-blur-xl p-5 overflow-hidden">
+            <motion.div
+              className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-pink-500/5"
+              animate={{ opacity: [0.3, 0.6, 0.3] }}
+              transition={{ duration: 3, repeat: Infinity }}
+            />
+            <div className="relative flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(168,85,247,0.3)]">
+                <Video className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground">Video Studio</h3>
+                  <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-[9px] px-2 py-0 animate-pulse">NEW</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">Create cinematic AI videos with Veo 3.1</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-purple-400 flex-shrink-0" />
+            </div>
+          </div>
+        </motion.div>
+
         {/* Suggested Prompts */}
         <motion.div
           className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-2 sm:px-0"
