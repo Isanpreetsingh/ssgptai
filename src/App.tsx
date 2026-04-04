@@ -25,6 +25,7 @@ import Upgrade from "./pages/Upgrade";
 import HallOfShame from "./pages/HallOfShame";
 import Leaderboard from "./pages/Leaderboard";
 import VideoStudio from "./pages/VideoStudio";
+import Gallery from "./pages/Gallery";
 
 const queryClient = new QueryClient();
 
