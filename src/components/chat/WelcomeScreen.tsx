@@ -10,6 +10,7 @@ interface WelcomeScreenProps {
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) => {
+  const navigate = useNavigate();
   const allPrompts = [
     "Explain quantum computing simply",
     "Write a Python sort function",
