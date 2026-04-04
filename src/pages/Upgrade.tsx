@@ -4,8 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  ArrowLeft, Crown, Zap, Image, Headphones, Video, Upload, Loader2,
-  CheckCircle2, Sparkles, Tag, Diamond, Film, CreditCard, Star
+  ArrowLeft, Crown, Zap, Upload, Loader2,
+  CheckCircle2, Tag, Diamond, Film, CreditCard, Star
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
