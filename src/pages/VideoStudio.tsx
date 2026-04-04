@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, Video, Clapperboard, Sparkles, Film, Monitor, Smartphone,
-  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2
+  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, ImagePlus
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,7 +14,8 @@ import { useVideoCredits } from '@/hooks/useVideoCredits';
 import { useToast } from '@/hooks/use-toast';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { ProBadge } from '@/components/chat/ProBadge';
-import fampayQr199 from '@/assets/fampay-qr-199.png';
+import fampayQr149 from '@/assets/fampay-qr-149.jpeg';
+import fampayQr299 from '@/assets/fampay-qr-299.jpeg';
 
 const styles = [
   { id: 'cinematic', label: 'Cinematic', icon: Film, desc: 'Hollywood-grade visuals' },
@@ -27,12 +28,15 @@ const aspectRatios = [
   { id: '9:16', label: '9:16', icon: Smartphone, desc: 'Portrait' },
 ];
 
+type RefillOption = '2clips' | '5clips' | null;
+
 const VideoStudio: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isProUser } = useSubscription();
-  const { dailyVideoCount, dailyVideoLimit, extraCredits, resetAt, plan, refetch } = useVideoCredits();
+  const { isProUser, plan } = useSubscription();
+  const { dailyVideoCount, dailyVideoLimit, extraCredits, resetAt, refetch } = useVideoCredits();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [prompt, setPrompt] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('cinematic');
@@ -40,14 +44,33 @@ const VideoStudio: React.FC = () => {
   const [generating, setGenerating] = useState(false);
   const [videoData, setVideoData] = useState<string | null>(null);
   const [countdown, setCountdown] = useState('');
+  const [referenceImage, setReferenceImage] = useState<File | null>(null);
+  const [referencePreview, setReferencePreview] = useState<string | null>(null);
 
-  // Top-up state
+  // Refill state
+  const [selectedRefill, setSelectedRefill] = useState<RefillOption>(null);
   const [topUpUtr, setTopUpUtr] = useState('');
   const [topUpScreenshot, setTopUpScreenshot] = useState<File | null>(null);
   const [submittingTopUp, setSubmittingTopUp] = useState(false);
   const [topUpSubmitted, setTopUpSubmitted] = useState(false);
 
-  const hasCredits = (isProUser && dailyVideoCount < dailyVideoLimit) || extraCredits > 0;
+  const isPaidUser = plan === 'pro' || plan === 'aeterna';
+  const hasCredits = (isPaidUser && dailyVideoCount < dailyVideoLimit) || extraCredits > 0;
+
+  // Handle reference image
+  const handleReferenceImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setReferenceImage(file);
+      setReferencePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const clearReference = () => {
+    setReferenceImage(null);
+    if (referencePreview) URL.revokeObjectURL(referencePreview);
+    setReferencePreview(null);
+  };
 
   // Countdown timer
   useEffect(() => {
@@ -66,11 +89,10 @@ const VideoStudio: React.FC = () => {
 
   useEffect(() => {
     return () => {
-      if (videoData?.startsWith('blob:')) {
-        URL.revokeObjectURL(videoData);
-      }
+      if (videoData?.startsWith('blob:')) URL.revokeObjectURL(videoData);
+      if (referencePreview) URL.revokeObjectURL(referencePreview);
     };
-  }, [videoData]);
+  }, [videoData, referencePreview]);
 
   const handleGenerate = async () => {
     if (!user || !prompt.trim()) return;
@@ -88,16 +110,11 @@ const VideoStudio: React.FC = () => {
     setVideoData(null);
 
     try {
-      // Check + consume credit server-side
       const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
       if (creditError) throw creditError;
       const check = creditCheck as any;
       if (!check.allowed) {
-        toast({
-          title: '🎬 No Credits Left',
-          description: "Whoa there, James Cameron. Even Hollywood has a budget. Wait until tomorrow or refill your credits.",
-          variant: 'destructive',
-        });
+        toast({ title: '🎬 No Credits Left', description: "Whoa there, James Cameron. Even Hollywood has a budget. Wait until tomorrow or refill your credits.", variant: 'destructive' });
         setGenerating(false);
         refetch();
         return;
@@ -105,29 +122,56 @@ const VideoStudio: React.FC = () => {
 
       const styledPrompt = `${selectedStyle === 'anime' ? 'In anime art style, ' : selectedStyle === '3d-render' ? 'In photorealistic 3D render style, ' : 'In cinematic film style, '}${prompt}`;
 
-      const { data, error } = await supabase.functions.invoke('generate-video', {
-        body: { prompt: styledPrompt, aspectRatio: selectedRatio },
-      });
+      // Build request body
+      const body: any = { prompt: styledPrompt, aspectRatio: selectedRatio };
+
+      // If reference image is attached, convert to base64
+      if (referenceImage) {
+        const buffer = await referenceImage.arrayBuffer();
+        const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+        body.referenceImage = `data:${referenceImage.type};base64,${base64}`;
+      }
+
+      const { data, error } = await supabase.functions.invoke('generate-video', { body });
 
       if (error) throw error;
 
+      let videoUrl: string | null = null;
       if (data instanceof Blob) {
-        const videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-        setVideoData(videoUrl);
+        videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
       } else if (data instanceof ArrayBuffer) {
-        const videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-        setVideoData(videoUrl);
+        videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
       } else if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
         throw new Error(data.error);
-      } else if (data && typeof data === 'object' && 'videoData' in data && typeof data.videoData === 'string') {
-        setVideoData(data.videoData);
       } else {
         throw new Error('No video data returned from the generator.');
       }
 
-      // Award rank points
-      await supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 50 });
+      setVideoData(videoUrl);
 
+      // Save to My Depot
+      if (videoUrl) {
+        try {
+          const resp = await fetch(videoUrl);
+          const blob = await resp.blob();
+          const path = `${user.id}/video-${Date.now()}.mp4`;
+          const { error: uploadErr } = await supabase.storage.from('user-creations').upload(path, blob, { contentType: 'video/mp4' });
+          if (!uploadErr) {
+            const { data: urlData } = supabase.storage.from('user-creations').getPublicUrl(path);
+            await supabase.from('user_creations').insert({
+              user_id: user.id,
+              type: 'video',
+              url: urlData.publicUrl,
+              prompt: prompt.trim(),
+              metadata: { style: selectedStyle, aspectRatio: selectedRatio },
+            });
+          }
+        } catch (saveErr) {
+          console.error('Failed to save to depot:', saveErr);
+        }
+      }
+
+      await supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 50 });
       toast({ title: '🎬 Video Generated!', description: '+50 rank points earned!' });
       refetch();
     } catch (err) {
@@ -143,6 +187,8 @@ const VideoStudio: React.FC = () => {
       toast({ title: 'Missing info', description: 'Please enter your Transaction ID (UTR)', variant: 'destructive' });
       return;
     }
+    const amount = selectedRefill === '2clips' ? 149 : 299;
+    const credits = selectedRefill === '2clips' ? 2 : 5;
 
     setSubmittingTopUp(true);
     try {
@@ -160,12 +206,12 @@ const VideoStudio: React.FC = () => {
         user_id: user.id,
         transaction_id: topUpUtr.trim(),
         screenshot_url: screenshotUrl,
-        amount: 199,
+        amount,
       });
 
       if (error) throw error;
       setTopUpSubmitted(true);
-      toast({ title: '🎬 Top-Up Submitted!', description: "We'll verify and add 5 credits shortly." });
+      toast({ title: '🎬 Top-Up Submitted!', description: `We'll verify and add ${credits} credits shortly.` });
     } catch (err) {
       console.error('Top-up submission error:', err);
       toast({ title: 'Submission failed', description: 'Please try again.', variant: 'destructive' });
@@ -174,17 +220,18 @@ const VideoStudio: React.FC = () => {
     }
   };
 
+  const refillQr = selectedRefill === '2clips' ? fampayQr149 : fampayQr299;
+  const refillAmount = selectedRefill === '2clips' ? 149 : 299;
+  const refillCredits = selectedRefill === '2clips' ? 2 : 5;
+
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute w-[600px] h-[600px] rounded-full bg-primary/5 blur-[150px] top-[-15%] right-[-10%]" />
         <div className="absolute w-[400px] h-[400px] rounded-full bg-purple-500/5 blur-[120px] bottom-[-10%] left-[-10%]" />
-        {/* Grid overlay */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
       </div>
 
-      {/* Header */}
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -198,7 +245,7 @@ const VideoStudio: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-base font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">Video Studio</h1>
-                  {isProUser && <ProBadge size="sm" />}
+                  {isPaidUser && <ProBadge size="sm" />}
                 </div>
                 <p className="text-[10px] text-muted-foreground">Powered by Veo 3.1</p>
               </div>
@@ -207,7 +254,7 @@ const VideoStudio: React.FC = () => {
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-[10px] h-6 gap-1 border-purple-500/30">
               <Film className="w-3 h-3" />
-              {isProUser ? `${Math.max(0, dailyVideoLimit - dailyVideoCount)} daily` : '0 daily'}
+              {isPaidUser ? `${Math.max(0, dailyVideoLimit - dailyVideoCount)} daily` : '0 daily'}
               {extraCredits > 0 && ` + ${extraCredits} extra`}
             </Badge>
             <ThemeToggle />
@@ -216,22 +263,43 @@ const VideoStudio: React.FC = () => {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-8 relative z-10">
-        {/* Prompt */}
+        {/* Prompt + Reference Image */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
           <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl p-6 space-y-4">
             <label className="text-sm font-semibold flex items-center gap-2">
               <Clapperboard className="w-4 h-4 text-purple-500" />
               Describe your video
             </label>
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="A golden hour drone shot sweeping over a vast cyberpunk city with neon signs and flying cars..."
-              rows={3}
-              maxLength={2000}
-              className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 resize-none"
-            />
-            <p className="text-[10px] text-muted-foreground text-right">{prompt.length}/2000</p>
+            <div className="relative">
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="A golden hour drone shot sweeping over a vast cyberpunk city with neon signs and flying cars..."
+                rows={3}
+                maxLength={2000}
+                className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 resize-none"
+              />
+              {referencePreview && (
+                <div className="absolute bottom-3 left-3 flex items-center gap-2">
+                  <div className="relative w-12 h-12 rounded-lg overflow-hidden border-2 border-purple-500/50">
+                    <img src={referencePreview} alt="Reference" className="w-full h-full object-cover" />
+                    <button onClick={clearReference} className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center">
+                      <X className="w-2.5 h-2.5" />
+                    </button>
+                  </div>
+                  <span className="text-[10px] text-purple-400 font-medium">Reference attached</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between">
+              <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
+                onClick={() => fileInputRef.current?.click()}>
+                <Camera className="w-3.5 h-3.5" />
+                {referenceImage ? 'Change Reference' : 'Upload Reference Image'}
+              </Button>
+              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceImage} />
+              <p className="text-[10px] text-muted-foreground">{prompt.length}/2000</p>
+            </div>
           </div>
         </motion.div>
 
@@ -241,15 +309,10 @@ const VideoStudio: React.FC = () => {
             <h3 className="text-sm font-semibold">Style Gallery</h3>
             <div className="grid grid-cols-3 gap-2">
               {styles.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => setSelectedStyle(s.id)}
+                <button key={s.id} onClick={() => setSelectedStyle(s.id)}
                   className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all text-center ${
-                    selectedStyle === s.id
-                      ? 'border-purple-500/50 bg-purple-500/10 shadow-[0_0_20px_rgba(168,85,247,0.15)]'
-                      : 'border-border/30 hover:border-border/60 bg-background/50'
-                  }`}
-                >
+                    selectedStyle === s.id ? 'border-purple-500/50 bg-purple-500/10 shadow-[0_0_20px_rgba(168,85,247,0.15)]' : 'border-border/30 hover:border-border/60 bg-background/50'
+                  }`}>
                   <s.icon className={`w-5 h-5 ${selectedStyle === s.id ? 'text-purple-500' : 'text-muted-foreground'}`} />
                   <span className="text-xs font-medium">{s.label}</span>
                   <span className="text-[10px] text-muted-foreground">{s.desc}</span>
@@ -262,15 +325,10 @@ const VideoStudio: React.FC = () => {
             <h3 className="text-sm font-semibold">Aspect Ratio</h3>
             <div className="grid grid-cols-2 gap-3">
               {aspectRatios.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => setSelectedRatio(r.id)}
+                <button key={r.id} onClick={() => setSelectedRatio(r.id)}
                   className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
-                    selectedRatio === r.id
-                      ? 'border-purple-500/50 bg-purple-500/10 shadow-[0_0_20px_rgba(168,85,247,0.15)]'
-                      : 'border-border/30 hover:border-border/60 bg-background/50'
-                  }`}
-                >
+                    selectedRatio === r.id ? 'border-purple-500/50 bg-purple-500/10 shadow-[0_0_20px_rgba(168,85,247,0.15)]' : 'border-border/30 hover:border-border/60 bg-background/50'
+                  }`}>
                   <r.icon className={`w-6 h-6 ${selectedRatio === r.id ? 'text-purple-500' : 'text-muted-foreground'}`} />
                   <span className="text-sm font-bold">{r.label}</span>
                   <span className="text-[10px] text-muted-foreground">{r.desc}</span>
@@ -281,7 +339,7 @@ const VideoStudio: React.FC = () => {
         </div>
 
         {/* Countdown Timer */}
-        {!hasCredits && countdown && isProUser && (
+        {!hasCredits && countdown && isPaidUser && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl border border-amber-500/20 bg-amber-500/5 backdrop-blur-xl p-4 text-center">
             <div className="flex items-center justify-center gap-2 mb-1">
               <Clock className="w-4 h-4 text-amber-500" />
@@ -293,21 +351,12 @@ const VideoStudio: React.FC = () => {
 
         {/* Generate Button */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <Button
-            onClick={handleGenerate}
-            disabled={generating || !prompt.trim()}
-            className="w-full rounded-2xl h-14 text-base font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-[0_4px_30px_rgba(168,85,247,0.3)] disabled:opacity-50"
-          >
+          <Button onClick={handleGenerate} disabled={generating || !prompt.trim()}
+            className="w-full rounded-2xl h-14 text-base font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-[0_4px_30px_rgba(168,85,247,0.3)] disabled:opacity-50">
             {generating ? (
-              <span className="flex items-center gap-3">
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Rendering your cinematic masterpiece...
-              </span>
+              <span className="flex items-center gap-3"><Loader2 className="w-5 h-5 animate-spin" />Rendering your cinematic masterpiece...</span>
             ) : (
-              <span className="flex items-center gap-2">
-                <Video className="w-5 h-5" />
-                Generate Video
-              </span>
+              <span className="flex items-center gap-2"><Video className="w-5 h-5" />Generate Video</span>
             )}
           </Button>
         </motion.div>
@@ -315,51 +364,23 @@ const VideoStudio: React.FC = () => {
         {/* Cinematic Loading */}
         <AnimatePresence>
           {generating && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="rounded-2xl border border-purple-500/20 bg-card/80 backdrop-blur-xl p-8 text-center space-y-6"
-            >
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="rounded-2xl border border-purple-500/20 bg-card/80 backdrop-blur-xl p-8 text-center space-y-6">
               <div className="relative w-24 h-24 mx-auto">
-                <motion.div
-                  className="absolute inset-0 rounded-full border-2 border-purple-500/30"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-                />
-                <motion.div
-                  className="absolute inset-2 rounded-full border-2 border-pink-500/40 border-t-transparent"
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                />
-                <motion.div
-                  className="absolute inset-4 rounded-full border-2 border-purple-400/50 border-b-transparent"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Film className="w-8 h-8 text-purple-500" />
-                </div>
+                <motion.div className="absolute inset-0 rounded-full border-2 border-purple-500/30" animate={{ rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
+                <motion.div className="absolute inset-2 rounded-full border-2 border-pink-500/40 border-t-transparent" animate={{ rotate: -360 }} transition={{ duration: 2, repeat: Infinity, ease: 'linear' }} />
+                <motion.div className="absolute inset-4 rounded-full border-2 border-purple-400/50 border-b-transparent" animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }} />
+                <div className="absolute inset-0 flex items-center justify-center"><Film className="w-8 h-8 text-purple-500" /></div>
               </div>
               <div>
-                <motion.p
-                  className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent"
-                  animate={{ opacity: [1, 0.5, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
+                <motion.p className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent" animate={{ opacity: [1, 0.5, 1] }} transition={{ duration: 2, repeat: Infinity }}>
                   Rendering your vision...
                 </motion.p>
                 <p className="text-xs text-muted-foreground mt-1">This may take up to 3 minutes. Don't close this page.</p>
               </div>
-              {/* Film strip animation */}
               <div className="flex justify-center gap-1">
                 {[...Array(7)].map((_, i) => (
-                  <motion.div
-                    key={i}
-                    className="w-3 h-5 rounded-sm bg-purple-500/30"
-                    animate={{ opacity: [0.2, 1, 0.2], scaleY: [0.8, 1.2, 0.8] }}
-                    transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.15 }}
-                  />
+                  <motion.div key={i} className="w-3 h-5 rounded-sm bg-purple-500/30" animate={{ opacity: [0.2, 1, 0.2], scaleY: [0.8, 1.2, 0.8] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.15 }} />
                 ))}
               </div>
             </motion.div>
@@ -371,33 +392,18 @@ const VideoStudio: React.FC = () => {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-purple-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
             <div className="p-4 border-b border-border/30 flex items-center justify-between">
               <h3 className="text-sm font-semibold">Your Generated Video</h3>
-              <Button
-                size="sm"
-                variant="outline"
-                className="rounded-lg h-8 text-xs gap-1"
-                onClick={() => {
-                  const a = document.createElement('a');
-                  a.href = videoData;
-                  a.download = `ssgpt-video-${Date.now()}.mp4`;
-                  a.click();
-                }}
-              >
-                <Download className="w-3 h-3" />
-                Download
+              <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs gap-1"
+                onClick={() => { const a = document.createElement('a'); a.href = videoData; a.download = `ssgpt-video-${Date.now()}.mp4`; a.click(); }}>
+                <Download className="w-3 h-3" /> Download
               </Button>
             </div>
             <div className="p-4">
-              <video
-                src={videoData}
-                controls
-                autoPlay
-                className="w-full rounded-xl max-h-[500px] bg-black"
-              />
+              <video src={videoData} controls autoPlay className="w-full rounded-xl max-h-[500px] bg-black" />
             </div>
           </motion.div>
         )}
 
-        {/* Top-Up Refill Card - Show when no credits */}
+        {/* Refill Shop - Show when no credits */}
         {!hasCredits && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-5">
             <div className="text-center space-y-2">
@@ -405,69 +411,74 @@ const VideoStudio: React.FC = () => {
                 <CreditCard className="w-7 h-7 text-white" />
               </div>
               <h3 className="text-lg font-bold">Refill Video Credits</h3>
-              <p className="text-sm text-muted-foreground">Get <span className="font-bold text-purple-500">5 extra video credits</span> for just ₹199</p>
+              <p className="text-sm text-muted-foreground">Choose your refill pack</p>
             </div>
 
-            <div className="flex justify-center">
-              <div className="rounded-2xl overflow-hidden border border-border/30 shadow-lg max-w-[260px]">
-                <img src={fampayQr199} alt="₹199 QR Code" className="w-full" />
+            {/* Refill Options */}
+            {!selectedRefill ? (
+              <div className="grid grid-cols-2 gap-3">
+                <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('2clips')}
+                  className="p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2">
+                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-2xl font-black text-purple-500">₹149</motion.div>
+                  <p className="text-sm font-bold">2 Video Clips</p>
+                </motion.button>
+                <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('5clips')}
+                  className="p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2">
+                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity, delay: 0.5 }} className="text-2xl font-black text-pink-500">₹299</motion.div>
+                  <p className="text-sm font-bold">5 Video Clips</p>
+                  <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
+                </motion.button>
               </div>
-            </div>
-
-            <div className="text-center">
-              <p className="text-sm text-muted-foreground mb-1">UPI ID:</p>
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/30">
-                <span className="font-mono font-bold text-foreground">sanpreetking@fam</span>
-                <button
-                  onClick={() => { navigator.clipboard.writeText('sanpreetking@fam'); toast({ title: 'Copied!' }); }}
-                  className="text-xs text-primary hover:underline"
-                >
-                  Copy
-                </button>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-center text-purple-500/80 italic">
-              Note: Exact payments only. Incorrect amounts will not be approved.
-            </p>
-
-            {topUpSubmitted ? (
-              <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-2">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-                <h4 className="text-sm font-bold">Top-Up Submitted!</h4>
-                <p className="text-xs text-muted-foreground">Credits will be added after verification.</p>
-              </motion.div>
             ) : (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Transaction ID (UTR) *</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={topUpUtr}
-                    onChange={(e) => setTopUpUtr(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter numbers only"
-                    className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 font-mono"
-                  />
+              <>
+                <div className="flex justify-center">
+                  <div className="rounded-2xl overflow-hidden border border-border/30 shadow-lg max-w-[260px]">
+                    <img src={refillQr} alt={`₹${refillAmount} QR Code`} className="w-full" />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Screenshot (optional)</label>
-                  <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/50 bg-background cursor-pointer hover:bg-muted/30 transition-colors">
-                    <Upload className="w-5 h-5 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">{topUpScreenshot ? topUpScreenshot.name : 'Upload screenshot'}</span>
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setTopUpScreenshot(e.target.files?.[0] || null)} />
-                  </label>
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-1">Pay ₹{refillAmount} for {refillCredits} clips • UPI ID:</p>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/30">
+                    <span className="font-mono font-bold text-foreground">sanpreetking@fam</span>
+                    <button onClick={() => { navigator.clipboard.writeText('sanpreetking@fam'); toast({ title: 'Copied!' }); }} className="text-xs text-primary hover:underline">Copy</button>
+                  </div>
                 </div>
-                <Button
-                  onClick={handleTopUpSubmit}
-                  disabled={submittingTopUp || !topUpUtr.trim()}
-                  className="w-full rounded-xl h-11 text-sm font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-                >
-                  {submittingTopUp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
-                  Submit ₹199 Top-Up
-                </Button>
-              </div>
+                <p className="text-[11px] text-center text-purple-500/80 italic">Note: Pay exactly ₹{refillAmount}. Incorrect amounts will not be approved.</p>
+
+                {topUpSubmitted ? (
+                  <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+                    <h4 className="text-sm font-bold">Top-Up Submitted!</h4>
+                    <p className="text-xs text-muted-foreground">Credits will be added after verification.</p>
+                  </motion.div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Transaction ID (UTR) *</label>
+                      <input type="text" inputMode="numeric" pattern="[0-9]*" value={topUpUtr}
+                        onChange={(e) => setTopUpUtr(e.target.value.replace(/\D/g, ''))}
+                        placeholder="Enter numbers only"
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 font-mono" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Screenshot (optional)</label>
+                      <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/50 bg-background cursor-pointer hover:bg-muted/30 transition-colors">
+                        <Upload className="w-5 h-5 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground">{topUpScreenshot ? topUpScreenshot.name : 'Upload screenshot'}</span>
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => setTopUpScreenshot(e.target.files?.[0] || null)} />
+                      </label>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={() => setSelectedRefill(null)} className="rounded-xl flex-shrink-0">Back</Button>
+                      <Button onClick={handleTopUpSubmit} disabled={submittingTopUp || !topUpUtr.trim()}
+                        className="flex-1 rounded-xl h-11 text-sm font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white">
+                        {submittingTopUp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                        Submit ₹{refillAmount} Top-Up
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </motion.div>
         )}
