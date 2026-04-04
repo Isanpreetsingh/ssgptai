@@ -33,7 +33,7 @@ type RefillOption = '2clips' | '5clips' | null;
 const VideoStudio: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isProUser, plan } = useSubscription();
+  const { plan } = useSubscription();
   const { dailyVideoCount, dailyVideoLimit, extraCredits, resetAt, refetch } = useVideoCredits();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);

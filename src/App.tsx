@@ -88,6 +88,11 @@ const App = () => (
                   <VideoStudio />
                 </ProtectedRoute>
               } />
+              <Route path="/gallery" element={
+                <ProtectedRoute>
+                  <Gallery />
+                </ProtectedRoute>
+              } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
