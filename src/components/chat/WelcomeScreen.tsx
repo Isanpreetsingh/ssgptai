@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface WelcomeScreenProps {
