@@ -167,6 +167,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_creations: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json | null
+          prompt: string
+          type: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          prompt: string
+          type: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          prompt?: string
+          type?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_referrals: {
         Row: {
           converted_at: string | null

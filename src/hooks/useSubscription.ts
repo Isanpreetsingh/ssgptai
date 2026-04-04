@@ -49,9 +49,10 @@ export const useSubscription = (): SubscriptionData => {
     fetchSubscription();
   }, [fetchSubscription]);
 
-  const isProUser = plan === 'pro';
+  const isProUser = plan === 'pro' || plan === 'aeterna';
+  const isAeternaUser = plan === 'aeterna';
   const messageLimit = isProUser ? 500 : 50;
-  const dailyImageLimit = isProUser ? -1 : 3;
+  const dailyImageLimit = isProUser ? -1 : 2;
 
   return {
     plan,
