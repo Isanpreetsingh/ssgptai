@@ -131,8 +131,10 @@ const AdminPanel: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('admin_approve_payment', { p_submission_id: submissionId });
       if (error) throw error;
-      if ((data as any)?.error) throw new Error((data as any).error);
-      toast({ title: '👑 Welcome to SSGPT Pro!', description: 'God-Level Unlocked! User has been upgraded.' });
+      const result = data as any;
+      if (result?.error) throw new Error(result.error);
+      const planLabel = result.plan === 'aeterna' ? 'Aeterna' : 'Pro';
+      toast({ title: `👑 ${planLabel} Activated!`, description: `User ${result.user_name} has been upgraded to ${planLabel} successfully.` });
       fetchData();
     } catch (err) {
       console.error('Approve error:', err);
@@ -185,8 +187,9 @@ const AdminPanel: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('admin_approve_topup', { p_submission_id: submissionId });
       if (error) throw error;
-      if ((data as any)?.error) throw new Error((data as any).error);
-      toast({ title: '🎬 Top-Up Approved!', description: '+5 video credits added to user account.' });
+      const result = data as any;
+      if (result?.error) throw new Error(result.error);
+      toast({ title: '🎬 Top-Up Approved!', description: `User ${result.user_name} has been granted +${result.credits_added} video credits successfully.` });
       fetchData();
     } catch (err) {
       console.error('Top-up approve error:', err);
@@ -216,8 +219,8 @@ const AdminPanel: React.FC = () => {
     { icon: Activity, label: 'Active Today', value: stats?.active_today ?? 0, color: 'text-amber-500', accent: true },
   ];
 
-  const pendingProPayments = payments.filter(p => p.status === 'pending' && p.amount !== 199);
-  const pendingTopUps = payments.filter(p => p.status === 'pending' && p.amount === 199);
+  const pendingProPayments = payments.filter(p => p.status === 'pending' && (p.amount === 599 || p.amount === 1199 || p.amount === 400));
+  const pendingTopUps = payments.filter(p => p.status === 'pending' && (p.amount === 149 || p.amount === 299));
   
 
   const fraudCount = fraudUsers.length;
@@ -560,7 +563,7 @@ const AdminPanel: React.FC = () => {
             <div className="rounded-2xl border border-purple-500/20 bg-card/60 backdrop-blur-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
                 <Video className="w-4 h-4 text-purple-500" />
-                <h3 className="text-sm font-semibold">Pending ₹199 Top-Ups</h3>
+                <h3 className="text-sm font-semibold">Pending Refill Top-Ups</h3>
                 <Badge variant="secondary" className="ml-auto text-[10px]">{pendingTopUps.length}</Badge>
               </div>
               <div className="p-3 space-y-2">
@@ -581,7 +584,7 @@ const AdminPanel: React.FC = () => {
                       <p className="text-[11px] text-muted-foreground">{p.user_email}</p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <Badge variant="outline" className="text-[10px] h-5 font-mono">UTR: {p.transaction_id}</Badge>
-                        <span className="text-[10px] font-bold text-purple-500">₹199 Top-Up</span>
+                        <span className="text-[10px] font-bold text-purple-500">₹{p.amount} Top-Up ({p.amount === 149 ? '2 clips' : '5 clips'})</span>
                         <span className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d, HH:mm')}</span>
                       </div>
                     </div>
@@ -600,7 +603,7 @@ const AdminPanel: React.FC = () => {
                         className="rounded-lg h-8 text-xs gap-1 bg-purple-600 hover:bg-purple-700 text-white"
                       >
                         {approvingTopUpId === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-                        +5 Credits
+                        +{p.amount === 149 ? '2' : '5'} Credits
                       </Button>
                       <Button
                         size="sm"
@@ -635,7 +638,7 @@ const AdminPanel: React.FC = () => {
               </div>
               <ScrollArea className="max-h-[300px]">
                 <div className="p-3 space-y-1">
-                  {payments.filter(p => p.amount === 199 && p.status !== 'pending').map((p) => (
+                  {payments.filter(p => (p.amount === 149 || p.amount === 299) && p.status !== 'pending').map((p) => (
                     <div key={p.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-muted/30 transition-colors">
                       <div className="flex items-center gap-3">
                         <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", p.status === 'approved' ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
@@ -647,12 +650,12 @@ const AdminPanel: React.FC = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-[12px] font-medium text-purple-500">₹199</p>
+                        <p className="text-[12px] font-medium text-purple-500">₹{p.amount}</p>
                         <p className="text-[10px] text-muted-foreground">{format(new Date(p.created_at), 'MMM d')}</p>
                       </div>
                     </div>
                   ))}
-                  {payments.filter(p => p.amount === 199 && p.status !== 'pending').length === 0 && (
+                  {payments.filter(p => (p.amount === 149 || p.amount === 299) && p.status !== 'pending').length === 0 && (
                     <p className="text-xs text-muted-foreground text-center py-8">No processed top-ups</p>
                   )}
                 </div>

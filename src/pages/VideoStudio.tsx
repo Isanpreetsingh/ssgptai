@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, Video, Clapperboard, Sparkles, Film, Monitor, Smartphone,
-  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X
+  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, Crown, Zap
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -254,7 +254,7 @@ const VideoStudio: React.FC = () => {
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-[10px] h-6 gap-1 border-purple-500/30">
               <Film className="w-3 h-3" />
-              {isPaidUser ? `${Math.max(0, dailyVideoLimit - dailyVideoCount)} daily` : '0 daily'}
+              {plan === 'aeterna' ? '∞ daily' : isPaidUser ? `${Math.max(0, dailyVideoLimit - dailyVideoCount)} daily` : '0 daily'}
               {extraCredits > 0 && ` + ${extraCredits} extra`}
             </Badge>
             <ThemeToggle />
@@ -405,80 +405,136 @@ const VideoStudio: React.FC = () => {
 
         {/* Refill Shop - Show when no credits */}
         {!hasCredits && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-5">
-            <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mx-auto">
-                <CreditCard className="w-7 h-7 text-white" />
-              </div>
-              <h3 className="text-lg font-bold">Refill Video Credits</h3>
-              <p className="text-sm text-muted-foreground">Choose your refill pack</p>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+            {/* Savage message */}
+            <div className="text-center py-2">
+              <p className="text-sm text-muted-foreground italic">"Whoa there, James Cameron. Even Hollywood has a budget. Wait until tomorrow or refill your credits."</p>
             </div>
 
-            {/* Refill Options */}
-            {!selectedRefill ? (
-              <div className="grid grid-cols-2 gap-3">
-                <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('2clips')}
-                  className="p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2">
-                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-2xl font-black text-purple-500">₹149</motion.div>
-                  <p className="text-sm font-bold">2 Video Clips</p>
-                </motion.button>
-                <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('5clips')}
-                  className="p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2">
-                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity, delay: 0.5 }} className="text-2xl font-black text-pink-500">₹299</motion.div>
-                  <p className="text-sm font-bold">5 Video Clips</p>
-                  <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
-                </motion.button>
-              </div>
-            ) : (
-              <>
-                <div className="flex justify-center">
-                  <div className="rounded-2xl overflow-hidden border border-border/30 shadow-lg max-w-[260px]">
-                    <img src={refillQr} alt={`₹${refillAmount} QR Code`} className="w-full" />
+            {/* Pro users get dual options */}
+            {plan === 'pro' && !selectedRefill && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Option 1: Quick Refill */}
+                <motion.div whileHover={{ scale: 1.01 }} className="rounded-2xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-purple-500" />
+                    <h3 className="text-base font-bold">Quick Refill</h3>
                   </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-sm text-muted-foreground mb-1">Pay ₹{refillAmount} for {refillCredits} clips • UPI ID:</p>
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/30">
-                    <span className="font-mono font-bold text-foreground">sanpreetking@fam</span>
-                    <button onClick={() => { navigator.clipboard.writeText('sanpreetking@fam'); toast({ title: 'Copied!' }); }} className="text-xs text-primary hover:underline">Copy</button>
+                  <p className="text-xs text-muted-foreground">Top up your credits instantly</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSelectedRefill('2clips')}
+                      className="p-3 rounded-xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-1">
+                      <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-xl font-black text-purple-500">₹149</motion.div>
+                      <p className="text-xs font-bold">2 Clips</p>
+                    </motion.button>
+                    <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSelectedRefill('5clips')}
+                      className="p-3 rounded-xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-1">
+                      <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity, delay: 0.5 }} className="text-xl font-black text-pink-500">₹299</motion.div>
+                      <p className="text-xs font-bold">5 Clips</p>
+                      <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
+                    </motion.button>
                   </div>
-                </div>
-                <p className="text-[11px] text-center text-purple-500/80 italic">Note: Pay exactly ₹{refillAmount}. Incorrect amounts will not be approved.</p>
+                </motion.div>
 
-                {topUpSubmitted ? (
-                  <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-2">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-                    <h4 className="text-sm font-bold">Top-Up Submitted!</h4>
-                    <p className="text-xs text-muted-foreground">Credits will be added after verification.</p>
-                  </motion.div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium">Transaction ID (UTR) *</label>
-                      <input type="text" inputMode="numeric" pattern="[0-9]*" value={topUpUtr}
-                        onChange={(e) => setTopUpUtr(e.target.value.replace(/\D/g, ''))}
-                        placeholder="Enter numbers only"
-                        className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 font-mono" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium">Screenshot (optional)</label>
-                      <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/50 bg-background cursor-pointer hover:bg-muted/30 transition-colors">
-                        <Upload className="w-5 h-5 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">{topUpScreenshot ? topUpScreenshot.name : 'Upload screenshot'}</span>
-                        <input type="file" accept="image/*" className="hidden" onChange={(e) => setTopUpScreenshot(e.target.files?.[0] || null)} />
-                      </label>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" onClick={() => setSelectedRefill(null)} className="rounded-xl flex-shrink-0">Back</Button>
-                      <Button onClick={handleTopUpSubmit} disabled={submittingTopUp || !topUpUtr.trim()}
-                        className="flex-1 rounded-xl h-11 text-sm font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white">
-                        {submittingTopUp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
-                        Submit ₹{refillAmount} Top-Up
-                      </Button>
-                    </div>
+                {/* Option 2: Go God-Level */}
+                <motion.div whileHover={{ scale: 1.01 }} className="rounded-2xl border border-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent backdrop-blur-xl p-6 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Crown className="w-5 h-5 text-amber-500" />
+                    <h3 className="text-base font-bold">Go God-Level</h3>
                   </div>
+                  <p className="text-xs text-muted-foreground">Upgrade to Aeterna for unlimited daily videos & Prompt Genius</p>
+                  <div className="space-y-3">
+                    <ul className="text-xs space-y-1.5 text-muted-foreground">
+                      <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-amber-500" /> ∞ Daily Videos (20/day safety cap)</li>
+                      <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-amber-500" /> Prompt Genius Mode</li>
+                      <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-amber-500" /> Clean Videos (No Watermark)</li>
+                      <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-amber-500" /> Diamond Profile Border</li>
+                    </ul>
+                    <Button onClick={() => navigate('/upgrade')} className="w-full rounded-xl h-11 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white font-bold">
+                      <Crown className="w-4 h-4 mr-2" /> Upgrade to Aeterna — ₹1199/mo
+                    </Button>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+
+            {/* Non-pro or after selecting refill: standard refill flow */}
+            {(plan !== 'pro' || selectedRefill) && (
+              <div className="rounded-2xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-5">
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mx-auto">
+                    <CreditCard className="w-7 h-7 text-white" />
+                  </div>
+                  <h3 className="text-lg font-bold">Refill Video Credits</h3>
+                  <p className="text-sm text-muted-foreground">Choose your refill pack</p>
+                </div>
+
+                {!selectedRefill ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('2clips')}
+                      className="p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2">
+                      <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-2xl font-black text-purple-500">₹149</motion.div>
+                      <p className="text-sm font-bold">2 Video Clips</p>
+                    </motion.button>
+                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setSelectedRefill('5clips')}
+                      className="p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2">
+                      <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity, delay: 0.5 }} className="text-2xl font-black text-pink-500">₹299</motion.div>
+                      <p className="text-sm font-bold">5 Video Clips</p>
+                      <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
+                    </motion.button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-center">
+                      <div className="rounded-2xl overflow-hidden border border-border/30 shadow-lg max-w-[260px]">
+                        <img src={refillQr} alt={`₹${refillAmount} QR Code`} className="w-full" />
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-sm text-muted-foreground mb-1">Pay ₹{refillAmount} for {refillCredits} clips • UPI ID:</p>
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/30">
+                        <span className="font-mono font-bold text-foreground">sanpreetking@fam</span>
+                        <button onClick={() => { navigator.clipboard.writeText('sanpreetking@fam'); toast({ title: 'Copied!' }); }} className="text-xs text-primary hover:underline">Copy</button>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-center text-purple-500/80 italic">Note: Pay exactly ₹{refillAmount}. Incorrect amounts will not be approved.</p>
+
+                    {topUpSubmitted ? (
+                      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-2">
+                        <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+                        <h4 className="text-sm font-bold">Top-Up Submitted!</h4>
+                        <p className="text-xs text-muted-foreground">Credits will be added after verification.</p>
+                      </motion.div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-medium">Transaction ID (UTR) *</label>
+                          <input type="text" inputMode="numeric" pattern="[0-9]*" value={topUpUtr}
+                            onChange={(e) => setTopUpUtr(e.target.value.replace(/\D/g, ''))}
+                            placeholder="Enter numbers only"
+                            className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/30 font-mono" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-medium">Screenshot (optional)</label>
+                          <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/50 bg-background cursor-pointer hover:bg-muted/30 transition-colors">
+                            <Upload className="w-5 h-5 text-muted-foreground" />
+                            <span className="text-sm text-muted-foreground">{topUpScreenshot ? topUpScreenshot.name : 'Upload screenshot'}</span>
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => setTopUpScreenshot(e.target.files?.[0] || null)} />
+                          </label>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button variant="outline" onClick={() => setSelectedRefill(null)} className="rounded-xl flex-shrink-0">Back</Button>
+                          <Button onClick={handleTopUpSubmit} disabled={submittingTopUp || !topUpUtr.trim()}
+                            className="flex-1 rounded-xl h-11 text-sm font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white">
+                            {submittingTopUp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                            Submit ₹{refillAmount} Top-Up
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
+              </div>
             )}
           </motion.div>
         )}
