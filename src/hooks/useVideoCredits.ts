@@ -33,7 +33,7 @@ export const useVideoCredits = (): VideoCreditsData => {
       if (!error && data) {
         setPlan(data.plan);
         setDailyVideoCount(data.daily_video_count);
-        setDailyVideoLimit(data.plan === 'aeterna' ? 10 : data.plan === 'pro' ? 2 : 0);
+        setDailyVideoLimit(data.plan === 'aeterna' ? 20 : data.plan === 'pro' ? 2 : 0);
         setExtraCredits(data.video_credits);
         setResetAt(data.daily_video_reset_at);
       }
