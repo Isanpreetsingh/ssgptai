@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Crown, Zap, Upload, Loader2,
-  CheckCircle2, Tag, Diamond, Film, CreditCard, Star
+  CheckCircle2, Tag, Diamond, CreditCard, Star
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,7 +24,7 @@ type RefillOption = '2clips' | '5clips' | null;
 const Upgrade: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isProUser, plan } = useSubscription();
+  const { plan } = useSubscription();
   const { extraCredits } = useVideoCredits();
   const { toast } = useToast();
 
