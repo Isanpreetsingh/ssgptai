@@ -81,6 +81,25 @@ const AdminPanel: React.FC = () => {
   const [fraudUsers, setFraudUsers] = useState<any[]>([]);
   const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
   const [approvingTopUpId, setApprovingTopUpId] = useState<string | null>(null);
+  const [convSearch, setConvSearch] = useState('');
+  const [selectedConvUser, setSelectedConvUser] = useState<{ name: string; email: string; convs: ConversationEntry[] } | null>(null);
+
+  // Group conversations by user
+  const convUserMap = React.useMemo(() => {
+    const map = new Map<string, { name: string; email: string; convs: ConversationEntry[] }>();
+    conversations.forEach(c => {
+      const key = c.user_email || c.user_name;
+      if (!map.has(key)) map.set(key, { name: c.user_name, email: c.user_email, convs: [] });
+      map.get(key)!.convs.push(c);
+    });
+    return Array.from(map.values());
+  }, [conversations]);
+
+  const filteredConvUsers = React.useMemo(() => {
+    if (!convSearch.trim()) return convUserMap;
+    const q = convSearch.toLowerCase();
+    return convUserMap.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  }, [convUserMap, convSearch]);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -315,88 +334,128 @@ const AdminPanel: React.FC = () => {
           ))}
         </div>
 
-        {/* Conversations */}
+        {/* Conversations - User-centric view with search */}
         {activeTab === 'conversations' && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-border/30">
-                <h3 className="text-sm font-semibold">All Conversations</h3>
-                <p className="text-[11px] text-muted-foreground">{conversations.length} total</p>
-              </div>
-              <ScrollArea className="h-[500px]">
-                <div className="p-2 space-y-1">
-                  {conversations.map((conv) => (
-                    <button
-                      key={conv.id}
-                      onClick={() => setSelectedConversation(conv)}
-                      className={cn(
-                        "w-full text-left px-3 py-2.5 rounded-xl transition-all text-sm",
-                        selectedConversation?.id === conv.id
-                          ? "bg-primary/10 border border-primary/20"
-                          : "hover:bg-muted/50 border border-transparent"
-                      )}
-                    >
-                      <p className="font-medium text-[13px] truncate">{conv.title}</p>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{conv.user_name || conv.user_email}</p>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5">{conv.message_count} msgs</Badge>
-                        <span className="text-[10px] text-muted-foreground">{format(new Date(conv.updated_at), 'MMM d, HH:mm')}</span>
-                      </div>
-                    </button>
-                  ))}
-                  {conversations.length === 0 && (
-                    <p className="text-xs text-muted-foreground text-center py-12">No conversations yet</p>
-                  )}
-                </div>
-              </ScrollArea>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+            {/* Search */}
+            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl p-3">
+              <input
+                type="text"
+                placeholder="Search by user name or email..."
+                value={convSearch}
+                onChange={(e) => setConvSearch(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
             </div>
 
-            {/* Chat thread view */}
-            <div className="lg:col-span-2 rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-border/30">
-                <h3 className="text-sm font-semibold truncate">
-                  {selectedConversation ? selectedConversation.title : 'Select a conversation'}
-                </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* User sidebar */}
+              <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-border/30">
+                  <h3 className="text-sm font-semibold">Users</h3>
+                  <p className="text-[11px] text-muted-foreground">{filteredConvUsers.length} users</p>
+                </div>
+                <ScrollArea className="h-[500px]">
+                  <div className="p-2 space-y-1">
+                    {filteredConvUsers.map((u) => (
+                      <button
+                        key={u.name + u.email}
+                        onClick={() => setSelectedConvUser(u)}
+                        className={cn(
+                          "w-full text-left px-3 py-2.5 rounded-xl transition-all text-sm",
+                          selectedConvUser?.email === u.email
+                            ? "bg-primary/10 border border-primary/20"
+                            : "hover:bg-muted/50 border border-transparent"
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">
+                            {(u.name || 'U')[0].toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-[13px] truncate">{u.name}</p>
+                            <p className="text-[11px] text-muted-foreground truncate">{u.email}</p>
+                          </div>
+                        </div>
+                        <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5 mt-1">{u.convs.length} chats</Badge>
+                      </button>
+                    ))}
+                    {filteredConvUsers.length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-12">No users found</p>
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* Chat thread view */}
+              <div className="lg:col-span-2 rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl overflow-hidden">
+                {selectedConvUser && !selectedConversation && (
+                  <>
+                    <div className="px-4 py-3 border-b border-border/30">
+                      <h3 className="text-sm font-semibold">{selectedConvUser.name}'s Conversations</h3>
+                      <p className="text-[11px] text-muted-foreground">{selectedConvUser.email}</p>
+                    </div>
+                    <ScrollArea className="h-[500px]">
+                      <div className="p-2 space-y-1">
+                        {selectedConvUser.convs.map((conv) => (
+                          <button key={conv.id} onClick={() => setSelectedConversation(conv)}
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-muted/50 border border-transparent transition-all text-sm">
+                            <p className="font-medium text-[13px] truncate">{conv.title}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-1.5">{conv.message_count} msgs</Badge>
+                              <span className="text-[10px] text-muted-foreground">{format(new Date(conv.updated_at), 'MMM d, HH:mm')}</span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </>
+                )}
                 {selectedConversation && (
-                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                    {selectedConversation.user_name} · {selectedConversation.user_email} · {selectedConversation.message_count} messages
-                  </p>
+                  <>
+                    <div className="px-4 py-3 border-b border-border/30 flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => setSelectedConversation(null)}>
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </Button>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold truncate">{selectedConversation.title}</h3>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {selectedConversation.user_name} · {selectedConversation.message_count} messages
+                        </p>
+                      </div>
+                    </div>
+                    <ScrollArea className="h-[500px]">
+                      <div className="p-4 space-y-3">
+                        {selectedConversation?.messages?.map((msg: any, i: number) => (
+                          <div key={i} className={cn(
+                            "max-w-[85%] px-4 py-3 rounded-2xl text-sm",
+                            msg.role === 'user'
+                              ? 'bg-primary/10 border border-primary/15 ml-auto rounded-br-md'
+                              : 'bg-muted/50 mr-auto rounded-bl-md'
+                          )}>
+                            <p className="text-[10px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                              {msg.role === 'user' ? '👤 User' : '🤖 SSGPT'}
+                              {msg.timestamp && <span className="opacity-60 font-normal">{format(new Date(msg.timestamp), 'HH:mm')}</span>}
+                            </p>
+                            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
+                              {msg.content?.substring(0, 800)}{msg.content?.length > 800 ? '...' : ''}
+                            </p>
+                            {msg.imageUrl && <img src={msg.imageUrl} alt="Generated" className="mt-2 rounded-lg max-w-[200px] border border-border/30" />}
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </>
+                )}
+                {!selectedConvUser && !selectedConversation && (
+                  <div className="flex items-center justify-center h-[540px]">
+                    <div className="text-center">
+                      <Eye className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                      <p className="text-xs text-muted-foreground">Select a user to view their conversations</p>
+                    </div>
+                  </div>
                 )}
               </div>
-              <ScrollArea className="h-[500px]">
-                <div className="p-4 space-y-3">
-                  {selectedConversation?.messages?.map((msg: any, i: number) => (
-                    <div
-                      key={i}
-                      className={cn(
-                        "max-w-[85%] px-4 py-3 rounded-2xl text-sm",
-                        msg.role === 'user'
-                          ? 'bg-primary/10 border border-primary/15 ml-auto rounded-br-md'
-                          : 'bg-muted/50 mr-auto rounded-bl-md'
-                      )}
-                    >
-                      <p className="text-[10px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1.5">
-                        {msg.role === 'user' ? '👤 User' : '🤖 SSGPT'}
-                        {msg.timestamp && (
-                          <span className="opacity-60 font-normal">{format(new Date(msg.timestamp), 'HH:mm')}</span>
-                        )}
-                      </p>
-                      <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
-                        {msg.content?.substring(0, 800)}{msg.content?.length > 800 ? '...' : ''}
-                      </p>
-                      {msg.imageUrl && (
-                        <img src={msg.imageUrl} alt="Generated" className="mt-2 rounded-lg max-w-[200px] border border-border/30" />
-                      )}
-                    </div>
-                  ))}
-                  {!selectedConversation && (
-                    <div className="text-center py-20">
-                      <Eye className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
-                      <p className="text-xs text-muted-foreground">Select a conversation to view</p>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
             </div>
           </motion.div>
         )}
