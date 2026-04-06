@@ -110,25 +110,8 @@ const Upgrade: React.FC = () => {
     );
   }
 
-  if (isProUser && !selectedRefill) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-4">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(245,158,11,0.4)]">
-            <Crown className="w-10 h-10 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold">You're already Pro! 👑</h1>
-          <p className="text-muted-foreground">Enjoy unlimited access to all SSGPT features.</p>
-          <div className="flex gap-3 justify-center">
-            <Button onClick={() => navigate("/")} className="rounded-full">Back to Chat</Button>
-            <Button onClick={() => setSelectedRefill('2clips')} variant="outline" className="rounded-full gap-1">
-              <Film className="w-4 h-4" /> Buy Video Credits
-            </Button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
+  // Pro users skip to Aeterna upgrade + refill options (no "Already Subscribed" block)
+  const isProNotAeterna = plan === 'pro';
 
   const showPaymentFlow = selectedTier || selectedRefill;
 
@@ -168,65 +151,91 @@ const Upgrade: React.FC = () => {
               </p>
             </motion.div>
 
-            {/* Tier Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
-              {/* Pro Card */}
+            {/* Pro-to-Aeterna Upgrade Banner */}
+            {isProNotAeterna && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                className="rounded-3xl border border-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-amber-500/40 transition-all"
-                onClick={() => setSelectedTier('pro')}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center">
-                    <Crown className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold">SSGPT Pro</h3>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-black text-amber-500">₹599</span>
-                      <span className="text-xs text-muted-foreground">/month</span>
-                    </div>
-                  </div>
-                </div>
-                <ul className="space-y-2 text-sm">
-                  {['500 messages/month', 'Unlimited images', '2 videos/day', 'Priority support'].map(f => (
-                    <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 flex-shrink-0" />{f}</li>
-                  ))}
-                </ul>
-                <Button className="w-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-bold">
-                  <Crown className="w-4 h-4 mr-2" /> Get Pro
-                </Button>
-              </motion.div>
-
-              {/* Aeterna Card */}
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-                className="rounded-3xl border-2 border-violet-500/30 bg-gradient-to-b from-violet-500/10 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-violet-500/50 transition-all relative"
+                className="rounded-3xl border-2 border-violet-500/40 bg-gradient-to-b from-violet-500/10 via-fuchsia-500/5 to-transparent backdrop-blur-xl p-8 space-y-5 max-w-xl mx-auto text-center cursor-pointer hover:border-violet-500/60 transition-all shadow-[0_0_60px_rgba(139,92,246,0.15)]"
                 onClick={() => setSelectedTier('aeterna')}
               >
-                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] px-3">
-                  <Star className="w-3 h-3 mr-1" /> ULTIMATE
-                </Badge>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_30px_rgba(139,92,246,0.3)]">
-                    <Diamond className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">SSGPT Aeterna</h3>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-black text-violet-500">₹1199</span>
-                      <span className="text-xs text-muted-foreground">/month</span>
-                    </div>
-                  </div>
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(139,92,246,0.4)]">
+                  <Diamond className="w-10 h-10 text-white" />
                 </div>
-                <ul className="space-y-2 text-sm">
-                  {['Everything in Pro', '10 videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
+                <h2 className="text-2xl font-black bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">
+                  👑 Upgrade to Aeterna Elite
+                </h2>
+                <p className="text-sm text-muted-foreground">You're Pro — now go God-Level. Unlock ∞ daily videos, Prompt Genius, and Diamond status.</p>
+                <ul className="text-sm space-y-2 text-left max-w-xs mx-auto">
+                  {['∞ Daily Videos (20/day safety cap)', 'Prompt Genius Mode', 'Clean Videos (No Watermark)', 'Diamond Profile Border', 'Early access to all features'].map(f => (
                     <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-violet-500 flex-shrink-0" />{f}</li>
                   ))}
                 </ul>
-                <Button className="w-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold shadow-[0_4px_20px_rgba(139,92,246,0.3)]">
-                  <Diamond className="w-4 h-4 mr-2" /> Get Aeterna
+                <Button className="w-full rounded-full h-14 text-base bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-black shadow-[0_4px_30px_rgba(139,92,246,0.4)] animate-pulse">
+                  <Diamond className="w-5 h-5 mr-2" /> Upgrade to Aeterna — ₹1199/mo
                 </Button>
               </motion.div>
-            </div>
+            )}
+
+            {/* Tier Cards - only for free users */}
+            {!isProNotAeterna && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                {/* Pro Card */}
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+                  className="rounded-3xl border border-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-amber-500/40 transition-all"
+                  onClick={() => setSelectedTier('pro')}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center">
+                      <Crown className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold">SSGPT Pro</h3>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-2xl font-black text-amber-500">₹599</span>
+                        <span className="text-xs text-muted-foreground">/month</span>
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 text-sm">
+                    {['500 messages/month', 'Unlimited images', '2 videos/day', 'Priority support'].map(f => (
+                      <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 flex-shrink-0" />{f}</li>
+                    ))}
+                  </ul>
+                  <Button className="w-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-bold">
+                    <Crown className="w-4 h-4 mr-2" /> Get Pro
+                  </Button>
+                </motion.div>
+
+                {/* Aeterna Card */}
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+                  className="rounded-3xl border-2 border-violet-500/30 bg-gradient-to-b from-violet-500/10 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-violet-500/50 transition-all relative"
+                  onClick={() => setSelectedTier('aeterna')}
+                >
+                  <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] px-3">
+                    <Star className="w-3 h-3 mr-1" /> ULTIMATE
+                  </Badge>
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_30px_rgba(139,92,246,0.3)]">
+                      <Diamond className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">SSGPT Aeterna</h3>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-2xl font-black text-violet-500">₹1199</span>
+                        <span className="text-xs text-muted-foreground">/month</span>
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 text-sm">
+                    {['Everything in Pro', '∞ videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
+                      <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-violet-500 flex-shrink-0" />{f}</li>
+                    ))}
+                  </ul>
+                  <Button className="w-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold shadow-[0_4px_20px_rgba(139,92,246,0.3)]">
+                    <Diamond className="w-4 h-4 mr-2" /> Get Aeterna
+                  </Button>
+                </motion.div>
+              </div>
+            )
 
             {/* Coupon */}
             {!couponApplied && (
