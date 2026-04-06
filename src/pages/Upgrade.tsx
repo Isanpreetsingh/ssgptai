@@ -235,7 +235,7 @@ const Upgrade: React.FC = () => {
                   </Button>
                 </motion.div>
               </div>
-            )
+            )}
 
             {/* Coupon */}
             {!couponApplied && (
