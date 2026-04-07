@@ -312,11 +312,18 @@ const VideoStudio: React.FC = () => {
               )}
             </div>
             <div className="flex items-center justify-between">
-              <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
-                onClick={() => fileInputRef.current?.click()}>
-                <Camera className="w-3.5 h-3.5" />
-                {referenceImage ? 'Change Reference' : 'Upload Reference Image'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
+                  onClick={() => fileInputRef.current?.click()}>
+                  <Camera className="w-3.5 h-3.5" />
+                  {referenceImage || referencePreview ? 'Change Reference' : 'Upload Reference'}
+                </Button>
+                <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
+                  onClick={loadFromDepot}>
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  Depot
+                </Button>
+              </div>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceImage} />
               <p className="text-[10px] text-muted-foreground">{prompt.length}/2000</p>
             </div>
