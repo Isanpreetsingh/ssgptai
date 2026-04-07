@@ -181,6 +181,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.65 }}
+          style={{ y: yFeatures }}
         >
           {features.map((f, i) => (
             <motion.div
