@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 
 interface WelcomeScreenProps {
   onSendMessage: (message: string) => void;
@@ -11,6 +11,17 @@ interface WelcomeScreenProps {
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) => {
   const navigate = useNavigate();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ container: scrollRef });
+
+  // Parallax transforms at different speeds
+  const yBlob1 = useTransform(scrollYProgress, [0, 1], [0, -120]);
+  const yBlob2 = useTransform(scrollYProgress, [0, 1], [0, -80]);
+  const yGrid = useTransform(scrollYProgress, [0, 1], [0, -40]);
+  const yCards = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const yHero = useTransform(scrollYProgress, [0, 1], [0, -30]);
+  const yFeatures = useTransform(scrollYProgress, [0, 1], [0, -15]);
+
   const allPrompts = [
     "Explain quantum computing simply",
     "Write a Python sort function",
@@ -42,34 +53,35 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
   ];
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto relative bg-background">
+    <div ref={scrollRef} className="flex-1 flex flex-col items-center justify-start p-4 sm:p-8 overflow-y-auto relative bg-background">
       {/* Animated gradient mesh background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Large moving gradient blobs */}
+        {/* Large moving gradient blobs - fastest parallax */}
         <motion.div
           className="absolute w-[600px] h-[600px] rounded-full opacity-20 dark:opacity-15 blur-[120px]"
-          style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-10%', left: '20%' }}
-          animate={{ x: [0, 80, -40, 0], y: [0, -60, 40, 0], scale: [1, 1.2, 0.9, 1] }}
+          style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-10%', left: '20%', y: yBlob1 }}
+          animate={{ x: [0, 80, -40, 0], scale: [1, 1.2, 0.9, 1] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
           className="absolute w-[500px] h-[500px] rounded-full opacity-15 dark:opacity-10 blur-[100px]"
-          style={{ background: 'radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%)', bottom: '0%', right: '10%' }}
-          animate={{ x: [0, -70, 50, 0], y: [0, 50, -30, 0], scale: [1, 0.85, 1.15, 1] }}
+          style={{ background: 'radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%)', bottom: '0%', right: '10%', y: yBlob2 }}
+          animate={{ x: [0, -70, 50, 0], scale: [1, 0.85, 1.15, 1] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
           className="absolute w-[400px] h-[400px] rounded-full opacity-10 dark:opacity-8 blur-[80px]"
-          style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '40%', left: '60%' }}
-          animate={{ x: [0, 40, -60, 0], y: [0, -50, 20, 0] }}
+          style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '40%', left: '60%', y: yBlob1 }}
+          animate={{ x: [0, 40, -60, 0] }}
           transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
         />
 
-        {/* Grid overlay */}
-        <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
+        {/* Grid overlay - medium parallax */}
+        <motion.div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
           style={{
             backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)',
-            backgroundSize: '60px 60px'
+            backgroundSize: '60px 60px',
+            y: yGrid,
           }}
         />
       </div>
@@ -79,7 +91,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
         <motion.div
           key={card.label}
           className="absolute hidden sm:flex items-center gap-2 px-4 py-3 rounded-2xl bg-card/30 dark:bg-card/20 backdrop-blur-xl border border-border/20 shadow-lg"
-          style={{ left: card.x, top: card.y, rotate: card.rotate }}
+          style={{ left: card.x, top: card.y, rotate: card.rotate, y: yCards }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{
             opacity: [0.4, 0.7, 0.4],
@@ -101,7 +113,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
       ))}
 
       {/* Main content */}
-      <div className="text-center max-w-3xl relative z-10">
+      <motion.div className="text-center max-w-3xl relative z-10" style={{ y: yHero }}>
         {/* Badge */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -169,6 +181,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.65 }}
+          style={{ y: yFeatures }}
         >
           {features.map((f, i) => (
             <motion.div
@@ -244,7 +257,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
             </motion.div>
           ))}
         </motion.div>
-      </div>
+      </motion.div>
     </div>
   );
 };

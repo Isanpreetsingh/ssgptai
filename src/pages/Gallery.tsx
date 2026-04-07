@@ -4,8 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  ArrowLeft, Trash2, X, Copy, Image, Video, Loader2, FolderOpen
+  ArrowLeft, Trash2, X, Copy, Image, Video, Loader2, FolderOpen, Share2
 } from 'lucide-react';
+import { toast as sonnerToast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -161,6 +162,26 @@ const Gallery: React.FC = () => {
                   <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs gap-1" onClick={() => copyPrompt(selectedItem.prompt)}>
                     <Copy className="w-3 h-3" /> Copy Original Prompt
                   </Button>
+                  {selectedItem.type === 'image' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-lg h-8 text-xs gap-1 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
+                      onClick={() => {
+                        // Store as style reference for Video Studio
+                        localStorage.setItem('style-transfer-ref', JSON.stringify({
+                          url: selectedItem.url,
+                          prompt: selectedItem.prompt,
+                          addedAt: new Date().toISOString(),
+                        }));
+                        sonnerToast.success('Saved to Style Transfer Depot', {
+                          description: 'This image will be available as a reference in Video Studio.',
+                        });
+                      }}
+                    >
+                      <Share2 className="w-3 h-3" /> Use as Style Ref
+                    </Button>
+                  )}
                   <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setSelectedItem(null)}>
                     <X className="w-4 h-4" />
                   </Button>

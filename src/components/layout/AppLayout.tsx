@@ -120,7 +120,7 @@ const ChatInterface: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h1 className="text-lg sm:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent truncate">SSGPT</h1>
-                  {isProUser && <ProBadge size="md" />}
+                  {isProUser && <ProBadge size="md" plan={plan} />}
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground truncate">Powered by Sanpreet Singh</p>
               </div>

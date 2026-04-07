@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, Video, Clapperboard, Sparkles, Film, Monitor, Smartphone,
-  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, Crown, Zap
+  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, Crown, Zap, FolderOpen
 } from 'lucide-react';
+import { toast as sonnerToast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -70,6 +71,25 @@ const VideoStudio: React.FC = () => {
     setReferenceImage(null);
     if (referencePreview) URL.revokeObjectURL(referencePreview);
     setReferencePreview(null);
+  };
+
+  // Load style reference from Depot
+  const loadFromDepot = () => {
+    const stored = localStorage.getItem('style-transfer-ref');
+    if (stored) {
+      try {
+        const ref = JSON.parse(stored);
+        setReferencePreview(ref.url);
+        setReferenceImage(null); // URL-based, not file-based
+        sonnerToast.success('Style reference loaded from Depot');
+      } catch {
+        sonnerToast.error('No valid style reference found');
+      }
+    } else {
+      sonnerToast.info('No style reference saved', {
+        description: 'Go to My Depot and use "Use as Style Ref" on an image.',
+      });
+    }
   };
 
   // Countdown timer
@@ -292,11 +312,18 @@ const VideoStudio: React.FC = () => {
               )}
             </div>
             <div className="flex items-center justify-between">
-              <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
-                onClick={() => fileInputRef.current?.click()}>
-                <Camera className="w-3.5 h-3.5" />
-                {referenceImage ? 'Change Reference' : 'Upload Reference Image'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-purple-500/30 text-purple-500 hover:bg-purple-500/10"
+                  onClick={() => fileInputRef.current?.click()}>
+                  <Camera className="w-3.5 h-3.5" />
+                  {referenceImage || referencePreview ? 'Change Reference' : 'Upload Reference'}
+                </Button>
+                <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5 border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
+                  onClick={loadFromDepot}>
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  Depot
+                </Button>
+              </div>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceImage} />
               <p className="text-[10px] text-muted-foreground">{prompt.length}/2000</p>
             </div>
