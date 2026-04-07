@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, Video, Clapperboard, Sparkles, Film, Monitor, Smartphone,
-  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, Crown, Zap
+  Loader2, Download, Clock, CreditCard, Upload, CheckCircle2, Camera, X, Crown, Zap, FolderOpen
 } from 'lucide-react';
+import { toast as sonnerToast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -70,6 +71,25 @@ const VideoStudio: React.FC = () => {
     setReferenceImage(null);
     if (referencePreview) URL.revokeObjectURL(referencePreview);
     setReferencePreview(null);
+  };
+
+  // Load style reference from Depot
+  const loadFromDepot = () => {
+    const stored = localStorage.getItem('style-transfer-ref');
+    if (stored) {
+      try {
+        const ref = JSON.parse(stored);
+        setReferencePreview(ref.url);
+        setReferenceImage(null); // URL-based, not file-based
+        sonnerToast.success('Style reference loaded from Depot');
+      } catch {
+        sonnerToast.error('No valid style reference found');
+      }
+    } else {
+      sonnerToast.info('No style reference saved', {
+        description: 'Go to My Depot and use "Use as Style Ref" on an image.',
+      });
+    }
   };
 
   // Countdown timer
