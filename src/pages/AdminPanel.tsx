@@ -111,7 +111,11 @@ const AdminPanel: React.FC = () => {
       ]);
 
       if (statsResult.data) setStats(statsResult.data as unknown as UserStats);
-      if (convsResult.data) setConversations((convsResult.data as unknown as ConversationEntry[]) || []);
+      if (convsResult.error) {
+        console.error('Conv fetch error:', convsResult.error);
+      }
+      const convsData = convsResult.data;
+      setConversations(Array.isArray(convsData) ? (convsData as unknown as ConversationEntry[]) : []);
       
       if (paymentsResult.data) {
         const userIds = [...new Set(paymentsResult.data.map(p => p.user_id))];
