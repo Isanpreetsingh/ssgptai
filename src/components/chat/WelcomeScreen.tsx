@@ -256,7 +256,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
             </motion.div>
           ))}
         </motion.div>
-      </div>
+      </motion.div>
     </div>
   );
 };
