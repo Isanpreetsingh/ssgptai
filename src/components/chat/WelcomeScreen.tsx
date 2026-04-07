@@ -113,7 +113,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
       ))}
 
       {/* Main content */}
-      <div className="text-center max-w-3xl relative z-10">
+      <motion.div className="text-center max-w-3xl relative z-10" style={{ y: yHero }}>
         {/* Badge */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
