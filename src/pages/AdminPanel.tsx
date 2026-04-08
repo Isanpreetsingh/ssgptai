@@ -260,11 +260,16 @@ const AdminPanel: React.FC = () => {
     <div className="min-h-screen bg-background relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <motion.div
-          className="absolute w-[600px] h-[600px] rounded-full bg-primary/3 blur-[150px]"
+          className="absolute w-[600px] h-[600px] rounded-full blur-[150px] opacity-[0.07] dark:opacity-[0.12]"
+          style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-15%', right: '-10%' }}
           animate={{ x: [0, 50, 0], y: [0, -30, 0] }}
           transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ top: '-15%', right: '-10%' }}
         />
+        <motion.div
+          className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-[0.05] dark:opacity-[0.08]"
+          style={{ background: 'radial-gradient(circle, hsl(270 80% 62%) 0%, transparent 70%)', bottom: '-10%', left: '-10%' }}
+        />
+        <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
       </div>
 
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
@@ -304,7 +309,7 @@ const AdminPanel: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
               className={cn(
-                "rounded-2xl border border-border/40 bg-card/60 backdrop-blur-xl p-4",
+                "rounded-2xl border border-border/20 bg-card/40 dark:bg-card/30 backdrop-blur-xl p-4 hover:border-primary/20 hover:shadow-[0_0_30px_hsl(var(--primary)/0.08)] transition-all duration-300",
                 stat.accent && "border-primary/20 bg-primary/5"
               )}
             >
