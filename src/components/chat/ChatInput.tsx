@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
 import { VibePresets } from './VibePresets';
+import { ModelSelector, ModelId } from './ModelSelector';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -120,6 +121,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
       <div className="max-w-3xl mx-auto mb-2 flex items-center gap-2">
         <PersonalityModeSelector />
+        <ModelSelector
+          selectedModel={selectedModel}
+          onSelectModel={(id) => {
+            setSelectedModel(id);
+            localStorage.setItem('ssgpt-model', id);
+          }}
+        />
         <div className="flex-1 overflow-hidden">
           <VibePresets
             selectedVibe={selectedVibe}
