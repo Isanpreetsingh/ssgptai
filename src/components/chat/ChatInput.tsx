@@ -1,12 +1,12 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Send, Loader2, FileText, X, Phone, Plus, Mic } from 'lucide-react';
+import { Send, Loader2, FileText, X, Plus, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
 import { VibePresets } from './VibePresets';
-import { ModelSelector, ModelId } from './ModelSelector';
+import { ModelSelector } from './ModelSelector';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -34,7 +34,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [showVoiceConversation, setShowVoiceConversation] = useState(false);
   const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
   const [vibePrompt, setVibePrompt] = useState('');
-  
+  const [selectedModel, setSelectedModel] = useState<'pulse' | 'thinking' | 'pro'>(
+    () => (localStorage.getItem('ssgpt-model') as 'pulse' | 'thinking' | 'pro') || 'pulse'
+  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
