@@ -120,8 +120,14 @@ const Profile: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-10">
+    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
+      {/* Premium ambient glow */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute w-[600px] h-[600px] rounded-full blur-[150px] opacity-[0.07] dark:opacity-[0.12]" style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-15%', right: '-10%' }} />
+        <div className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-[0.05] dark:opacity-[0.08]" style={{ background: 'radial-gradient(circle, hsl(270 80% 62%) 0%, transparent 70%)', bottom: '-10%', left: '-10%' }} />
+        <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+      </div>
+      <header className="border-b border-border/30 bg-background/60 backdrop-blur-2xl sticky top-0 z-10">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
@@ -186,7 +192,7 @@ const Profile: React.FC = () => {
           </Card>
 
           {/* Profile Info */}
-          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+          <Card className="border-border/20 bg-card/40 dark:bg-card/30 backdrop-blur-xl shadow-[0_0_30px_hsl(var(--primary)/0.05)]">
             <CardHeader>
               <CardTitle className="text-lg">Personal Information</CardTitle>
               <CardDescription>Update your name and view account details</CardDescription>
@@ -230,7 +236,7 @@ const Profile: React.FC = () => {
           </Card>
 
           {/* Rank & Leaderboard */}
-          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+          <Card className="border-border/20 bg-card/40 dark:bg-card/30 backdrop-blur-xl shadow-[0_0_30px_hsl(var(--primary)/0.05)]">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-amber-500" />
@@ -256,7 +262,7 @@ const Profile: React.FC = () => {
           </Card>
 
           {/* Referral */}
-          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+          <Card className="border-border/20 bg-card/40 dark:bg-card/30 backdrop-blur-xl shadow-[0_0_30px_hsl(var(--primary)/0.05)]">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Share2 className="w-5 h-5 text-primary" />
