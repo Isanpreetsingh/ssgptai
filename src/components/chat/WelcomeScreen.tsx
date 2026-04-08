@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video } from 'lucide-react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 
 interface WelcomeScreenProps {
   onSendMessage: (message: string) => void;
@@ -14,13 +14,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ container: scrollRef });
 
-  // Parallax transforms at different speeds
-  const yBlob1 = useTransform(scrollYProgress, [0, 1], [0, -120]);
-  const yBlob2 = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const yGrid = useTransform(scrollYProgress, [0, 1], [0, -40]);
-  const yCards = useTransform(scrollYProgress, [0, 1], [0, -60]);
-  const yHero = useTransform(scrollYProgress, [0, 1], [0, -30]);
-  const yFeatures = useTransform(scrollYProgress, [0, 1], [0, -15]);
+  // Smooth spring config for buttery parallax
+  const springConfig = { stiffness: 50, damping: 30, mass: 1 };
+  const smoothProgress = useSpring(scrollYProgress, springConfig);
+
+  // Parallax transforms at different speeds with heavy dampening
+  const yBlob1 = useTransform(smoothProgress, [0, 1], [0, -120]);
+  const yBlob2 = useTransform(smoothProgress, [0, 1], [0, -80]);
+  const yGrid = useTransform(smoothProgress, [0, 1], [0, -40]);
+  const yCards = useTransform(smoothProgress, [0, 1], [0, -60]);
+  const yHero = useTransform(smoothProgress, [0, 1], [0, -30]);
+  const yFeatures = useTransform(smoothProgress, [0, 1], [0, -15]);
 
   const allPrompts = [
     "Explain quantum computing simply",

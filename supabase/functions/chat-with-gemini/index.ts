@@ -7,13 +7,11 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Verify authentication
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(
@@ -24,7 +22,6 @@ serve(async (req) => {
 
     const { message, conversationHistory = [], customization = null, documentContext = null, isReturningUser = false, personalityMode = 'normal' } = await req.json();
     
-    // Validate inputs
     if (!message || typeof message !== 'string') {
       return new Response(
         JSON.stringify({ error: 'Invalid request' }),
@@ -46,15 +43,15 @@ serve(async (req) => {
       );
     }
 
-    // Log if document context is provided
     if (documentContext) {
       console.log(`Document context provided: ${documentContext.fileName} (${documentContext.content?.length || 0} chars)`);
     }
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
 
-    if (!geminiApiKey && !openaiApiKey) {
+    if (!geminiApiKey && !lovableApiKey && !openaiApiKey) {
       console.error('Configuration error: No AI API keys available');
       return new Response(
         JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
@@ -62,14 +59,12 @@ serve(async (req) => {
       );
     }
 
-    // Build current date/time for real-time awareness
     const now = new Date();
     const dateTimeStr = now.toLocaleString('en-US', { 
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata', timeZoneName: 'short'
     });
 
-    // Build system message with customization
     let systemMessage = `You are SSGPT, a large language model trained by Sanpreet Singh. 
 
 CURRENT DATE AND TIME: ${dateTimeStr}
@@ -99,7 +94,6 @@ When someone asks who you are, respond: "I am SSGPT a large language model, trai
 
 When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.`;
 
-    // Apply personality mode instructions
     const modeInstructions: Record<string, string> = {
       normal: '',
       bestfriend: `\n\nPERSONALITY MODE: BEST FRIEND
@@ -141,12 +135,10 @@ When asked what powers you, say "I am powered by Sanpreet Singh". Only mention t
 
     systemMessage += modeInstructions[personalityMode] || '';
     
-    // Add returning user context
     if (isReturningUser) {
       systemMessage += `\n\nIMPORTANT: This user is returning after a previous session. Start your response with a warm, brief acknowledgment like "Welcome back!" or "Good to see you again!" before addressing their message.`;
     }
     
-    // Add document context if available
     if (documentContext && documentContext.content) {
       systemMessage += `\n\n=== DOCUMENT CONTEXT ===
 The user has uploaded a document named "${documentContext.fileName}". Use this document content to answer their questions accurately and helpfully. Always reference the document when answering questions about it.
@@ -157,7 +149,6 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
 === END OF DOCUMENT ===`;
     }
     
-    // Add customization if available
     if (customization && customization.enableForNewChats) {
       if (customization.nickname) {
         systemMessage += ` The user prefers to be called "${customization.nickname}".`;
@@ -170,46 +161,52 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       }
     }
 
-    const contents = [{
-      role: 'user',
-      parts: [{ text: systemMessage }]
-    }, {
-      role: 'model',
-      parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity. I will also consider any customization preferences provided.' }]
-    }];
-
-    // Format conversation history for Gemini
-    const historyContents = conversationHistory
+    // Format history for OpenAI-compatible APIs
+    const formattedHistory = conversationHistory
       .filter((msg: any) => msg?.role && msg?.content)
       .slice(-10)
       .map((msg: any) => ({
-        role: msg.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: String(msg.content).substring(0, 10000) }]
+        role: msg.role === 'assistant' ? 'assistant' : 'user',
+        content: String(msg.content).substring(0, 10000)
       }));
 
-    // Add conversation history
-    contents.push(...historyContents);
-
-    // Add the current message
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }]
-    });
+    const openaiMessages = [
+      { role: 'system', content: systemMessage },
+      ...formattedHistory,
+      { role: 'user', content: message }
+    ];
 
     let generatedText = '';
 
-    // Try Gemini first if available
+    // Strategy 1: Try Gemini API directly
     if (geminiApiKey) {
-      const models = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-pro'];
-      let geminiSuccess = false;
+      const contents = [{
+        role: 'user',
+        parts: [{ text: systemMessage }]
+      }, {
+        role: 'model',
+        parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity. I will also consider any customization preferences provided.' }]
+      }];
+
+      const historyContents = conversationHistory
+        .filter((msg: any) => msg?.role && msg?.content)
+        .slice(-10)
+        .map((msg: any) => ({
+          role: msg.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: String(msg.content).substring(0, 10000) }]
+        }));
+
+      contents.push(...historyContents);
+      contents.push({ role: 'user', parts: [{ text: message }] });
+
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
 
       for (const model of models) {
         try {
+          console.log(`Trying Gemini model: ${model}`);
           const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents,
               generationConfig: {
@@ -219,22 +216,10 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
                 maxOutputTokens: 2048,
               },
               safetySettings: [
-                {
-                  category: "HARM_CATEGORY_HARASSMENT",
-                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                  category: "HARM_CATEGORY_HATE_SPEECH",
-                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                  category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                  category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-                  threshold: "BLOCK_MEDIUM_AND_ABOVE"
-                }
+                { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
               ]
             }),
           });
@@ -243,43 +228,65 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
             const data = await response.json();
             generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
             if (generatedText) {
-              geminiSuccess = true;
-              break;
+              console.log(`Gemini ${model} succeeded`);
+              return new Response(JSON.stringify({ response: generatedText }), {
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+              });
             }
-          } else if (response.status !== 503) {
-            // For non-503 errors, don't try other models
-            console.error(`AI service error: ${response.status}`);
-            break;
+          } else {
+            const errText = await response.text();
+            console.error(`Gemini ${model} failed (${response.status}): ${errText.substring(0, 200)}`);
+            if (response.status !== 503 && response.status !== 429) break;
           }
         } catch (error) {
-          console.error(`Error with model:`, error);
+          console.error(`Gemini ${model} error:`, error);
           continue;
         }
       }
+    }
 
-      if (geminiSuccess) {
-        return new Response(JSON.stringify({ response: generatedText }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    // Strategy 2: Try Lovable AI Gateway
+    if (lovableApiKey) {
+      try {
+        console.log('Trying Lovable AI Gateway...');
+        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${lovableApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-3-flash-preview',
+            messages: openaiMessages,
+          }),
         });
+
+        if (response.ok) {
+          const data = await response.json();
+          generatedText = data.choices?.[0]?.message?.content || '';
+          if (generatedText) {
+            console.log('Lovable AI Gateway succeeded');
+            return new Response(JSON.stringify({ response: generatedText }), {
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+        } else if (response.status === 429) {
+          console.error('Lovable AI rate limited');
+        } else if (response.status === 402) {
+          console.error('Lovable AI credits exhausted');
+        } else {
+          const errText = await response.text();
+          console.error(`Lovable AI Gateway error (${response.status}): ${errText.substring(0, 200)}`);
+        }
+      } catch (error) {
+        console.error('Lovable AI Gateway error:', error);
       }
     }
 
-    // Fallback to OpenAI if Gemini failed or not available
+    // Strategy 3: Fallback to OpenAI
     if (openaiApiKey) {
-      // Format conversation history for OpenAI
-      const messages = [
-        { role: 'system', content: systemMessage },
-        ...conversationHistory
-          .filter((msg: any) => msg?.role && msg?.content)
-          .slice(-10)
-          .map((msg: any) => ({
-            role: msg.role === 'assistant' ? 'assistant' : 'user',
-            content: String(msg.content).substring(0, 10000)
-          })),
-        { role: 'user', content: message }
-      ];
-
       try {
+        console.log('Trying OpenAI fallback...');
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -288,7 +295,7 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
           },
           body: JSON.stringify({
             model: 'gpt-4o-mini',
-            messages,
+            messages: openaiMessages,
             temperature: 0.7,
             max_tokens: 2048,
           }),
@@ -297,8 +304,8 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
         if (response.ok) {
           const data = await response.json();
           generatedText = data.choices?.[0]?.message?.content || '';
-          
           if (generatedText) {
+            console.log('OpenAI succeeded');
             return new Response(JSON.stringify({ response: generatedText }), {
               headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             });
@@ -316,7 +323,8 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       }
     }
 
-    // If all services failed
+    // All services failed
+    console.error('All AI services failed');
     return new Response(
       JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 }

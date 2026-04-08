@@ -61,8 +61,9 @@ const Gallery: React.FC = () => {
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute w-[600px] h-[600px] rounded-full bg-primary/5 blur-[150px] top-[-15%] right-[-10%]" />
-        <div className="absolute w-[400px] h-[400px] rounded-full bg-purple-500/5 blur-[120px] bottom-[-10%] left-[-10%]" />
+        <div className="absolute w-[600px] h-[600px] rounded-full blur-[150px] opacity-[0.07] dark:opacity-[0.12]" style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-15%', right: '-10%' }} />
+        <div className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-[0.05] dark:opacity-[0.08]" style={{ background: 'radial-gradient(circle, hsl(270 80% 62%) 0%, transparent 70%)', bottom: '-10%', left: '-10%' }} />
+        <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
       </div>
 
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
@@ -110,7 +111,7 @@ const Gallery: React.FC = () => {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: i * 0.03 }}
-                className="group relative rounded-2xl border border-border/30 bg-card/60 backdrop-blur-xl overflow-hidden cursor-pointer"
+                className="group relative rounded-2xl border border-border/20 bg-card/40 dark:bg-card/30 backdrop-blur-xl overflow-hidden cursor-pointer hover:border-primary/30 hover:shadow-[0_0_30px_hsl(var(--primary)/0.1)] transition-all duration-300"
                 onClick={() => setSelectedItem(item)}
               >
                 {item.type === 'image' ? (
