@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
@@ -181,6 +181,7 @@ const ChatInterface: React.FC = () => {
             hasDocumentContext={!!currentDocumentContext}
             documentName={currentDocumentContext?.fileName}
             onClearDocument={clearDocumentContext}
+            isDeepThinking={(localStorage.getItem('ssgpt-model') || 'pulse') === 'thinking'}
           />
         </div>
       </div>

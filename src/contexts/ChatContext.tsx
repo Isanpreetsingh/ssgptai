@@ -365,8 +365,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       // Check if this is the first message in a new session (no prior messages in this conversation)
       const isFirstMessageInSession = state.currentMessages.length === 0 && state.conversations.length > 0;
       
-      // Get personality mode from localStorage
+      // Get personality mode and model from localStorage
       const personalityMode = (localStorage.getItem('ssgpt-personality-mode') || 'normal') as PersonalityMode;
+      const modelId = localStorage.getItem('ssgpt-model') || 'pulse';
 
       const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
         body: {
@@ -374,6 +375,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
           conversationHistory,
           customization,
           personalityMode,
+          modelId,
           documentContext: documentContext ? {
             fileName: documentContext.fileName,
             content: documentContext.content
