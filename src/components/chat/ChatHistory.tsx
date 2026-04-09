@@ -429,6 +429,15 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
               <Settings className="h-3.5 w-3.5" />
               {sidebarOpen && "Settings"}
             </Button>
+
+            {/* Founder Signature */}
+            {sidebarOpen && (
+              <div className="pt-2 border-t border-sidebar-border/30">
+                <p className="text-[10px] text-muted-foreground/40 text-center transition-all duration-300 hover:text-primary/60 hover:drop-shadow-[0_0_6px_hsl(var(--primary)/0.3)] cursor-default select-none">
+                  Powered by Sanpreet Singh
+                </p>
+              </div>
+            )}
           </div>
         </SidebarGroup>
       </SidebarContent>
