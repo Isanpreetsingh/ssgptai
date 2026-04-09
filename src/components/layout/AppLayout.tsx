@@ -181,6 +181,7 @@ const ChatInterface: React.FC = () => {
             hasDocumentContext={!!currentDocumentContext}
             documentName={currentDocumentContext?.fileName}
             onClearDocument={clearDocumentContext}
+            isDeepThinking={(localStorage.getItem('ssgpt-model') || 'pulse') === 'thinking'}
           />
         </div>
       </div>
