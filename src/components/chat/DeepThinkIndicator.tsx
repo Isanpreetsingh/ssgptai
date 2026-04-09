@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 const thinkingMessages = [
   "Judging your prompt...",
@@ -34,45 +35,26 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
 
   return (
     <div className="flex w-full gap-3 p-4 animate-fade-in relative">
-      {/* Liquid glass perimeter glow — only for Deep Thinking */}
-      {isDeepThinking && (
-        <div className="absolute inset-0 pointer-events-none">
-          <motion.div
-            className="absolute inset-0 rounded-2xl"
-            style={{
-              background: 'linear-gradient(90deg, transparent, hsl(38 92% 50% / 0.2), hsl(45 93% 47% / 0.15), transparent)',
-              backgroundSize: '300% 100%',
-            }}
-            animate={{ backgroundPosition: ['0% 0%', '100% 0%', '0% 0%'] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="absolute inset-0 rounded-2xl border-2 border-amber-500/30"
-            animate={{ opacity: [0.2, 0.8, 0.2] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
-      )}
-
-      {/* Standard subtle glow */}
-      {!isDeepThinking && (
-        <div className="absolute inset-0 pointer-events-none">
-          <motion.div
-            className="absolute inset-0 rounded-2xl"
-            style={{
-              background: 'linear-gradient(90deg, transparent, hsl(38 92% 50% / 0.1), transparent)',
-              backgroundSize: '300% 100%',
-            }}
-            animate={{ backgroundPosition: ['0% 0%', '100% 0%', '0% 0%'] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="absolute inset-0 rounded-2xl border border-amber-500/15"
-            animate={{ opacity: [0.3, 0.6, 0.3] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
-      )}
+      {/* Liquid glass perimeter glow */}
+      <div className="absolute inset-0 pointer-events-none">
+        <motion.div
+          className="absolute inset-0 rounded-2xl"
+          style={{
+            background: `linear-gradient(90deg, transparent, hsl(38 92% 50% / ${isDeepThinking ? 0.2 : 0.1}), transparent)`,
+            backgroundSize: '300% 100%',
+          }}
+          animate={{ backgroundPosition: ['0% 0%', '100% 0%', '0% 0%'] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className={cn(
+            "absolute inset-0 rounded-2xl",
+            isDeepThinking ? "border-2 border-amber-500/30" : "border border-amber-500/15"
+          )}
+          animate={{ opacity: isDeepThinking ? [0.2, 0.8, 0.2] : [0.3, 0.6, 0.3] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </div>
 
       <div className="relative">
         <motion.img
@@ -92,9 +74,7 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
 
       <div className="flex-1 max-w-3xl mr-12">
         <motion.div
-          className={cn(
-            "rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat relative overflow-hidden",
-          )}
+          className="rounded-2xl px-4 py-3 bg-chat-bubble-assistant shadow-chat relative overflow-hidden"
           animate={{
             boxShadow: isDeepThinking
               ? [
@@ -110,7 +90,6 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
           }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
         >
-          {/* Liquid glass sweep */}
           <motion.div
             className="absolute inset-0 pointer-events-none"
             style={{
@@ -128,9 +107,7 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
                   key={i}
                   className="w-2.5 h-2.5 rounded-full"
                   style={{
-                    background: isDeepThinking
-                      ? 'linear-gradient(135deg, hsl(38 92% 55%), hsl(45 93% 50%))'
-                      : 'linear-gradient(135deg, hsl(38 92% 50%), hsl(45 93% 47%))',
+                    background: 'linear-gradient(135deg, hsl(38 92% 50%), hsl(45 93% 47%))',
                   }}
                   animate={{ scale: [1, 1.4, 1], opacity: [0.7, 1, 0.7] }}
                   transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
@@ -152,6 +129,3 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
     </div>
   );
 };
-
-// Need cn import
-import { cn } from '@/lib/utils';

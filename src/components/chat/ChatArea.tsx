@@ -16,6 +16,7 @@ interface ChatAreaProps {
   hasDocumentContext?: boolean;
   documentName?: string;
   onClearDocument?: () => void;
+  isDeepThinking?: boolean;
 }
 export const ChatArea: React.FC<ChatAreaProps> = ({
   messages,
@@ -25,7 +26,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onUploadDocument,
   hasDocumentContext = false,
   documentName,
-  onClearDocument
+  onClearDocument,
+  isDeepThinking = false
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           {messages.map(message => <ChatMessage key={message.id} message={message} onResendWithStyle={handleResendWithStyle} />)}
           
           {/* Loading indicator - Deep Think liquid glass */}
-          {isLoading && <DeepThinkIndicator />}
+          {isLoading && <DeepThinkIndicator isDeepThinking={isDeepThinking} />}
           
           <div ref={bottomRef} />
         </div>
