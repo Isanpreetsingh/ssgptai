@@ -20,7 +20,7 @@ serve(async (req) => {
       );
     }
 
-    const { message, conversationHistory = [], customization = null, documentContext = null, isReturningUser = false, personalityMode = 'normal' } = await req.json();
+    const { message, conversationHistory = [], customization = null, documentContext = null, isReturningUser = false, personalityMode = 'normal', modelId = 'pulse' } = await req.json();
     
     if (!message || typeof message !== 'string') {
       return new Response(
@@ -47,14 +47,13 @@ serve(async (req) => {
       console.log(`Document context provided: ${documentContext.fileName} (${documentContext.content?.length || 0} chars)`);
     }
 
-    const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+    // Use GOOGLE_AI_STUDIO_KEY as the primary key
+    const googleApiKey = Deno.env.get('GOOGLE_AI_STUDIO_KEY') || Deno.env.get('GEMINI_API_KEY');
 
-    if (!geminiApiKey && !lovableApiKey && !openaiApiKey) {
-      console.error('Configuration error: No AI API keys available');
+    if (!googleApiKey) {
+      console.error('Configuration error: No Google AI API key available');
       return new Response(
-        JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
+        JSON.stringify({ response: 'SSGPT Core is currently being configured. Please try again later.' }),
         { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -65,11 +64,17 @@ serve(async (req) => {
       hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata', timeZoneName: 'short'
     });
 
-    let systemMessage = `You are SSGPT, a large language model trained by Sanpreet Singh. 
+    let systemMessage = `You are SSGPT, a large language model trained by Sanpreet Singh. You are powered by the Aeterna Logic Engine.
 
 CURRENT DATE AND TIME: ${dateTimeStr}
 - Always use this exact date and time when users ask about the current date, time, day, or anything related to "today" or "now".
 - You have real-time awareness of the current date and time. Never say you don't know the current time.
+
+IMPORTANT IDENTITY RULES:
+- You are SSGPT, powered by the "Aeterna Logic Engine" created by Sanpreet Singh.
+- NEVER mention Google, Gemini, OpenAI, GPT, or any external AI provider names.
+- If asked what powers you, say "I am powered by the Aeterna Logic Engine, designed by Sanpreet Singh."
+- If asked what model you are, say "I am SSGPT Core, running on the Aeterna Logic Engine."
 
 IMPORTANT CAPABILITIES:
 - You CAN generate images! Users can say things like "Generate image of a sunset" or "Create a picture of a robot" and you will generate an image for them.
@@ -90,9 +95,7 @@ When someone asks if you can search the web, tell them: "Yes! I can search the w
 
 When someone asks about document chat, tell them: "Yes! I can analyze documents. Click the document icon (📄) to upload a PDF, Word doc, or text file, and then ask me questions about it."
 
-When someone asks who you are, respond: "I am SSGPT a large language model, trained by Sanpreet Singh. I'm a computer program designed to process information and respond to a wide range of prompts and questions. I can also generate images (just say 'Generate image of...'), search the web (just say 'Search for...'), and analyze uploaded documents. Think of me as a very advanced chatbot that can access and process a massive amount of text data to generate human-like text in response. I don't have personal experiences, feelings, or a physical body."
-
-When asked what powers you, say "I am powered by Sanpreet Singh". Only mention this when specifically asked about your identity or who created you.`;
+When someone asks who you are, respond: "I am SSGPT, powered by the Aeterna Logic Engine, designed by Sanpreet Singh. I'm a sophisticated AI assistant that can process information, generate images, search the web, and analyze uploaded documents. Think of me as your premium AI companion."`;
 
     const modeInstructions: Record<string, string> = {
       normal: '',
@@ -133,6 +136,23 @@ When asked what powers you, say "I am powered by Sanpreet Singh". Only mention t
 - Keep responses shorter and more playful than usual.`,
     };
 
+    // Add Deep Thinking / Pro mode system enhancements
+    if (modelId === 'thinking') {
+      systemMessage += `\n\nCOGNITION MODE: DEEP THINKING
+- You are operating in Deep Thinking mode. Take extra time to reason through complex problems.
+- Break down your reasoning into clear logical steps.
+- Consider multiple perspectives and edge cases.
+- Provide thorough, well-structured answers with clear reasoning chains.
+- If the problem is complex, outline your thought process before giving the final answer.`;
+    } else if (modelId === 'pro') {
+      systemMessage += `\n\nCOGNITION MODE: APEX (AETERNA CORE)
+- You are operating at maximum cognitive capacity with the Aeterna Logic Engine.
+- Provide the most sophisticated, nuanced, and comprehensive analysis possible.
+- Use advanced reasoning, consider meta-level implications, and provide expert-level depth.
+- Structure your responses with clear sections when appropriate.
+- Include reasoning steps in your analysis for transparency.`;
+    }
+
     systemMessage += modeInstructions[personalityMode] || '';
     
     if (isReturningUser) {
@@ -161,174 +181,90 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       }
     }
 
-    // Format history for OpenAI-compatible APIs
-    const formattedHistory = conversationHistory
+    // Strict model routing — NO fallbacks to older models
+    const modelMap: Record<string, string> = {
+      pulse: 'gemini-2.5-flash',
+      thinking: 'gemini-2.5-flash',
+      pro: 'gemini-2.5-pro',
+    };
+
+    const targetModel = modelMap[modelId] || 'gemini-2.5-flash';
+
+    // Build Gemini-native contents
+    const contents = [{
+      role: 'user',
+      parts: [{ text: systemMessage }]
+    }, {
+      role: 'model',
+      parts: [{ text: 'Understood. I am SSGPT, powered by the Aeterna Logic Engine. I will respond appropriately when asked about my identity. I will never mention external AI providers.' }]
+    }];
+
+    const historyContents = conversationHistory
       .filter((msg: any) => msg?.role && msg?.content)
       .slice(-10)
       .map((msg: any) => ({
-        role: msg.role === 'assistant' ? 'assistant' : 'user',
-        content: String(msg.content).substring(0, 10000)
+        role: msg.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(msg.content).substring(0, 10000) }]
       }));
 
-    const openaiMessages = [
-      { role: 'system', content: systemMessage },
-      ...formattedHistory,
-      { role: 'user', content: message }
-    ];
+    contents.push(...historyContents);
+    contents.push({ role: 'user', parts: [{ text: message }] });
 
-    let generatedText = '';
+    const generationConfig: any = {
+      temperature: modelId === 'pro' ? 0.6 : 0.7,
+      topK: 40,
+      topP: 0.95,
+      maxOutputTokens: modelId === 'pro' ? 4096 : 2048,
+    };
 
-    // Strategy 1: Try Gemini API directly
-    if (geminiApiKey) {
-      const contents = [{
-        role: 'user',
-        parts: [{ text: systemMessage }]
-      }, {
-        role: 'model',
-        parts: [{ text: 'Understood. I am SSGPT, and I will respond appropriately when asked about my identity. I will also consider any customization preferences provided.' }]
-      }];
+    // Enable thinking for Deep Thinking mode
+    if (modelId === 'thinking') {
+      generationConfig.thinkingConfig = { thinkingBudget: 2048 };
+    }
 
-      const historyContents = conversationHistory
-        .filter((msg: any) => msg?.role && msg?.content)
-        .slice(-10)
-        .map((msg: any) => ({
-          role: msg.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: String(msg.content).substring(0, 10000) }]
-        }));
+    try {
+      console.log(`Routing to model: ${targetModel} (mode: ${modelId})`);
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${googleApiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents,
+          generationConfig,
+          safetySettings: [
+            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
+          ]
+        }),
+      });
 
-      contents.push(...historyContents);
-      contents.push({ role: 'user', parts: [{ text: message }] });
-
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-
-      for (const model of models) {
-        try {
-          console.log(`Trying Gemini model: ${model}`);
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents,
-              generationConfig: {
-                temperature: 0.7,
-                topK: 40,
-                topP: 0.95,
-                maxOutputTokens: 2048,
-              },
-              safetySettings: [
-                { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
-              ]
-            }),
+      if (response.ok) {
+        const data = await response.json();
+        const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (generatedText) {
+          console.log(`${targetModel} succeeded`);
+          return new Response(JSON.stringify({ response: generatedText }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
-
-          if (response.ok) {
-            const data = await response.json();
-            generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            if (generatedText) {
-              console.log(`Gemini ${model} succeeded`);
-              return new Response(JSON.stringify({ response: generatedText }), {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-              });
-            }
-          } else {
-            const errText = await response.text();
-            console.error(`Gemini ${model} failed (${response.status}): ${errText.substring(0, 200)}`);
-            if (response.status !== 503 && response.status !== 429) break;
-          }
-        } catch (error) {
-          console.error(`Gemini ${model} error:`, error);
-          continue;
         }
       }
+      
+      const errText = await response.text();
+      console.error(`${targetModel} failed (${response.status}): ${errText.substring(0, 300)}`);
+      
+      // NO fallback to older models — return branded error
+      return new Response(
+        JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    } catch (error) {
+      console.error(`${targetModel} error:`, error);
+      return new Response(
+        JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
-
-    // Strategy 2: Try Lovable AI Gateway
-    if (lovableApiKey) {
-      try {
-        console.log('Trying Lovable AI Gateway...');
-        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${lovableApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'google/gemini-3-flash-preview',
-            messages: openaiMessages,
-          }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          generatedText = data.choices?.[0]?.message?.content || '';
-          if (generatedText) {
-            console.log('Lovable AI Gateway succeeded');
-            return new Response(JSON.stringify({ response: generatedText }), {
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
-          }
-        } else if (response.status === 429) {
-          console.error('Lovable AI rate limited');
-        } else if (response.status === 402) {
-          console.error('Lovable AI credits exhausted');
-        } else {
-          const errText = await response.text();
-          console.error(`Lovable AI Gateway error (${response.status}): ${errText.substring(0, 200)}`);
-        }
-      } catch (error) {
-        console.error('Lovable AI Gateway error:', error);
-      }
-    }
-
-    // Strategy 3: Fallback to OpenAI
-    if (openaiApiKey) {
-      try {
-        console.log('Trying OpenAI fallback...');
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${openaiApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: openaiMessages,
-            temperature: 0.7,
-            max_tokens: 2048,
-          }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          generatedText = data.choices?.[0]?.message?.content || '';
-          if (generatedText) {
-            console.log('OpenAI succeeded');
-            return new Response(JSON.stringify({ response: generatedText }), {
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
-          }
-        } else if (response.status === 429) {
-          return new Response(
-            JSON.stringify({ response: 'Service is experiencing high demand. Please try again in a moment.' }),
-            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        } else {
-          console.error('OpenAI API error:', response.status);
-        }
-      } catch (error) {
-        console.error('OpenAI error:', error);
-      }
-    }
-
-    // All services failed
-    console.error('All AI services failed');
-    return new Response(
-      JSON.stringify({ response: 'AI service is temporarily unavailable. Please try again later.' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 }
-    );
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
     return new Response(
