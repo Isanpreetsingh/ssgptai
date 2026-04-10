@@ -1,16 +1,14 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Sparkles, Clapperboard, Loader2, Video, Film, Monitor, Smartphone } from 'lucide-react';
+import { ArrowLeft, Sparkles, Clapperboard, Loader2, Monitor, Smartphone } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useVideoCredits } from '@/hooks/useVideoCredits';
 import { useToast } from '@/hooks/use-toast';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { ProBadge } from '@/components/chat/ProBadge';
 import { cn } from '@/lib/utils';
 
 const sseStatuses: Record<string, { color: string; text: string }> = {
