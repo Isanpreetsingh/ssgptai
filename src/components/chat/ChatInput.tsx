@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Send, Loader2, FileText, X, Plus, Mic } from 'lucide-react';
+import { Send, Loader2, FileText, X, Plus, Mic, Camera } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
 import { VibePresets } from './VibePresets';
 import { ModelSelector } from './ModelSelector';
+import { RealityCheckModal } from './RealityCheckModal';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -32,6 +33,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [message, setMessage] = useState('');
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showVoiceConversation, setShowVoiceConversation] = useState(false);
+  const [showRealityCheck, setShowRealityCheck] = useState(false);
   const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
   const [vibePrompt, setVibePrompt] = useState('');
   const [selectedModel, setSelectedModel] = useState<'pulse' | 'thinking' | 'pro'>(
@@ -197,6 +199,21 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             <span className="absolute -top-6 right-4 text-xs text-muted-foreground">{message.length}/2000</span>
           )}
 
+          {/* Reality Check Button */}
+          <button
+            type="button"
+            disabled={isLoading || disabled}
+            onClick={() => setShowRealityCheck(true)}
+            className={cn(
+              "flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center",
+              "text-red-500/70 hover:text-red-500 hover:bg-red-500/10",
+              "transition-all duration-200"
+            )}
+            title="Reality Check"
+          >
+            <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
+          </button>
+
           {/* Voice / Mic Button */}
           <button
             type="button"
@@ -235,6 +252,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       </p>
 
       <VoiceConversation open={showVoiceConversation} onOpenChange={setShowVoiceConversation} />
+      <RealityCheckModal open={showRealityCheck} onOpenChange={setShowRealityCheck} />
     </div>
   );
 };

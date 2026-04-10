@@ -1,9 +1,12 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video } from 'lucide-react';
+import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video, Swords } from 'lucide-react';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { DailyHustleBanner } from './DailyHustleBanner';
+import { WarRoomLauncher } from './WarRoomLauncher';
+import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
 
 interface WelcomeScreenProps {
   onSendMessage: (message: string) => void;
@@ -11,6 +14,7 @@ interface WelcomeScreenProps {
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) => {
   const navigate = useNavigate();
+  const [warRoomOpen, setWarRoomOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ container: scrollRef });
 
@@ -206,6 +210,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           ))}
         </motion.div>
 
+        {/* Daily Hustle Banner */}
+        <FeatureErrorBoundary name="DailyHustle">
+          <DailyHustleBanner className="w-full px-2 sm:px-0" />
+        </FeatureErrorBoundary>
+
         {/* Video Studio Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -237,12 +246,64 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
           </div>
         </motion.div>
 
+        {/* Chain Reaction Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.95 }}
+          whileHover={{ scale: 1.01, y: -2 }}
+          onClick={() => navigate('/chain-reaction')}
+          className="w-full px-2 sm:px-0 cursor-pointer"
+        >
+          <div className="relative rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-red-500/5 to-amber-500/10 backdrop-blur-xl p-5 overflow-hidden">
+            <div className="relative flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(245,158,11,0.3)]">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground">Chain Reaction</h3>
+                  <Badge className="bg-gradient-to-r from-amber-500 to-red-500 text-white text-[9px] px-2 py-0 animate-pulse">NEW</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">Concept → Image → Video in one click</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-amber-400 flex-shrink-0" />
+            </div>
+          </div>
+        </motion.div>
+
+        {/* War Room Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1 }}
+          whileHover={{ scale: 1.01, y: -2 }}
+          onClick={() => setWarRoomOpen(true)}
+          className="w-full px-2 sm:px-0 cursor-pointer"
+        >
+          <div className="relative rounded-2xl border border-red-500/20 bg-gradient-to-r from-red-500/10 via-orange-500/5 to-red-500/10 backdrop-blur-xl p-5 overflow-hidden">
+            <div className="relative flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(239,68,68,0.3)]">
+                <Swords className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground">War Room</h3>
+                  <Badge className="bg-gradient-to-r from-red-500 to-orange-500 text-white text-[9px] px-2 py-0">AETERNA</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">Multiplayer AI strategy sessions</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-red-400 flex-shrink-0" />
+            </div>
+          </div>
+        </motion.div>
+
         {/* Suggested Prompts */}
         <motion.div
           className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-2 sm:px-0"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1 }}
+          transition={{ delay: 1.1 }}
         >
           {suggestedPrompts.map((prompt, index) => (
             <motion.div
@@ -261,6 +322,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
             </motion.div>
           ))}
         </motion.div>
+
+        <WarRoomLauncher open={warRoomOpen} onOpenChange={setWarRoomOpen} />
       </motion.div>
     </div>
   );
