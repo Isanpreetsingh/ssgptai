@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_hustles: {
+        Row: {
+          created_at: string
+          generated_at: string
+          id: string
+          is_read: boolean
+          strategies: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          generated_at?: string
+          id?: string
+          is_read?: boolean
+          strategies?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          generated_at?: string
+          id?: string
+          is_read?: boolean
+          strategies?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_submissions: {
         Row: {
           amount: number
@@ -296,6 +323,109 @@ export type Database = {
           updated_at?: string
           user_id?: string
           video_credits?: number
+        }
+        Relationships: []
+      }
+      war_room_messages: {
+        Row: {
+          content: string
+          created_at: string
+          display_name: string
+          id: string
+          is_ai: boolean
+          room_id: string
+          user_id: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_ai?: boolean
+          room_id: string
+          user_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_ai?: boolean
+          room_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "war_room_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "war_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      war_room_participants: {
+        Row: {
+          display_name: string
+          id: string
+          joined_at: string
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          display_name?: string
+          id?: string
+          joined_at?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          display_name?: string
+          id?: string
+          joined_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "war_room_participants_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "war_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      war_rooms: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          max_participants: number
+          name: string
+          owner_id: string
+          room_code: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_participants?: number
+          name?: string
+          owner_id: string
+          room_code: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_participants?: number
+          name?: string
+          owner_id?: string
+          room_code?: string
+          updated_at?: string
         }
         Relationships: []
       }
