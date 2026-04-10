@@ -26,6 +26,9 @@ import HallOfShame from "./pages/HallOfShame";
 import Leaderboard from "./pages/Leaderboard";
 import VideoStudio from "./pages/VideoStudio";
 import Gallery from "./pages/Gallery";
+import WarRoom from "./pages/WarRoom";
+import ChainReactionStudio from "./pages/ChainReactionStudio";
+import { FeatureErrorBoundary } from "./components/ui/FeatureErrorBoundary";
 
 const queryClient = new QueryClient();
 
@@ -91,6 +94,20 @@ const App = () => (
               <Route path="/gallery" element={
                 <ProtectedRoute>
                   <Gallery />
+                </ProtectedRoute>
+              } />
+              <Route path="/war-room/:roomCode" element={
+                <ProtectedRoute>
+                  <FeatureErrorBoundary name="WarRoom">
+                    <WarRoom />
+                  </FeatureErrorBoundary>
+                </ProtectedRoute>
+              } />
+              <Route path="/chain-reaction" element={
+                <ProtectedRoute>
+                  <FeatureErrorBoundary name="ChainReaction">
+                    <ChainReactionStudio />
+                  </FeatureErrorBoundary>
                 </ProtectedRoute>
               } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
