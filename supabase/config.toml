@@ -21,3 +21,14 @@ verify_jwt = false
 [functions.generate-video]
 verify_jwt = true
 
+[functions.chain-reaction-pipeline]
+verify_jwt = true
+
+[functions.reality-check]
+verify_jwt = true
+
+[functions.war-room-ai]
+verify_jwt = true
+
+[functions.auto-hustle]
+verify_jwt = false
