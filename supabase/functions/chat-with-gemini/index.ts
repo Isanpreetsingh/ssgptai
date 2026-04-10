@@ -183,12 +183,12 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
 
     // Strict model routing — NO fallbacks to older models
     const modelMap: Record<string, string> = {
-      pulse: 'gemini-2.5-flash',
-      thinking: 'gemini-2.5-flash',
-      pro: 'gemini-2.5-pro',
+      pulse: 'gemini-3.1-flash',
+      thinking: 'gemini-3.1-flash',
+      pro: 'gemini-3.1-pro',
     };
 
-    const targetModel = modelMap[modelId] || 'gemini-2.5-flash';
+    const targetModel = modelMap[modelId] || 'gemini-3.1-flash';
 
     // Build Gemini-native contents
     const contents = [{
@@ -241,28 +241,39 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
 
       if (response.ok) {
         const data = await response.json();
-        const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        // Handle thinking model responses that may have multiple parts
+        const candidate = data.candidates?.[0];
+        let generatedText = '';
+        if (candidate?.content?.parts) {
+          for (const part of candidate.content.parts) {
+            if (part.text) {
+              generatedText = part.text;
+            }
+          }
+        }
         if (generatedText) {
           console.log(`${targetModel} succeeded`);
           return new Response(JSON.stringify({ response: generatedText }), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
+        // Model returned empty — treat as soft failure
+        console.error(`${targetModel} returned empty response`);
+      } else {
+        const errText = await response.text();
+        console.error(`${targetModel} failed (${response.status}): ${errText.substring(0, 500)}`);
       }
       
-      const errText = await response.text();
-      console.error(`${targetModel} failed (${response.status}): ${errText.substring(0, 300)}`);
-      
-      // NO fallback to older models — return branded error
+      // NO fallback — return branded error with 200 so client can read it
       return new Response(
         JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     } catch (error) {
       console.error(`${targetModel} error:`, error);
       return new Response(
         JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
   } catch (error) {
