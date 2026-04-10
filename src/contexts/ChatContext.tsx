@@ -385,7 +385,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       });
 
       if (error) {
-        throw new Error('AI service is temporarily unavailable');
+        // Use the response message if available, otherwise generic error
+        const errMsg = data?.response || 'SSGPT Core is currently overclocked. Please try again in a moment.';
+        throw new Error(errMsg);
       }
 
       const assistantMessage: Message = {
