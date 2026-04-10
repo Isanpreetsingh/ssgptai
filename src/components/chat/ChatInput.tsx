@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Send, Loader2, FileText, X, Plus, Mic } from 'lucide-react';
+import { Send, Loader2, FileText, X, Plus, Mic, Camera } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VoiceConversation } from './VoiceConversation';
 import { PersonalityModeSelector } from './PersonalityModeSelector';
 import { VibePresets } from './VibePresets';
 import { ModelSelector } from './ModelSelector';
+import { RealityCheckModal } from './RealityCheckModal';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -32,6 +33,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [message, setMessage] = useState('');
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showVoiceConversation, setShowVoiceConversation] = useState(false);
+  const [showRealityCheck, setShowRealityCheck] = useState(false);
   const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
   const [vibePrompt, setVibePrompt] = useState('');
   const [selectedModel, setSelectedModel] = useState<'pulse' | 'thinking' | 'pro'>(
