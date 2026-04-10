@@ -39,7 +39,7 @@ export const WarRoomLauncher: React.FC<WarRoomLauncherProps> = ({ open, onOpenCh
 
     try {
       const code = generateCode();
-      const { data, error } = await supabase.from('war_rooms').insert({
+      const { error } = await supabase.from('war_rooms').insert({
         room_code: code,
         name: roomName.trim() || 'War Room',
         owner_id: user.id,

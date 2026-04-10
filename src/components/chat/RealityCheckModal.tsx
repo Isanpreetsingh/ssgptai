@@ -91,16 +91,14 @@ export const RealityCheckModal: React.FC<RealityCheckModalProps> = ({ open, onOp
 
         <div className="space-y-4">
           {!imagePreview ? (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+            <div
               className="border-2 border-dashed border-red-500/30 rounded-2xl p-12 text-center cursor-pointer hover:border-red-500/50 transition-colors"
               onClick={() => fileInputRef.current?.click()}
             >
               <Camera className="w-12 h-12 mx-auto text-red-500/50 mb-4" />
               <p className="text-sm font-medium text-foreground">Drop your screenshot here</p>
               <p className="text-xs text-muted-foreground mt-1">Bank accounts, screen time, texts — we'll roast it all</p>
-            </motion.div>
+            </div>
           ) : (
             <div className="space-y-4">
               {/* Citation Card */}

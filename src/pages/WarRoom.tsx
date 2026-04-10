@@ -29,7 +29,6 @@ const WarRoom: React.FC = () => {
   const { roomCode } = useParams<{ roomCode: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { plan } = useSubscription();
   const { toast } = useToast();
 
   const [roomId, setRoomId] = useState<string | null>(null);
