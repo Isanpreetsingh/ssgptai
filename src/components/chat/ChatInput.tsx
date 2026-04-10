@@ -199,6 +199,21 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             <span className="absolute -top-6 right-4 text-xs text-muted-foreground">{message.length}/2000</span>
           )}
 
+          {/* Reality Check Button */}
+          <button
+            type="button"
+            disabled={isLoading || disabled}
+            onClick={() => setShowRealityCheck(true)}
+            className={cn(
+              "flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center",
+              "text-red-500/70 hover:text-red-500 hover:bg-red-500/10",
+              "transition-all duration-200"
+            )}
+            title="Reality Check"
+          >
+            <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
+          </button>
+
           {/* Voice / Mic Button */}
           <button
             type="button"
@@ -237,6 +252,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       </p>
 
       <VoiceConversation open={showVoiceConversation} onOpenChange={setShowVoiceConversation} />
+      <RealityCheckModal open={showRealityCheck} onOpenChange={setShowRealityCheck} />
     </div>
   );
 };
