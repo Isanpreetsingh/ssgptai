@@ -1,18 +1,73 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const VIDEO_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260217_030345_246c0224-10a4-422c-b324-070b7c0eceda.mp4';
 
-const navLinks = [
-  { label: 'Capabilities' },
-  { label: 'Motion Vault' },
-  { label: 'Pro Tier' },
-  { label: 'Resources' },
+interface DropdownItem {
+  label: string;
+  href: string;
+}
+
+const capabilitiesItems: DropdownItem[] = [
+  { label: 'Smart AI', href: '/' },
+  { label: 'Video Studio', href: '/video-studio' },
+  { label: 'Code Engine', href: '/chain-reaction' },
 ];
+
+const resourcesItems: DropdownItem[] = [
+  { label: 'Documentation', href: '/about' },
+  { label: 'API Access', href: '/about' },
+  { label: 'Community', href: '/contact' },
+];
+
+interface NavDropdownProps {
+  label: string;
+  items: DropdownItem[];
+}
+
+const NavDropdown: React.FC<NavDropdownProps> = ({ label, items }) => {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button className="flex items-center gap-[14px] text-white/70 text-sm font-medium hover:text-white transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.3)] py-2">
+        {label}
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            className="absolute top-full left-0 mt-2 min-w-[200px] rounded-xl border border-white/10 bg-black/40 backdrop-blur-xl p-2 z-50"
+            style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => { navigate(item.href); setOpen(false); }}
+                className="w-full text-left px-4 py-2.5 rounded-lg text-sm text-white/70 font-medium hover:text-white hover:bg-white/10 transition-all duration-200"
+              >
+                {item.label}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
 
 const Landing: React.FC = () => {
   const navigate = useNavigate();
@@ -59,20 +114,25 @@ const Landing: React.FC = () => {
         <nav className="flex items-center justify-between px-6 sm:px-8 lg:px-[120px] py-5">
           {/* Left */}
           <div className="flex items-center gap-3">
-            <span className="text-white font-semibold" style={{ fontSize: 25 }}>SSGPT</span>
+            <Link to="/" className="text-white font-semibold hover:opacity-90 transition-opacity" style={{ fontSize: 25 }}>SSGPT</Link>
             <span className="hidden md:inline text-white/40 text-xs font-medium">Powered by Sanpreet Singh</span>
             
             {/* Nav links */}
             <div className="hidden lg:flex items-center ml-8 gap-[30px]">
-              {navLinks.map((link) => (
-                <button
-                  key={link.label}
-                  className="flex items-center gap-[14px] text-white text-sm font-medium hover:text-white/80 transition-colors"
-                >
-                  {link.label}
-                  <ChevronDown className="w-3.5 h-3.5 text-white" />
-                </button>
-              ))}
+              <NavDropdown label="Capabilities" items={capabilitiesItems} />
+              <Link
+                to="/gallery"
+                className="flex items-center gap-[14px] text-white/70 text-sm font-medium hover:text-white transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.3)] py-2"
+              >
+                Motion Vault
+              </Link>
+              <Link
+                to="/upgrade"
+                className="flex items-center gap-[14px] text-white/70 text-sm font-medium hover:text-white transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.3)] py-2"
+              >
+                Pro Tier
+              </Link>
+              <NavDropdown label="Resources" items={resourcesItems} />
             </div>
           </div>
 

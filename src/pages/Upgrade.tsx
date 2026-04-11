@@ -1,17 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Crown, Zap, Upload, Loader2,
-  CheckCircle2, Tag, Diamond, CreditCard, Star
+  CheckCircle2, Tag, Diamond, CreditCard, Star, Sparkles
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVideoCredits } from "@/hooks/useVideoCredits";
 import { useToast } from "@/hooks/use-toast";
+import Hls from "hls.js";
 import fampayQr599 from "@/assets/fampay-qr.png";
 import fampayQr400 from "@/assets/fampay-qr-400.png";
 import fampayQr1199 from "@/assets/fampay-qr-1199.png";
@@ -21,12 +22,35 @@ import fampayQr299 from "@/assets/fampay-qr-299.jpeg";
 type SelectedTier = 'pro' | 'aeterna' | null;
 type RefillOption = '2clips' | '5clips' | null;
 
+const HLS_URL = "https://stream.mux.com/s8pMcOvMQXc4GD6AX4e1o01xFogFxipmuKltNfSYza0200.m3u8";
+
+// Split text animation component
+const SplitText: React.FC<{ text: string; delay?: number; className?: string; style?: React.CSSProperties }> = ({ text, delay = 0, className, style }) => {
+  const words = text.split(' ');
+  return (
+    <span className={className} style={style}>
+      {words.map((word, i) => (
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, filter: 'blur(8px)', y: 10 }}
+          animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+          transition={{ delay: delay + i * 0.08, duration: 0.5 }}
+          className="inline-block mr-[0.3em]"
+        >
+          {word}
+        </motion.span>
+      ))}
+    </span>
+  );
+};
+
 const Upgrade: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { plan } = useSubscription();
   const { extraCredits } = useVideoCredits();
   const { toast } = useToast();
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const [selectedTier, setSelectedTier] = useState<SelectedTier>(null);
   const [selectedRefill, setSelectedRefill] = useState<RefillOption>(null);
@@ -36,8 +60,28 @@ const Upgrade: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
+  const [showTiers, setShowTiers] = useState(false);
 
   const isAeterna = plan === 'aeterna';
+
+  // HLS video setup
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true });
+      hls.loadSource(HLS_URL);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+      });
+      return () => hls.destroy();
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = HLS_URL;
+      video.play().catch(() => {});
+    }
+  }, []);
 
   const handleApplyCoupon = () => {
     if (couponCode.trim().toUpperCase() === "FAMILY") {
@@ -95,89 +139,30 @@ const Upgrade: React.FC = () => {
     }
   };
 
-  if (isAeterna) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-4">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(139,92,246,0.4)]">
-            <Diamond className="w-10 h-10 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold">You're Aeterna! 💎</h1>
-          <p className="text-muted-foreground">Maximum power. Clean videos. No limits.</p>
-          <Button onClick={() => navigate("/")} className="rounded-full">Back to Chat</Button>
-        </motion.div>
-      </div>
-    );
-  }
-
-  // Pro users skip to Aeterna upgrade + refill options (no "Already Subscribed" block)
-  const isProNotAeterna = plan === 'pro';
-
   const showPaymentFlow = selectedTier || selectedRefill;
 
-  return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute w-[600px] h-[600px] rounded-full blur-[150px] opacity-[0.07] dark:opacity-[0.12]" style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)', top: '-15%', right: '-10%' }} />
-        <div className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-[0.05] dark:opacity-[0.08]" style={{ background: 'radial-gradient(circle, hsl(270 80% 62%) 0%, transparent 70%)', bottom: '-10%', left: '-10%' }} />
-        <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
-      </div>
+  // If showing payment flow or tier comparison, render the legacy payment UI
+  if (showPaymentFlow || showTiers) {
+    return (
+      <div className="min-h-screen relative overflow-hidden" style={{ background: '#070612', fontFamily: "'General Sans', sans-serif" }}>
+        <header className="border-b border-white/10 bg-black/40 backdrop-blur-2xl sticky top-0 z-50">
+          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => {
+              if (showPaymentFlow) { setSelectedTier(null); setSelectedRefill(null); setSubmitted(false); setTransactionId(''); }
+              else { setShowTiers(false); }
+            }} className="rounded-xl h-9 w-9 text-white hover:bg-white/10">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <h1 className="text-lg font-bold text-white">
+              {showPaymentFlow ? `Pay for ${payment.label}` : 'Compare Tiers'}
+            </h1>
+          </div>
+        </header>
 
-      <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => {
-            if (showPaymentFlow) { setSelectedTier(null); setSelectedRefill(null); setSubmitted(false); setTransactionId(''); }
-            else navigate("/");
-          }} className="rounded-xl h-9 w-9">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <h1 className="text-lg font-bold bg-gradient-to-r from-amber-400 to-yellow-600 bg-clip-text text-transparent">
-            {showPaymentFlow ? `Pay for ${payment.label}` : 'Upgrade SSGPT'}
-          </h1>
-        </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8 relative z-10">
-        {!showPaymentFlow ? (
-          <>
-            {/* Hero */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-3">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20">
-                <Zap className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-medium text-amber-500">Unlock God-Level Access</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-bold">Choose Your Power</h2>
-              <p className="text-muted-foreground max-w-lg mx-auto">
-                Unleash unlimited power. No limits, no restrictions — pure AI greatness.
-              </p>
-            </motion.div>
-
-            {/* Pro-to-Aeterna Upgrade Banner */}
-            {isProNotAeterna && (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                className="rounded-3xl border-2 border-violet-500/40 bg-gradient-to-b from-violet-500/10 via-fuchsia-500/5 to-transparent backdrop-blur-xl p-8 space-y-5 max-w-xl mx-auto text-center cursor-pointer hover:border-violet-500/60 transition-all shadow-[0_0_60px_rgba(139,92,246,0.15)]"
-                onClick={() => setSelectedTier('aeterna')}
-              >
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(139,92,246,0.4)]">
-                  <Diamond className="w-10 h-10 text-white" />
-                </div>
-                <h2 className="text-2xl font-black bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">
-                  👑 Upgrade to Aeterna Elite
-                </h2>
-                <p className="text-sm text-muted-foreground">You're Pro — now go God-Level. Unlock ∞ daily videos, Prompt Genius, and Diamond status.</p>
-                <ul className="text-sm space-y-2 text-left max-w-xs mx-auto">
-                  {['∞ Daily Videos (20/day safety cap)', 'Prompt Genius Mode', 'Clean Videos (No Watermark)', 'Diamond Profile Border', 'Early access to all features'].map(f => (
-                    <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-violet-500 flex-shrink-0" />{f}</li>
-                  ))}
-                </ul>
-                <Button className="w-full rounded-full h-14 text-base bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-black shadow-[0_4px_30px_rgba(139,92,246,0.4)] animate-pulse">
-                  <Diamond className="w-5 h-5 mr-2" /> Upgrade to Aeterna — ₹1199/mo
-                </Button>
-              </motion.div>
-            )}
-
-            {/* Tier Cards - only for free users */}
-            {!isProNotAeterna && (
+        <main className="max-w-5xl mx-auto px-4 py-8 space-y-8 relative z-10">
+          {showTiers && !showPaymentFlow && (
+            <>
+              {/* Tier Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
                 {/* Pro Card */}
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
@@ -189,14 +174,14 @@ const Upgrade: React.FC = () => {
                       <Crown className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">SSGPT Pro</h3>
+                      <h3 className="text-lg font-bold text-white">SSGPT Pro</h3>
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl font-black text-amber-500">₹599</span>
-                        <span className="text-xs text-muted-foreground">/month</span>
+                        <span className="text-xs text-white/50">/month</span>
                       </div>
                     </div>
                   </div>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-2 text-sm text-white/80">
                     {['500 messages/month', 'Unlimited images', '2 videos/day', 'Priority support'].map(f => (
                       <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 flex-shrink-0" />{f}</li>
                     ))}
@@ -222,11 +207,11 @@ const Upgrade: React.FC = () => {
                       <h3 className="text-lg font-bold bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">SSGPT Aeterna</h3>
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl font-black text-violet-500">₹1199</span>
-                        <span className="text-xs text-muted-foreground">/month</span>
+                        <span className="text-xs text-white/50">/month</span>
                       </div>
                     </div>
                   </div>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-2 text-sm text-white/80">
                     {['Everything in Pro', '∞ videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
                       <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-violet-500 flex-shrink-0" />{f}</li>
                     ))}
@@ -236,123 +221,237 @@ const Upgrade: React.FC = () => {
                   </Button>
                 </motion.div>
               </div>
-            )}
 
-            {/* Coupon */}
-            {!couponApplied && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="max-w-md mx-auto">
-                <div className="flex gap-2">
+              {/* Coupon */}
+              {!couponApplied && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="max-w-md mx-auto">
+                  <div className="flex gap-2">
+                    <input
+                      type="text" value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      placeholder="Enter coupon code"
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 placeholder:text-white/30"
+                    />
+                    <Button onClick={handleApplyCoupon} variant="outline" size="sm" className="rounded-xl h-auto px-4 gap-1.5 border-white/20 text-white hover:bg-white/10">
+                      <Tag className="w-3.5 h-3.5" /> Apply
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Refill Shop */}
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                className="rounded-3xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 max-w-3xl mx-auto"
+              >
+                <div className="text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mx-auto">
+                    <CreditCard className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white">Refill Shop</h3>
+                  <p className="text-sm text-white/50">Need more video credits? Top up instantly.</p>
+                  {extraCredits > 0 && <Badge variant="outline" className="text-[10px] border-white/20 text-white/60">Current extra credits: {extraCredits}</Badge>}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                    onClick={() => setSelectedRefill('2clips')}
+                    className="relative p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2"
+                  >
+                    <div className="text-2xl font-black text-purple-500">₹149</div>
+                    <p className="text-sm font-bold text-white">2 Video Clips</p>
+                    <Badge className="bg-purple-500/20 text-purple-400 text-[9px]">POPULAR</Badge>
+                  </motion.button>
+                  <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                    onClick={() => setSelectedRefill('5clips')}
+                    className="relative p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2"
+                  >
+                    <div className="text-2xl font-black text-pink-500">₹299</div>
+                    <p className="text-sm font-bold text-white">5 Video Clips</p>
+                    <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
+                  </motion.button>
+                </div>
+              </motion.div>
+            </>
+          )}
+
+          {showPaymentFlow && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+              className="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 sm:p-8 max-w-lg mx-auto space-y-6"
+            >
+              <h3 className="text-lg font-bold text-center text-white">Pay ₹{payment.amount} via UPI</h3>
+              <div className="flex justify-center">
+                <div className="rounded-2xl overflow-hidden border border-white/10 shadow-lg max-w-[280px]">
+                  <img src={payment.qr} alt={`₹${payment.amount} QR Code`} className="w-full" />
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-sm text-white/50 mb-1">Or pay directly to UPI ID:</p>
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                  <span className="font-mono font-bold text-white">sanpreetking@fam</span>
+                </div>
+              </div>
+              {!submitted ? (
+                <div className="space-y-4">
                   <input
-                    type="text" value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    placeholder="Enter coupon code"
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    type="text" value={transactionId}
+                    onChange={(e) => setTransactionId(e.target.value)}
+                    placeholder="Enter UTR / Transaction ID"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 placeholder:text-white/30"
                   />
-                  <Button onClick={handleApplyCoupon} variant="outline" size="sm" className="rounded-xl h-auto px-4 gap-1.5">
-                    <Tag className="w-3.5 h-3.5" /> Apply
+                  <div className="flex items-center gap-3">
+                    <label className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                      <Upload className="w-4 h-4 text-white/50" />
+                      <span className="text-sm text-white/50">{screenshotFile ? screenshotFile.name : 'Upload screenshot (optional)'}</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setScreenshotFile(e.target.files?.[0] || null)} />
+                    </label>
+                  </div>
+                  <Button onClick={handleSubmit} disabled={submitting} className="w-full rounded-full h-12 bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold">
+                    {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...</> : 'Submit Payment'}
                   </Button>
                 </div>
-              </motion.div>
-            )}
-
-            {/* Refill Shop */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-              className="rounded-3xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 max-w-3xl mx-auto"
-            >
-              <div className="text-center space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mx-auto">
-                  <CreditCard className="w-6 h-6 text-white" />
-                </div>
-                <h3 className="text-lg font-bold">Refill Shop</h3>
-                <p className="text-sm text-muted-foreground">Need more video credits? Top up instantly.</p>
-                {extraCredits > 0 && <Badge variant="outline" className="text-[10px]">Current extra credits: {extraCredits}</Badge>}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setSelectedRefill('2clips')}
-                  className="relative p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2"
-                >
-                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-2xl font-black text-purple-500">₹149</motion.div>
-                  <p className="text-sm font-bold">2 Video Clips</p>
-                  <Badge className="bg-purple-500/20 text-purple-400 text-[9px]">POPULAR</Badge>
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setSelectedRefill('5clips')}
-                  className="relative p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2"
-                >
-                  <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity, delay: 0.5 }} className="text-2xl font-black text-pink-500">₹299</motion.div>
-                  <p className="text-sm font-bold">5 Video Clips</p>
-                  <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
-                </motion.button>
-              </div>
+              ) : (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-3 py-4">
+                  <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto" />
+                  <h4 className="font-bold text-white">Payment Submitted! 🎉</h4>
+                  <p className="text-sm text-white/60">We'll verify and activate your access within a few hours.</p>
+                  <Button onClick={() => navigate("/")} variant="outline" className="rounded-full border-white/20 text-white hover:bg-white/10">Back to Chat</Button>
+                </motion.div>
+              )}
             </motion.div>
-          </>
-        ) : (
-          /* Payment Flow */
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            className="rounded-3xl border border-border/40 bg-card/60 backdrop-blur-xl p-6 sm:p-8 max-w-lg mx-auto space-y-6"
-          >
-            <h3 className="text-lg font-bold text-center">Pay ₹{payment.amount} via UPI</h3>
+          )}
+        </main>
+      </div>
+    );
+  }
 
-            <div className="flex justify-center">
-              <div className="rounded-2xl overflow-hidden border border-border/30 shadow-lg max-w-[280px]">
-                <img src={payment.qr} alt={`₹${payment.amount} QR Code`} className="w-full" />
-              </div>
+  // ===== HERO UPGRADE PAGE =====
+  return (
+    <div className="min-h-screen relative overflow-hidden" style={{ background: '#070612', fontFamily: "'General Sans', sans-serif" }}>
+      {/* HLS Video Background */}
+      <video
+        ref={videoRef}
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute inset-0 h-full object-cover z-0"
+        style={{
+          marginLeft: 200,
+          transform: 'scale(1.2)',
+          transformOrigin: 'left center',
+          width: 'calc(100% - 200px)',
+        }}
+      />
+
+      {/* Bottom fade gradient */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-40 z-10"
+        style={{ background: 'linear-gradient(to top, #070612, transparent)' }}
+      />
+
+      {/* Top fade */}
+      <div
+        className="absolute top-0 left-0 right-0 h-32 z-10"
+        style={{ background: 'linear-gradient(to bottom, #070612 10%, transparent)' }}
+      />
+
+      {/* Left fade for text readability */}
+      <div
+        className="absolute top-0 left-0 bottom-0 w-[60%] z-10"
+        style={{ background: 'linear-gradient(to right, #070612 40%, transparent)' }}
+      />
+
+      {/* Content */}
+      <div className="relative z-20 min-h-screen flex items-center">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 w-full">
+          <div className="max-w-xl flex flex-col gap-12">
+            {/* Badge */}
+            <motion.div
+              initial={{ opacity: 0, filter: 'blur(10px)' }}
+              animate={{ opacity: 1, filter: 'blur(0px)' }}
+              transition={{ duration: 0.6 }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 backdrop-blur-sm w-fit"
+              style={{ background: 'rgba(255,255,255,0.05)' }}
+            >
+              <Sparkles className="w-4 h-4 text-amber-400" style={{ filter: 'drop-shadow(0 0 4px rgba(245,158,11,0.6))' }} />
+              <span className="text-white/70 text-[13px] font-medium">SSGPT Core V1 Active</span>
+            </motion.div>
+
+            {/* Main Heading - Split text */}
+            <div className="space-y-1">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-white leading-[1.1]">
+                <SplitText text="Unlock the Power of Aeterna" delay={0.2} />
+              </h1>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-white leading-[1.1]">
+                <SplitText text="for Your" delay={0.6} />
+              </h1>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-white leading-[1.1]">
+                <SplitText
+                  text="Reality."
+                  delay={0.9}
+                  style={{ fontFamily: "'Georgia', 'Times New Roman', serif", fontStyle: 'italic' }}
+                />
+              </h1>
             </div>
 
-            <div className="text-center">
-              <p className="text-sm text-muted-foreground mb-1">Or pay directly to UPI ID:</p>
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/30">
-                <span className="font-mono font-bold text-foreground">sanpreetking@fam</span>
-                <button onClick={() => { navigator.clipboard.writeText("sanpreetking@fam"); toast({ title: "Copied!" }); }}
-                  className="text-xs text-primary hover:underline">Copy</button>
-              </div>
-            </div>
+            {/* Subtitle */}
+            <motion.p
+              initial={{ opacity: 0, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, filter: 'blur(0px)' }}
+              transition={{ delay: 0.4, duration: 0.5 }}
+              className="text-white/80 max-w-xl leading-relaxed"
+              style={{ fontSize: 15 }}
+            >
+              Our cutting-edge logic engine automates code, analyzes data, and accelerates video generation so you can build at the speed of thought.
+            </motion.p>
 
-            <p className="text-[11px] text-center text-amber-500/80 italic">
-              Note: Pay exactly ₹{payment.amount}. Incorrect amounts will not be approved.
-            </p>
+            {/* CTA Buttons */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8, duration: 0.5 }}
+              className="flex flex-wrap gap-4"
+            >
+              <button
+                onClick={() => {
+                  if (isAeterna) {
+                    toast({ title: "You're already Aeterna! 💎", description: "Maximum power unlocked." });
+                  } else {
+                    setSelectedTier('aeterna');
+                  }
+                }}
+                className="relative rounded-full bg-white text-black font-bold px-8 py-3.5 text-base hover:bg-white/90 transition-colors"
+                style={{ border: '0.6px solid rgba(255,255,255,0.5)' }}
+              >
+                {/* Top glow */}
+                <div
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[2px] rounded-full"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)',
+                    filter: 'blur(2px)',
+                  }}
+                />
+                Upgrade to Aeterna
+              </button>
 
-            {submitted ? (
-              <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6 space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                <h4 className="text-lg font-bold">Payment Submitted!</h4>
-                <p className="text-sm text-muted-foreground">
-                  {selectedRefill ? "We'll verify and add your video credits shortly." : "We'll verify and activate your access shortly."}
-                </p>
-                <Button onClick={() => navigate("/")} className="rounded-full mt-4">Back to Chat</Button>
-              </motion.div>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Transaction ID (UTR) *</label>
-                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={transactionId}
-                    onChange={(e) => setTransactionId(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Enter numbers only (e.g. 412345678901)"
-                    className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Payment Screenshot (optional)</label>
-                  <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/50 bg-background cursor-pointer hover:bg-muted/30 transition-colors">
-                    <Upload className="w-5 h-5 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">{screenshotFile ? screenshotFile.name : "Upload screenshot"}</span>
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setScreenshotFile(e.target.files?.[0] || null)} />
-                  </label>
-                </div>
-                <Button onClick={handleSubmit} disabled={submitting || !transactionId.trim()}
-                  className="w-full rounded-full h-12 text-base font-bold bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white shadow-[0_4px_20px_rgba(245,158,11,0.3)]">
-                  {submitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Crown className="w-5 h-5 mr-2" />}
-                  Submit Payment Proof
-                </Button>
-              </>
-            )}
-          </motion.div>
-        )}
-      </main>
+              <button
+                onClick={() => setShowTiers(true)}
+                className="rounded-full px-8 py-3.5 text-base text-white font-medium backdrop-blur-sm transition-all hover:bg-white/30"
+                style={{ background: 'rgba(255,255,255,0.2)', border: '0.6px solid rgba(255,255,255,0.2)' }}
+              >
+                Compare Tiers
+              </button>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* Back button */}
+      <button
+        onClick={() => navigate(-1)}
+        className="fixed top-6 left-6 z-50 rounded-full p-2.5 bg-white/10 backdrop-blur-sm border border-white/10 text-white hover:bg-white/20 transition-colors"
+      >
+        <ArrowLeft className="w-5 h-5" />
+      </button>
     </div>
   );
 };
