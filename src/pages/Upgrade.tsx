@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  ArrowLeft, Crown, Zap, Upload, Loader2,
+  ArrowLeft, Crown, Upload, Loader2,
   CheckCircle2, Tag, Diamond, CreditCard, Star, Sparkles
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
