@@ -56,6 +56,7 @@ const App = () => (
                   <AdminPanel />
                 </AdminRoute>
               } />
+              <Route path="/landing" element={<Landing />} />
               <Route path="/" element={
                 <ProtectedRoute>
                   <Index />
