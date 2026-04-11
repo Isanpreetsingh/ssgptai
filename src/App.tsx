@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import AdminRoute from "@/components/admin/AdminRoute";
 import Index from "./pages/Index";
+import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import AdminPanel from "./pages/AdminPanel";
@@ -55,6 +56,7 @@ const App = () => (
                   <AdminPanel />
                 </AdminRoute>
               } />
+              <Route path="/landing" element={<Landing />} />
               <Route path="/" element={
                 <ProtectedRoute>
                   <Index />
