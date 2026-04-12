@@ -132,7 +132,7 @@ const Auth: React.FC = () => {
               className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 shadow-lg shadow-primary/10"
             >
               <img 
-                src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
+                src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
                 alt="SSGPT Logo" 
                 className="w-10 h-10 rounded-xl"
               />

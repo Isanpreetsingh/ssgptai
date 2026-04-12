@@ -145,7 +145,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         </Avatar>
       ) : (
         <Avatar className={cn("w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 animate-scale-in hover-scale shadow-glow")}>
-          <AvatarImage src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" alt="SSGPT" />
+          <AvatarImage src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" alt="SSGPT" />
           <AvatarFallback className="bg-chat-bubble-assistant text-chat-bubble-assistant-foreground border border-border text-xs font-medium">
             AI
           </AvatarFallback>
