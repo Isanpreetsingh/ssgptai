@@ -45,7 +45,13 @@ const Auth: React.FC = () => {
         if (error) {
           toast.error(error.message || 'Failed to sign in');
         } else {
-          navigate('/');
+          const warRoomRedirect = sessionStorage.getItem('war_room_redirect');
+          if (warRoomRedirect) {
+            sessionStorage.removeItem('war_room_redirect');
+            navigate(warRoomRedirect);
+          } else {
+            navigate('/');
+          }
         }
       } else {
         const { error } = await signUp(email, password, fullName);
@@ -132,7 +138,7 @@ const Auth: React.FC = () => {
               className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 shadow-lg shadow-primary/10"
             >
               <img 
-                src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
+                src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
                 alt="SSGPT Logo" 
                 className="w-10 h-10 rounded-xl"
               />

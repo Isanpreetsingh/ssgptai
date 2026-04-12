@@ -135,7 +135,7 @@ const Profile: React.FC = () => {
             </Button>
             <div className="flex items-center gap-2">
               <img
-                src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png"
+                src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png"
                 alt="SSGPT Logo"
                 className="w-7 h-7 rounded-full"
               />

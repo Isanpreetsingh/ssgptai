@@ -58,7 +58,7 @@ export const DeepThinkIndicator: React.FC<DeepThinkIndicatorProps> = ({ isDeepTh
 
       <div className="relative">
         <motion.img
-          src="/lovable-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png"
+          src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png"
           alt="SSGPT"
           className="flex-shrink-0 w-8 h-8 rounded-full"
           animate={{

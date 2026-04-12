@@ -28,6 +28,7 @@ import Leaderboard from "./pages/Leaderboard";
 import VideoStudio from "./pages/VideoStudio";
 import Gallery from "./pages/Gallery";
 import WarRoom from "./pages/WarRoom";
+import WarRoomGateway from "./pages/WarRoomGateway";
 import ChainReactionStudio from "./pages/ChainReactionStudio";
 import { FeatureErrorBoundary } from "./components/ui/FeatureErrorBoundary";
 
@@ -104,6 +105,11 @@ const App = () => (
                     <WarRoom />
                   </FeatureErrorBoundary>
                 </ProtectedRoute>
+              } />
+              <Route path="/war-room-invite/:roomCode" element={
+                <FeatureErrorBoundary name="WarRoomGateway">
+                  <WarRoomGateway />
+                </FeatureErrorBoundary>
               } />
               <Route path="/chain-reaction" element={
                 <ProtectedRoute>
