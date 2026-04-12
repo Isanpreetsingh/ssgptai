@@ -61,27 +61,77 @@ When someone shares a bad idea, destroy it with wit. When someone shares a good 
       });
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-04-17:generateContent?key=${googleApiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents,
-          generationConfig: { temperature: 0.85, maxOutputTokens: 512 },
-        }),
-      }
-    );
+    // Use streaming endpoint with AbortController for timeout
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000); // 25s hard timeout
 
-    if (!response.ok) {
-      return new Response(
-        JSON.stringify({ response: 'SSGPT Core is overclocked. Try again.' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    let aiText = '';
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-04-17:streamGenerateContent?alt=sse&key=${googleApiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents,
+            generationConfig: { temperature: 0.85, maxOutputTokens: 512 },
+          }),
+          signal: controller.signal,
+        }
       );
-    }
 
-    const data = await response.json();
-    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Even I need a second. Try again.';
+      clearTimeout(timeout);
+
+      if (!response.ok) {
+        console.error('Gemini API error:', response.status, await response.text());
+        aiText = 'Aeterna Core is currently processing too many parallel realities. Request dropped. Try again.';
+      } else {
+        // Read streaming response and collect all text
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
+
+        if (reader) {
+          let buffer = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            // Parse SSE events
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim();
+                if (jsonStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(jsonStr);
+                  const chunk = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+                  if (chunk) aiText += chunk;
+                } catch {
+                  // Skip malformed chunks
+                }
+              }
+            }
+          }
+        }
+
+        if (!aiText.trim()) {
+          aiText = 'Even I need a second. Try again.';
+        }
+      }
+    } catch (fetchErr) {
+      clearTimeout(timeout);
+      if (fetchErr.name === 'AbortError') {
+        console.error('War room AI timed out after 25s');
+        aiText = 'Aeterna Core is currently processing too many parallel realities. Request dropped. Try again.';
+      } else {
+        console.error('War room AI fetch error:', fetchErr);
+        aiText = 'Aeterna Core hit a wall. Try again.';
+      }
+    }
 
     // Insert AI message using service role
     await supabase.from('war_room_messages').insert({
@@ -98,7 +148,7 @@ When someone shares a bad idea, destroy it with wit. When someone shares a good 
   } catch (err) {
     console.error('War room AI error:', err);
     return new Response(
-      JSON.stringify({ response: 'SSGPT Core hit a wall. Try again.' }),
+      JSON.stringify({ response: 'Aeterna Core hit a wall. Try again.' }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
