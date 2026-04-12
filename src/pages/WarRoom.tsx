@@ -211,9 +211,9 @@ const WarRoom: React.FC = () => {
   }, [roomId, user, navigate]);
 
   const copyLink = useCallback(() => {
-    const cleanUrl = `${window.location.origin}/war-room/${roomCode}`;
+    const cleanUrl = `${window.location.origin}/war-room-invite/${roomCode}`;
     navigator.clipboard.writeText(cleanUrl);
-    toast({ title: 'Link copied!', description: 'Share this with your team.' });
+    toast({ title: 'Link copied!', description: 'Share this VIP invite with your team.' });
   }, [roomCode, toast]);
 
   if (loading) {
