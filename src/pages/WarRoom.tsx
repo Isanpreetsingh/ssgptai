@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -66,7 +66,6 @@ const WarRoom: React.FC = () => {
       setRoomId(room.id);
       setRoomName(room.name);
 
-      // Get user display name
       const { data: profile } = await supabase
         .from('profiles')
         .select('full_name')
@@ -75,14 +74,12 @@ const WarRoom: React.FC = () => {
 
       const displayName = profile?.full_name || 'Anonymous';
 
-      // Join as participant
       await supabase.from('war_room_participants').upsert({
         room_id: room.id,
         user_id: user.id,
         display_name: displayName,
       }, { onConflict: 'room_id,user_id' });
 
-      // Load existing messages
       const { data: msgs } = await supabase
         .from('war_room_messages')
         .select('*')
@@ -92,7 +89,6 @@ const WarRoom: React.FC = () => {
 
       if (!cancelled) setMessages((msgs as WarRoomMessage[]) || []);
 
-      // Load participants
       const { data: parts } = await supabase
         .from('war_room_participants')
         .select('*')
@@ -106,51 +102,63 @@ const WarRoom: React.FC = () => {
     return () => { cancelled = true; };
   }, [roomCode, user]);
 
-  // Realtime subscriptions
+  // Memoized realtime message handler
+  const handleNewMessage = useCallback((payload: any) => {
+    const newMsg = payload.new as WarRoomMessage;
+    setMessages(prev => {
+      if (prev.some(m => m.id === newMsg.id)) return prev;
+      return [...prev, newMsg];
+    });
+    if (newMsg.is_ai) setAiThinking(false);
+  }, []);
+
+  // Memoized realtime participant handler
+  const handleParticipantChange = useCallback(async () => {
+    if (!roomId) return;
+    const { data } = await supabase.from('war_room_participants').select('*').eq('room_id', roomId);
+    setParticipants((data as Participant[]) || []);
+  }, [roomId]);
+
+  // Realtime subscriptions with proper cleanup
   useEffect(() => {
     if (!roomId) return;
 
     const msgChannel = supabase
       .channel(`war-room-msgs-${roomId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'war_room_messages', filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          const newMsg = payload.new as WarRoomMessage;
-          setMessages(prev => {
-            if (prev.some(m => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
-          if (newMsg.is_ai) setAiThinking(false);
-        }
-      )
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'war_room_messages',
+        filter: `room_id=eq.${roomId}`
+      }, handleNewMessage)
       .subscribe();
 
     const partChannel = supabase
       .channel(`war-room-parts-${roomId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'war_room_participants', filter: `room_id=eq.${roomId}` },
-        async () => {
-          const { data } = await supabase.from('war_room_participants').select('*').eq('room_id', roomId);
-          setParticipants((data as Participant[]) || []);
-        }
-      )
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'war_room_participants',
+        filter: `room_id=eq.${roomId}`
+      }, handleParticipantChange)
       .subscribe();
 
     return () => {
       supabase.removeChannel(msgChannel);
       supabase.removeChannel(partChannel);
     };
-  }, [roomId]);
+  }, [roomId, handleNewMessage, handleParticipantChange]);
 
   // Auto-scroll
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, aiThinking]);
 
   const handleSend = useCallback(async () => {
     if (!input.trim() || !roomId || !user || sending) return;
 
-    // 5-second debounce
     const now = Date.now();
-    if (now - lastSendRef.current < 5000) {
+    if (now - lastSendRef.current < 3000) {
       toast({ title: 'Slow down', description: 'Wait a moment before sending again.', variant: 'destructive' });
       return;
     }
@@ -159,6 +167,7 @@ const WarRoom: React.FC = () => {
     const content = input.trim();
     setInput('');
     setSending(true);
+    setAiThinking(true); // Optimistic: show AI thinking immediately
 
     try {
       const { data: profile } = await supabase
@@ -175,12 +184,17 @@ const WarRoom: React.FC = () => {
         is_ai: false,
       });
 
-      // Trigger AI response
-      setAiThinking(true);
       const recentMsgs = [...messages.slice(-8), { content, display_name: profile?.full_name || 'Anonymous', is_ai: false }];
-      await supabase.functions.invoke('war-room-ai', {
+      
+      const { error } = await supabase.functions.invoke('war-room-ai', {
         body: { roomId, recentMessages: recentMsgs },
       });
+
+      if (error) {
+        console.error('AI invoke error:', error);
+        setAiThinking(false);
+      }
+      // AI thinking will be dismissed when the realtime INSERT event arrives
     } catch (err) {
       console.error('Send error:', err);
       setAiThinking(false);
@@ -189,17 +203,18 @@ const WarRoom: React.FC = () => {
     }
   }, [input, roomId, user, sending, messages, toast]);
 
-  const handleLeave = async () => {
+  const handleLeave = useCallback(async () => {
     if (roomId && user) {
       await supabase.from('war_room_participants').delete().eq('room_id', roomId).eq('user_id', user.id);
     }
     navigate('/');
-  };
+  }, [roomId, user, navigate]);
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/war-room/${roomCode}`);
+  const copyLink = useCallback(() => {
+    const cleanUrl = `${window.location.origin}/war-room/${roomCode}`;
+    navigator.clipboard.writeText(cleanUrl);
     toast({ title: 'Link copied!', description: 'Share this with your team.' });
-  };
+  }, [roomCode, toast]);
 
   if (loading) {
     return (
@@ -268,9 +283,16 @@ const WarRoom: React.FC = () => {
         ))}
 
         {aiThinking && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-[80%] rounded-2xl p-3 bg-red-500/5 border border-red-500/20">
-            <div className="flex items-center gap-2">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="max-w-[80%] rounded-2xl p-3 bg-gradient-to-r from-red-500/5 to-orange-500/5 border border-red-500/20"
+          >
+            <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-bold text-red-500">SSGPT</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-red-400/80 animate-pulse">Aeterna Core is analyzing...</span>
               <div className="flex gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-bounce" style={{ animationDelay: '0ms' }} />
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-bounce" style={{ animationDelay: '150ms' }} />
