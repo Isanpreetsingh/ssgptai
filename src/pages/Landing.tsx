@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import logoImg from "@/assets/logo.png";
 
 const VIDEO_URL =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260217_030345_246c0224-10a4-422c-b324-070b7c0eceda.mp4";
@@ -112,10 +113,10 @@ const Landing: React.FC = () => {
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="text-white font-semibold hover:opacity-90 transition-opacity"
-              style={{ fontSize: 25 }}
+              className="flex items-center gap-2 hover:opacity-90 transition-opacity"
             >
-              SSGPT
+              <img src={logoImg} alt="SSGPT Logo" className="h-8 w-8 animate-[spin_8s_linear_infinite]" />
+              <span className="text-white font-bold" style={{ fontSize: 25 }}>SSGPT</span>
             </Link>
             <span className="hidden md:inline text-white/40 text-xs font-medium">Powered by Sanpreet Singh</span>
 
