@@ -45,7 +45,13 @@ const Auth: React.FC = () => {
         if (error) {
           toast.error(error.message || 'Failed to sign in');
         } else {
-          navigate('/');
+          const warRoomRedirect = sessionStorage.getItem('war_room_redirect');
+          if (warRoomRedirect) {
+            sessionStorage.removeItem('war_room_redirect');
+            navigate(warRoomRedirect);
+          } else {
+            navigate('/');
+          }
         }
       } else {
         const { error } = await signUp(email, password, fullName);
