@@ -26,7 +26,7 @@ const WarRoomGateway: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: '#070612' }}>
-        <img src={logoImg} alt="SSGPT" className="w-12 h-12 animate-[spin_8s_linear_infinite]" />
+        <img src={logoImg} alt="SSGPT" className="w-12 h-12 animate-[spin_12s_linear_infinite]" />
       </div>
     );
   }
@@ -48,7 +48,7 @@ const WarRoomGateway: React.FC = () => {
           <img
             src={logoImg}
             alt="SSGPT Aeterna Core"
-            className="w-24 h-24 relative z-10 animate-[spin_8s_linear_infinite] drop-shadow-[0_0_30px_rgba(99,179,237,0.4)]"
+            className="w-24 h-24 relative z-10 animate-[spin_12s_linear_infinite] drop-shadow-[0_0_30px_rgba(99,179,237,0.4)]"
           />
         </div>
 

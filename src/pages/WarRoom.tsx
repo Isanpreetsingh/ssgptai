@@ -80,6 +80,7 @@ const WarRoom: React.FC = () => {
         display_name: displayName,
       }, { onConflict: 'room_id,user_id' });
 
+      // Load existing messages
       const { data: msgs } = await supabase
         .from('war_room_messages')
         .select('*')
@@ -102,7 +103,7 @@ const WarRoom: React.FC = () => {
     return () => { cancelled = true; };
   }, [roomCode, user]);
 
-  // Memoized realtime message handler
+  // Realtime message handler — ALL state updates come from here
   const handleNewMessage = useCallback((payload: any) => {
     const newMsg = payload.new as WarRoomMessage;
     setMessages(prev => {
@@ -112,19 +113,18 @@ const WarRoom: React.FC = () => {
     if (newMsg.is_ai) setAiThinking(false);
   }, []);
 
-  // Memoized realtime participant handler
   const handleParticipantChange = useCallback(async () => {
     if (!roomId) return;
     const { data } = await supabase.from('war_room_participants').select('*').eq('room_id', roomId);
     setParticipants((data as Participant[]) || []);
   }, [roomId]);
 
-  // Realtime subscriptions with proper cleanup
+  // Realtime subscriptions
   useEffect(() => {
     if (!roomId) return;
 
     const msgChannel = supabase
-      .channel(`war-room-msgs-${roomId}`)
+      .channel(`room_${roomId}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -134,7 +134,7 @@ const WarRoom: React.FC = () => {
       .subscribe();
 
     const partChannel = supabase
-      .channel(`war-room-parts-${roomId}`)
+      .channel(`room-parts-${roomId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -167,7 +167,7 @@ const WarRoom: React.FC = () => {
     const content = input.trim();
     setInput('');
     setSending(true);
-    setAiThinking(true); // Optimistic: show AI thinking immediately
+    setAiThinking(true);
 
     try {
       const { data: profile } = await supabase
@@ -176,6 +176,7 @@ const WarRoom: React.FC = () => {
         .eq('user_id', user.id)
         .maybeSingle();
 
+      // INSERT — do NOT manually update local state. Realtime listener handles it.
       await supabase.from('war_room_messages').insert({
         room_id: roomId,
         user_id: user.id,
@@ -194,7 +195,6 @@ const WarRoom: React.FC = () => {
         console.error('AI invoke error:', error);
         setAiThinking(false);
       }
-      // AI thinking will be dismissed when the realtime INSERT event arrives
     } catch (err) {
       console.error('Send error:', err);
       setAiThinking(false);
