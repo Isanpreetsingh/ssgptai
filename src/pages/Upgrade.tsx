@@ -24,7 +24,6 @@ type RefillOption = '2clips' | '5clips' | null;
 
 const HLS_URL = "https://stream.mux.com/s8pMcOvMQXc4GD6AX4e1o01xFogFxipmuKltNfSYza0200.m3u8";
 
-// Split text animation component
 const SplitText: React.FC<{ text: string; delay?: number; className?: string; style?: React.CSSProperties }> = ({ text, delay = 0, className, style }) => {
   const words = text.split(' ');
   return (
@@ -64,18 +63,14 @@ const Upgrade: React.FC = () => {
 
   const isAeterna = plan === 'aeterna';
 
-  // HLS video setup
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    
     if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true });
       hls.loadSource(HLS_URL);
       hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        video.play().catch(() => {});
-      });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
       return () => hls.destroy();
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = HLS_URL;
@@ -141,7 +136,7 @@ const Upgrade: React.FC = () => {
 
   const showPaymentFlow = selectedTier || selectedRefill;
 
-  // If showing payment flow or tier comparison, render the legacy payment UI
+  // ===== TIERS & PAYMENT UI =====
   if (showPaymentFlow || showTiers) {
     return (
       <div className="min-h-screen relative overflow-hidden" style={{ background: '#070612', fontFamily: "'General Sans', sans-serif" }}>
@@ -162,14 +157,14 @@ const Upgrade: React.FC = () => {
         <main className="max-w-5xl mx-auto px-4 py-8 space-y-8 relative z-10">
           {showTiers && !showPaymentFlow && (
             <>
-              {/* Tier Cards */}
+              {/* Obsidian Tier Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
-                {/* Pro Card */}
+                {/* Pro Card - Obsidian Slab */}
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                  className="rounded-3xl border border-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-amber-500/40 transition-all"
+                  className="bg-black/40 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 relative cursor-pointer hover:border-white/20 transition-all"
                   onClick={() => setSelectedTier('pro')}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 mb-6">
                     <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center">
                       <Crown className="w-6 h-6 text-white" />
                     </div>
@@ -177,48 +172,54 @@ const Upgrade: React.FC = () => {
                       <h3 className="text-lg font-bold text-white">SSGPT Pro</h3>
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl font-black text-amber-500">₹599</span>
-                        <span className="text-xs text-white/50">/month</span>
+                        <span className="text-xs text-white/40">/month</span>
                       </div>
                     </div>
                   </div>
-                  <ul className="space-y-2 text-sm text-white/80">
+                  <ul className="space-y-2.5 text-sm text-white/70 mb-6">
                     {['500 messages/month', 'Unlimited images', '2 videos/day', 'Priority support'].map(f => (
                       <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 flex-shrink-0" />{f}</li>
                     ))}
                   </ul>
-                  <Button className="w-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-bold">
-                    <Crown className="w-4 h-4 mr-2" /> Get Pro
-                  </Button>
+                  <button className="w-full bg-white text-black font-semibold rounded-full px-6 py-3 shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all">
+                    <Crown className="w-4 h-4 mr-2 inline" /> Get Pro
+                  </button>
                 </motion.div>
 
-                {/* Aeterna Card */}
+                {/* Aeterna Card - Obsidian with Conic Glow Border */}
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-                  className="rounded-3xl border-2 border-violet-500/30 bg-gradient-to-b from-violet-500/10 to-transparent backdrop-blur-xl p-6 space-y-4 cursor-pointer hover:border-violet-500/50 transition-all relative"
+                  className="relative p-[1px] rounded-3xl overflow-hidden cursor-pointer"
                   onClick={() => setSelectedTier('aeterna')}
                 >
-                  <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] px-3">
-                    <Star className="w-3 h-3 mr-1" /> ULTIMATE
-                  </Badge>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_30px_rgba(139,92,246,0.3)]">
-                      <Diamond className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">SSGPT Aeterna</h3>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-violet-500">₹1199</span>
-                        <span className="text-xs text-white/50">/month</span>
+                  {/* Rotating conic gradient border */}
+                  <div className="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_0_340deg,rgba(255,191,0,1)_360deg)] animate-[spin_4s_linear_infinite]" />
+                  
+                  {/* Inner card */}
+                  <div className="relative z-10 bg-[#070612] rounded-3xl p-8">
+                    <Badge className="absolute -top-0 left-1/2 -translate-x-1/2 translate-y-2 bg-gradient-to-r from-amber-500 to-yellow-500 text-black text-[10px] px-3 font-bold">
+                      <Star className="w-3 h-3 mr-1" /> ULTIMATE
+                    </Badge>
+                    <div className="flex items-center gap-3 mb-6 mt-4">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_30px_rgba(139,92,246,0.3)]">
+                        <Diamond className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent">SSGPT Aeterna</h3>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-black text-amber-500">₹1199</span>
+                          <span className="text-xs text-white/40">/month</span>
+                        </div>
                       </div>
                     </div>
+                    <ul className="space-y-2.5 text-sm text-white/70 mb-6">
+                      {['Everything in Pro', '∞ videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
+                        <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-400 flex-shrink-0" />{f}</li>
+                      ))}
+                    </ul>
+                    <button className="w-full bg-white text-black font-semibold rounded-full px-6 py-3 shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all">
+                      <Diamond className="w-4 h-4 mr-2 inline" /> Get Aeterna
+                    </button>
                   </div>
-                  <ul className="space-y-2 text-sm text-white/80">
-                    {['Everything in Pro', '∞ videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
-                      <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-violet-500 flex-shrink-0" />{f}</li>
-                    ))}
-                  </ul>
-                  <Button className="w-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold shadow-[0_4px_20px_rgba(139,92,246,0.3)]">
-                    <Diamond className="w-4 h-4 mr-2" /> Get Aeterna
-                  </Button>
                 </motion.div>
               </div>
 
@@ -230,61 +231,62 @@ const Upgrade: React.FC = () => {
                       type="text" value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="Enter coupon code"
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 placeholder:text-white/30"
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 placeholder:text-white/30"
                     />
-                    <Button onClick={handleApplyCoupon} variant="outline" size="sm" className="rounded-xl h-auto px-4 gap-1.5 border-white/20 text-white hover:bg-white/10">
+                    <button onClick={handleApplyCoupon} className="rounded-xl px-4 py-2.5 border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition-colors flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5" /> Apply
-                    </Button>
+                    </button>
                   </div>
                 </motion.div>
               )}
 
-              {/* Refill Shop */}
+              {/* Refill Shop - Obsidian */}
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-                className="rounded-3xl border border-purple-500/20 bg-gradient-to-b from-purple-500/5 to-transparent backdrop-blur-xl p-6 space-y-4 max-w-3xl mx-auto"
+                className="bg-black/40 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 max-w-3xl mx-auto space-y-4"
               >
                 <div className="text-center space-y-2">
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mx-auto">
                     <CreditCard className="w-6 h-6 text-white" />
                   </div>
                   <h3 className="text-lg font-bold text-white">Refill Shop</h3>
-                  <p className="text-sm text-white/50">Need more video credits? Top up instantly.</p>
-                  {extraCredits > 0 && <Badge variant="outline" className="text-[10px] border-white/20 text-white/60">Current extra credits: {extraCredits}</Badge>}
+                  <p className="text-sm text-white/40">Need more video credits? Top up instantly.</p>
+                  {extraCredits > 0 && <Badge variant="outline" className="text-[10px] border-white/20 text-white/50">Current extra credits: {extraCredits}</Badge>}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                     onClick={() => setSelectedRefill('2clips')}
-                    className="relative p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40 transition-all text-center space-y-2"
+                    className="relative p-4 rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all text-center space-y-2"
                   >
-                    <div className="text-2xl font-black text-purple-500">₹149</div>
+                    <div className="text-2xl font-black text-purple-400">₹149</div>
                     <p className="text-sm font-bold text-white">2 Video Clips</p>
-                    <Badge className="bg-purple-500/20 text-purple-400 text-[9px]">POPULAR</Badge>
+                    <Badge className="bg-purple-500/20 text-purple-300 text-[9px]">POPULAR</Badge>
                   </motion.button>
                   <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                     onClick={() => setSelectedRefill('5clips')}
-                    className="relative p-4 rounded-2xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/40 transition-all text-center space-y-2"
+                    className="relative p-4 rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all text-center space-y-2"
                   >
-                    <div className="text-2xl font-black text-pink-500">₹299</div>
+                    <div className="text-2xl font-black text-pink-400">₹299</div>
                     <p className="text-sm font-bold text-white">5 Video Clips</p>
-                    <Badge className="bg-pink-500/20 text-pink-400 text-[9px]">BEST VALUE</Badge>
+                    <Badge className="bg-pink-500/20 text-pink-300 text-[9px]">BEST VALUE</Badge>
                   </motion.button>
                 </div>
               </motion.div>
             </>
           )}
 
+          {/* UPI Payment Screen - Frosted */}
           {showPaymentFlow && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-              className="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 sm:p-8 max-w-lg mx-auto space-y-6"
+              className="bg-black/40 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-8 max-w-lg mx-auto space-y-6"
             >
               <h3 className="text-lg font-bold text-center text-white">Pay ₹{payment.amount} via UPI</h3>
               <div className="flex justify-center">
-                <div className="rounded-2xl overflow-hidden border border-white/10 shadow-lg max-w-[280px]">
-                  <img src={payment.qr} alt={`₹${payment.amount} QR Code`} className="w-full" />
+                <div className="bg-white/5 border border-white/10 p-6 rounded-2xl flex items-center justify-center">
+                  <img src={payment.qr} alt={`₹${payment.amount} QR Code`} className="max-w-[260px] w-full rounded-lg" />
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-sm text-white/50 mb-1">Or pay directly to UPI ID:</p>
+                <p className="text-sm text-white/40 mb-1">Or pay directly to UPI ID:</p>
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
                   <span className="font-mono font-bold text-white">sanpreetking@fam</span>
                 </div>
@@ -295,25 +297,27 @@ const Upgrade: React.FC = () => {
                     type="text" value={transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
                     placeholder="Enter UTR / Transaction ID"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 placeholder:text-white/30"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 placeholder:text-white/30"
                   />
                   <div className="flex items-center gap-3">
-                    <label className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
-                      <Upload className="w-4 h-4 text-white/50" />
-                      <span className="text-sm text-white/50">{screenshotFile ? screenshotFile.name : 'Upload screenshot (optional)'}</span>
+                    <label className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/[0.08] transition-colors">
+                      <Upload className="w-4 h-4 text-white/40" />
+                      <span className="text-sm text-white/40">{screenshotFile ? screenshotFile.name : 'Upload screenshot (optional)'}</span>
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => setScreenshotFile(e.target.files?.[0] || null)} />
                     </label>
                   </div>
-                  <Button onClick={handleSubmit} disabled={submitting} className="w-full rounded-full h-12 bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white font-bold">
-                    {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...</> : 'Submit Payment'}
-                  </Button>
+                  <button onClick={handleSubmit} disabled={submitting}
+                    className="w-full bg-white text-black font-semibold rounded-full px-6 py-3 shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all disabled:opacity-50"
+                  >
+                    {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin inline" /> Submitting...</> : 'Submit Payment'}
+                  </button>
                 </div>
               ) : (
                 <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-3 py-4">
                   <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto" />
                   <h4 className="font-bold text-white">Payment Submitted! 🎉</h4>
-                  <p className="text-sm text-white/60">We'll verify and activate your access within a few hours.</p>
-                  <Button onClick={() => navigate("/")} variant="outline" className="rounded-full border-white/20 text-white hover:bg-white/10">Back to Chat</Button>
+                  <p className="text-sm text-white/50">We'll verify and activate your access within a few hours.</p>
+                  <button onClick={() => navigate("/")} className="rounded-full px-6 py-2.5 border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition-colors">Back to Chat</button>
                 </motion.div>
               )}
             </motion.div>
@@ -326,45 +330,19 @@ const Upgrade: React.FC = () => {
   // ===== HERO UPGRADE PAGE =====
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: '#070612', fontFamily: "'General Sans', sans-serif" }}>
-      {/* HLS Video Background */}
       <video
         ref={videoRef}
-        autoPlay
-        loop
-        muted
-        playsInline
+        autoPlay loop muted playsInline
         className="absolute inset-0 h-full object-cover z-0"
-        style={{
-          marginLeft: 200,
-          transform: 'scale(1.2)',
-          transformOrigin: 'left center',
-          width: 'calc(100% - 200px)',
-        }}
+        style={{ marginLeft: 200, transform: 'scale(1.2)', transformOrigin: 'left center', width: 'calc(100% - 200px)' }}
       />
+      <div className="absolute bottom-0 left-0 right-0 h-40 z-10" style={{ background: 'linear-gradient(to top, #070612, transparent)' }} />
+      <div className="absolute top-0 left-0 right-0 h-32 z-10" style={{ background: 'linear-gradient(to bottom, #070612 10%, transparent)' }} />
+      <div className="absolute top-0 left-0 bottom-0 w-[60%] z-10" style={{ background: 'linear-gradient(to right, #070612 40%, transparent)' }} />
 
-      {/* Bottom fade gradient */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-40 z-10"
-        style={{ background: 'linear-gradient(to top, #070612, transparent)' }}
-      />
-
-      {/* Top fade */}
-      <div
-        className="absolute top-0 left-0 right-0 h-32 z-10"
-        style={{ background: 'linear-gradient(to bottom, #070612 10%, transparent)' }}
-      />
-
-      {/* Left fade for text readability */}
-      <div
-        className="absolute top-0 left-0 bottom-0 w-[60%] z-10"
-        style={{ background: 'linear-gradient(to right, #070612 40%, transparent)' }}
-      />
-
-      {/* Content */}
       <div className="relative z-20 min-h-screen flex items-center">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 w-full">
           <div className="max-w-xl flex flex-col gap-12">
-            {/* Badge */}
             <motion.div
               initial={{ opacity: 0, filter: 'blur(10px)' }}
               animate={{ opacity: 1, filter: 'blur(0px)' }}
@@ -376,7 +354,6 @@ const Upgrade: React.FC = () => {
               <span className="text-white/70 text-[13px] font-medium">SSGPT Core V1 Active</span>
             </motion.div>
 
-            {/* Main Heading - Split text */}
             <div className="space-y-1">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-white leading-[1.1]">
                 <SplitText text="Unlock the Power of Aeterna" delay={0.2} />
@@ -385,26 +362,19 @@ const Upgrade: React.FC = () => {
                 <SplitText text="for Your" delay={0.6} />
               </h1>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-white leading-[1.1]">
-                <SplitText
-                  text="Reality."
-                  delay={0.9}
-                  style={{ fontFamily: "'Georgia', 'Times New Roman', serif", fontStyle: 'italic' }}
-                />
+                <SplitText text="Reality." delay={0.9} style={{ fontFamily: "'Georgia', 'Times New Roman', serif", fontStyle: 'italic' }} />
               </h1>
             </div>
 
-            {/* Subtitle */}
             <motion.p
               initial={{ opacity: 0, filter: 'blur(8px)' }}
               animate={{ opacity: 1, filter: 'blur(0px)' }}
               transition={{ delay: 0.4, duration: 0.5 }}
-              className="text-white/80 max-w-xl leading-relaxed"
-              style={{ fontSize: 15 }}
+              className="text-white/80 max-w-xl leading-relaxed" style={{ fontSize: 15 }}
             >
               Our cutting-edge logic engine automates code, analyzes data, and accelerates video generation so you can build at the speed of thought.
             </motion.p>
 
-            {/* CTA Buttons */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -419,20 +389,10 @@ const Upgrade: React.FC = () => {
                     setSelectedTier('aeterna');
                   }
                 }}
-                className="relative rounded-full bg-white text-black font-bold px-8 py-3.5 text-base hover:bg-white/90 transition-colors"
-                style={{ border: '0.6px solid rgba(255,255,255,0.5)' }}
+                className="bg-white text-black font-semibold rounded-full px-8 py-3.5 text-base shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all"
               >
-                {/* Top glow */}
-                <div
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[2px] rounded-full"
-                  style={{
-                    background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)',
-                    filter: 'blur(2px)',
-                  }}
-                />
                 Upgrade to Aeterna
               </button>
-
               <button
                 onClick={() => setShowTiers(true)}
                 className="rounded-full px-8 py-3.5 text-base text-white font-medium backdrop-blur-sm transition-all hover:bg-white/30"
@@ -445,7 +405,6 @@ const Upgrade: React.FC = () => {
         </div>
       </div>
 
-      {/* Back button */}
       <button
         onClick={() => navigate(-1)}
         className="fixed top-6 left-6 z-50 rounded-full p-2.5 bg-white/10 backdrop-blur-sm border border-white/10 text-white hover:bg-white/20 transition-colors"
