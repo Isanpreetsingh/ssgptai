@@ -113,9 +113,9 @@ const ChatInterface: React.FC = () => {
             <SidebarTrigger className="flex-shrink-0" />
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <img 
-                src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
+                src="/logo.png" 
                 alt="SSGPT Logo" 
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0"
+                className="h-8 w-auto object-contain animate-[spin_12s_linear_infinite] flex-shrink-0"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">

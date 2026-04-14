@@ -115,7 +115,7 @@ const Landing: React.FC = () => {
               to="/"
               className="flex items-center gap-2 hover:opacity-90 transition-opacity"
             >
-              <img src={logoImg} alt="SSGPT Logo" className="h-8 w-8 animate-[spin_8s_linear_infinite]" />
+              <img src={logoImg} alt="SSGPT Logo" className="h-8 w-auto object-contain animate-[spin_12s_linear_infinite]" />
               <span className="text-white font-bold" style={{ fontSize: 25 }}>SSGPT</span>
             </Link>
             <span className="hidden md:inline text-white/40 text-xs font-medium">Powered by Sanpreet Singh</span>
