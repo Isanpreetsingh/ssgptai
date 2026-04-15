@@ -18,6 +18,7 @@ const capabilitiesItems: DropdownItem[] = [
   { label: "Smart AI", href: "/" },
   { label: "Video Studio", href: "/video-studio" },
   { label: "Code Engine", href: "/chain-reaction" },
+  { label: "Sonic Core", href: "/sonic-core" },
 ];
 
 const resourcesItems: DropdownItem[] = [

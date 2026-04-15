@@ -30,6 +30,7 @@ import Gallery from "./pages/Gallery";
 import WarRoom from "./pages/WarRoom";
 import WarRoomGateway from "./pages/WarRoomGateway";
 import ChainReactionStudio from "./pages/ChainReactionStudio";
+import SonicCore from "./pages/SonicCore";
 import { FeatureErrorBoundary } from "./components/ui/FeatureErrorBoundary";
 
 const queryClient = new QueryClient();
@@ -115,6 +116,13 @@ const App = () => (
                 <ProtectedRoute>
                   <FeatureErrorBoundary name="ChainReaction">
                     <ChainReactionStudio />
+                  </FeatureErrorBoundary>
+                </ProtectedRoute>
+              } />
+              <Route path="/sonic-core" element={
+                <ProtectedRoute>
+                  <FeatureErrorBoundary name="SonicCore">
+                    <SonicCore />
                   </FeatureErrorBoundary>
                 </ProtectedRoute>
               } />

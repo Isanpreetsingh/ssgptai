@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video, Swords } from 'lucide-react';
+import { MessageCircle, Sparkles, ArrowRight, Zap, Brain, Code2, Image, Video, Swords, Music } from 'lucide-react';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { DailyHustleBanner } from './DailyHustleBanner';
 import { WarRoomLauncher } from './WarRoomLauncher';
@@ -274,6 +274,32 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSendMessage }) =
                   <Badge className="bg-gradient-to-r from-red-500 to-orange-500 text-white text-[9px] px-2 py-0">AETERNA</Badge>
                 </div>
                 <p className="text-xs text-white/40 mt-0.5">Multiplayer AI strategy sessions</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-white/30 flex-shrink-0" />
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Sonic Core Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.05 }}
+          whileHover={{ scale: 1.01, y: -2 }}
+          onClick={() => navigate('/sonic-core')}
+          className="w-full px-2 sm:px-0 cursor-pointer"
+        >
+          <div className="relative rounded-2xl bg-white/[0.02] backdrop-blur-xl border border-white/10 hover:bg-white/[0.04] transition-all p-5 overflow-hidden">
+            <div className="relative flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(6,182,212,0.3)]">
+                <Music className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-white">Sonic Core</h3>
+                  <Badge className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-[9px] px-2 py-0 animate-pulse">NEW</Badge>
+                </div>
+                <p className="text-xs text-white/40 mt-0.5">Studio-grade AI audio synthesis</p>
               </div>
               <ArrowRight className="w-5 h-5 text-white/30 flex-shrink-0" />
             </div>
