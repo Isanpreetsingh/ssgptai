@@ -58,9 +58,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
         return;
       }
 
-      // Prevent duplicate loads
-      if (hasLoadedRef.current) return;
-      hasLoadedRef.current = true;
+      // Prevent duplicate loads for the same user
+      if (hasLoadedRef.current === user.id) return;
+      hasLoadedRef.current = user.id;
 
       setIsLoadingHistory(true);
       try {
