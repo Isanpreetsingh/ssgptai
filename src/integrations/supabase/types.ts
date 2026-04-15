@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      aeterna_sonic_waitlist: {
+        Row: {
+          created_at: string
+          genre: string
+          id: string
+          mood: string
+          requested_prompt: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          genre?: string
+          id?: string
+          mood?: string
+          requested_prompt: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          genre?: string
+          id?: string
+          mood?: string
+          requested_prompt?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_hustles: {
         Row: {
           created_at: string
