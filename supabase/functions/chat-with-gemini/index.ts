@@ -183,12 +183,12 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
 
     // Strict model routing — NO fallbacks to older models
     const modelMap: Record<string, string> = {
-      pulse: 'gemini-2.5-flash-preview-04-17',
-      thinking: 'gemini-2.5-flash-preview-04-17',
-      pro: 'gemini-2.5-pro-preview-05-06',
+      pulse: 'gemini-2.5-flash',
+      thinking: 'gemini-2.5-flash',
+      pro: 'gemini-2.5-pro',
     };
 
-    const targetModel = modelMap[modelId] || 'gemini-2.5-flash-preview-04-17';
+    const targetModel = modelMap[modelId] || 'gemini-2.5-flash';
 
     // Build Gemini-native contents
     const contents = [{
