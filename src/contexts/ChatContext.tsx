@@ -46,14 +46,14 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const hasLoadedRef = useRef(false);
+  const hasLoadedRef = useRef<string | null>(null);
 
   // Load chat history from database when user logs in
   useEffect(() => {
     const loadConversationsFromDB = async () => {
       if (!user) {
         dispatch({ type: 'CLEAR_ALL_CONVERSATIONS' });
-        hasLoadedRef.current = false;
+        hasLoadedRef.current = null;
         setIsLoadingHistory(false);
         return;
       }
