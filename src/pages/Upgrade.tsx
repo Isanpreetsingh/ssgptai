@@ -176,9 +176,18 @@ const Upgrade: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  <p className="text-xs tracking-widest text-white/50 uppercase mb-4">CORE CAPABILITIES</p>
                   <ul className="space-y-2.5 text-sm text-white/70 mb-6">
-                    {['500 messages/month', 'Unlimited images', '2 videos/day', 'Priority support'].map(f => (
-                      <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 flex-shrink-0" />{f}</li>
+                    {[
+                      { name: '500 messages/month', live: true },
+                      { name: 'Unlimited images', live: true },
+                      { name: '2 videos/day', live: true },
+                      { name: 'Priority support', live: true },
+                    ].map(f => (
+                      <li key={f.name} className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
+                        {f.name}
+                      </li>
                     ))}
                   </ul>
                   <button className="w-full bg-white text-black font-semibold rounded-full px-6 py-3 shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all">
@@ -211,9 +220,21 @@ const Upgrade: React.FC = () => {
                         </div>
                       </div>
                     </div>
+                    <p className="text-xs tracking-widest text-white/50 uppercase mb-4">CORE CAPABILITIES</p>
                     <ul className="space-y-2.5 text-sm text-white/70 mb-6">
-                      {['Everything in Pro', '∞ videos/day (standard quality)', 'No watermark on videos', 'Diamond profile border', 'Early access to all features'].map(f => (
-                        <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-400 flex-shrink-0" />{f}</li>
+                      {[
+                        { name: 'Everything in Pro', live: true },
+                        { name: 'Chain-Reaction Video', live: true },
+                        { name: 'Multiplayer War Room', live: true },
+                        { name: '∞ videos/day', live: true },
+                        { name: 'Sonic Core Engine', live: false },
+                        { name: 'God-Eye Scraper', live: false },
+                      ].map(f => (
+                        <li key={f.name} className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full animate-pulse ${f.live ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'}`} />
+                          {f.name}
+                          {!f.live && <span className="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-white/10 border border-white/20 text-white/70">INCOMING</span>}
+                        </li>
                       ))}
                     </ul>
                     <button className="w-full bg-white text-black font-semibold rounded-full px-6 py-3 shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.8)] hover:bg-gray-100 transition-all">
