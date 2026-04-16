@@ -58,7 +58,7 @@ const WarRoom: React.FC = () => {
       if (!room || cancelled) {
         if (!cancelled) {
           toast({ title: 'Room not found', description: 'This War Room link is invalid or expired.', variant: 'destructive' });
-          navigate('/');
+          navigate('/chat');
         }
         return;
       }
@@ -207,7 +207,7 @@ const WarRoom: React.FC = () => {
     if (roomId && user) {
       await supabase.from('war_room_participants').delete().eq('room_id', roomId).eq('user_id', user.id);
     }
-    navigate('/');
+    navigate('/chat');
   }, [roomId, user, navigate]);
 
   const copyLink = useCallback(() => {

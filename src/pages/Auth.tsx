@@ -50,7 +50,7 @@ const Auth: React.FC = () => {
             sessionStorage.removeItem('war_room_redirect');
             navigate(warRoomRedirect);
           } else {
-            navigate('/');
+            navigate('/chat');
           }
         }
       } else {

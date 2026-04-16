@@ -338,7 +338,7 @@ const Upgrade: React.FC = () => {
                   <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto" />
                   <h4 className="font-bold text-white">Payment Submitted! 🎉</h4>
                   <p className="text-sm text-white/50">We'll verify and activate your access within a few hours.</p>
-                  <button onClick={() => navigate("/")} className="rounded-full px-6 py-2.5 border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition-colors">Back to Chat</button>
+                  <button onClick={() => navigate("/chat")} className="rounded-full px-6 py-2.5 border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition-colors">Back to Chat</button>
                 </motion.div>
               )}
             </motion.div>
