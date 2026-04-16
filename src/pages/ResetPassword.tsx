@@ -63,7 +63,7 @@ const ResetPassword: React.FC = () => {
       } else {
         setSuccess(true);
         toast.success('Password updated successfully!');
-        setTimeout(() => navigate('/'), 2000);
+        setTimeout(() => navigate('/chat'), 2000);
       }
     } catch (error: any) {
       toast.error('Failed to update password');

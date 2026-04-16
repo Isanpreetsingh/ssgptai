@@ -141,7 +141,7 @@ const ChainReactionStudio: React.FC = () => {
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="rounded-xl">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/chat')} className="rounded-xl">
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="flex items-center gap-2">
