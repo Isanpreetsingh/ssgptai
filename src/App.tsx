@@ -59,7 +59,8 @@ const App = () => (
                 </AdminRoute>
               } />
               <Route path="/landing" element={<Landing />} />
-              <Route path="/" element={
+              <Route path="/" element={<Landing />} />
+              <Route path="/chat" element={
                 <ProtectedRoute>
                   <Index />
                 </ProtectedRoute>
