@@ -15,7 +15,7 @@ interface DropdownItem {
 }
 
 const capabilitiesItems: DropdownItem[] = [
-  { label: "Smart AI", href: "/" },
+  { label: "Smart AI", href: "/chat" },
   { label: "Video Studio", href: "/video-studio" },
   { label: "Code Engine", href: "/chain-reaction" },
   { label: "Sonic Core", href: "/sonic-core" },
@@ -77,7 +77,7 @@ const Landing: React.FC = () => {
 
   const handleStartCreating = () => {
     if (user) {
-      navigate("/");
+      navigate("/chat");
     } else {
       toast("Access the Aeterna Core. Please log in to start creating.", {
         style: {
@@ -113,7 +113,7 @@ const Landing: React.FC = () => {
           {/* Left */}
           <div className="flex items-center gap-3">
             <Link
-              to="/"
+              to="/chat"
               className="flex items-center gap-2 hover:opacity-90 transition-opacity"
             >
               <img src={logoImg} alt="SSGPT Logo" className="h-8 w-auto object-contain animate-[spin_12s_linear_infinite]" />
@@ -142,7 +142,7 @@ const Landing: React.FC = () => {
 
           {/* Right - Login button */}
           <button
-            onClick={user ? () => navigate("/") : handleLogin}
+            onClick={user ? () => navigate("/chat") : handleLogin}
             className="relative rounded-full"
             style={{ border: "0.6px solid rgba(255,255,255,0.3)" }}
           >

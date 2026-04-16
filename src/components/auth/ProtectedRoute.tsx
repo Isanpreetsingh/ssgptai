@@ -25,10 +25,6 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   }
 
   if (!user) {
-    // For root path, show landing hero; other routes go to auth
-    if (location.pathname === '/') {
-      return <Navigate to="/landing" replace />;
-    }
     return <Navigate to="/auth" replace />;
   }
 
