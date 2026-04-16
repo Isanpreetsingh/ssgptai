@@ -58,7 +58,7 @@ const WarRoom: React.FC = () => {
       if (!room || cancelled) {
         if (!cancelled) {
           toast({ title: 'Room not found', description: 'This War Room link is invalid or expired.', variant: 'destructive' });
-          navigate('/');
+          navigate('/chat');
         }
         return;
       }
@@ -207,7 +207,7 @@ const WarRoom: React.FC = () => {
     if (roomId && user) {
       await supabase.from('war_room_participants').delete().eq('room_id', roomId).eq('user_id', user.id);
     }
-    navigate('/');
+    navigate('/chat');
   }, [roomId, user, navigate]);
 
   const copyLink = useCallback(() => {
@@ -229,7 +229,7 @@ const WarRoom: React.FC = () => {
       {/* Header */}
       <header className="border-b border-red-500/20 bg-background/80 backdrop-blur-xl p-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="rounded-full">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/chat')} className="rounded-full">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center">

@@ -1,0 +1,53 @@
+# Project Memory
+
+## Core
+- **Branding**: Attributed to "Sanpreet Singh". AI is "SSGPT Core" powered by "Aeterna Logic Engine". Never mention Google, Gemini, OpenAI.
+- **Design**: Premium dark "liquid glass" aesthetic, "General Sans" typography. Fully responsive, touch-optimized.
+- **Tech Stack**: Supabase (Edge Functions, JWT auth), direct Gemini/Imagen/Veo API calls (bypassing gateways). Native app via Capacitor.
+- **Security & Limits**: Mandatory 5-second debounce on all chat/gen inputs. Admin restricted to sanpreetjaanu@gmail.com.
+- **Payments**: Manual UPI/QR code payment system. Specific exact amounts (₹599 Pro, ₹1199 Aeterna). Admins manually approve.
+- **Routing**: `/` and `/landing` show Landing page. Chat is at `/chat` (protected). All internal navigations use `/chat`.
+
+## Memories
+- [Edge Function Auth](mem://security/edge-function-authentication) — JWT required for all Supabase Edge Functions with verify_jwt=true
+- [AI Response Animations](mem://features/ai-response-animations) — Smooth fade/scale/glow for AI responses; instant text display, no typewriter
+- [Native App Setup](mem://technical/native-app-conversion) — Capacitor config for iOS/Android, native features list (status bar, haptic, safe area)
+- [Creator Attribution](mem://branding/creator-attribution) — Strict SSGPT branding constraints, taglines, and "Powered by Sanpreet Singh" rules
+- [Conversation Management](mem://features/conversation-management) — Sidebar chat history, manual rename/delete, strict auto-titling rules
+- [Authentication UI](mem://features/authentication) — Glassmorphic Auth, Google OAuth/Email, branded notifications, centralized on profile
+- [Real-time Web Search](mem://features/real-time-web-search) — /web command via Edge Function, Perplexity primary, Google Search fallback
+- [AI Model Integration](mem://technical/ai-service-integration) — Strict use of specific Gemini 2.5 preview models for Pulse/Deep Thinking/Apex
+- [Responsive Design](mem://features/responsive-design) — Mobile adaptation rules and specific sidebar settings button behaviors
+- [Voice AI Architecture](mem://technical/voice-ai-architecture) — Aeterna Voice Engine, Amber Sound Vortex UI, ElevenLabs TTS audio context unlocking
+- [Conversation Export](mem://features/conversation-export) — Export to TXT, Markdown, PDF (via HTML blob)
+- [Image Generation](mem://features/image-generation) — Imagen 4 default, Vision capabilities, limits per tier, God-Level Limit Reached modal
+- [Sharing System](mem://features/sharing-system) — Public read-only chat links, expirations, view counts, privacy view rules
+- [Document Chat](mem://features/document-chat) — File upload limits (10MB, various formats), parsed via Edge Function for Gemini context
+- [Storage Management](mem://technical/storage-management) — LocalStorage monitor, clear buttons at 70%/90%, auto-prune on quota exceeded
+- [Persistent Chat History](mem://features/persistent-chat-history) — DB-backed user_conversations, welcome back greetings, strict context memory privacy
+- [Legal Information](mem://features/legal-information) — Settings & Footer legal links (Privacy, Terms, etc.), 2026 Copyright
+- [User Profiles & Tiers](mem://features/user-profiles) — Profile page UI, Pro/Aeterna specific badges, borders, and header upgrade buttons
+- [Real-time Awareness](mem://technical/real-time-awareness) — chat-with-gemini edge function injects localized Asia/Kolkata date/time
+- [Visual Identity](mem://style/visual-identity) — Liquid glass theme, Deep Thinking boundary glow, framer-motion parallax settings
+- [Subscription Model](mem://features/subscription-model) — Tier limits (Free, Pro, Aeterna), pricing, Logic Engine modes, double-option refill UI
+- [Payment Integration](mem://technical/payment-integration) — Manual UPI/QR validation flow, exact amounts, UTR checks, success toasts
+- [Admin Access](mem://security/administrative-access-control) — Admin panel features, Refill Queue, approve/reject flows, fraud flagging
+- [Personality Modes](mem://features/personality-modes) — Six AI modes (e.g., God-Level Savage, AI Girlfriend), strict character consistency
+- [Fraud Prevention](mem://security/fraud-prevention) — Hall of Shame (/shame) routing for flagged fake payments with Savage Mode roast
+- [Ranking System](mem://features/ranking-system) — Point awards (img=10, msg=5, vid=50), 7 ranks from Noob Architect to God-Level Creator
+- [Leaderboard Privacy](mem://features/leaderboard-privacy) — /leaderboard trophies, Anonymous Creator toggle for public ranking
+- [Referral System](mem://features/referral-system) — Savage Referral engine: 3 referrals = 1 day Pro stackable, roast for zero
+- [Image Vibe Presets](mem://features/image-vibe-presets) — Scrollable style chips (Cyberpunk, Anime, etc.) that append to prompts
+- [Video Generation](mem://technical/video-generation-integration) — Veo 3.1 API rules, tier differences, binary streaming, 1024px reference resizing
+- [Vision Integration](mem://features/vision-integration) — Image-to-Image/Video upload flow, Camera/Plus icon, persistent UI thumbnails
+- [My Depot Gallery](mem://features/my-depot-gallery) — /gallery route, Style Transfer Depot, responsive grid, high-res viewer
+- [Status Indicators](mem://branding/visual-status-indicators) — Aeterna diamond border, 60% opacity SSGPT.AI watermark on videos for Free/Pro
+- [Aeterna Reasoning](mem://features/aeterna-reasoning-flow) — Savage Reasoning Flow accordion for internal multi-step logic
+- [Chain Reaction](mem://features/chain-reaction-pipeline) — 3-step async pipeline (Gemini -> Imagen -> Veo) with SSE real-time state streaming
+- [Reality Check Vision](mem://features/reality-check-vision) — Savage roast/advice via Gemini Vision, outputted as shareable Citation Card
+- [War Room Multiplayer](mem://features/war-room-multiplayer) — Real-time chat with AI as ruthless 3rd co-founder, RLS isolated
+- [Auto-Hustle Engine](mem://features/auto-hustle-engine) — Daily 8:00 AM IST scheduled background tasks/ideas via push notifications
+- [Input Debouncing](mem://security/input-debouncing) — 5-second debounce on inputs, React Error Boundaries for new complex features
+- [Kinetic Hero Landing](mem://features/kinetic-hero-landing) — `/landing` premium entry point, looping video, glass dropdowns, auth gating
+- [Logo Kinetic Core](mem://branding/logo-kinetic-core) — Glassy gradient vortex star favicon/logo, continuous 8s linear spin animation
+- [Aeterna Ascension](mem://features/aeterna-ascension-upgrade) — `/upgrade` cinematic redesign, Mux HLS background video, kinetic typography

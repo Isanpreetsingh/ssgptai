@@ -69,7 +69,7 @@ const Gallery: React.FC = () => {
       <header className="border-b border-border/40 bg-background/60 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="rounded-xl h-9 w-9">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/chat')} className="rounded-xl h-9 w-9">
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="flex items-center gap-2">
@@ -99,7 +99,7 @@ const Gallery: React.FC = () => {
             <h2 className="text-xl font-bold">Your Depot is Empty</h2>
             <p className="text-sm text-muted-foreground">Generated images and videos will appear here automatically.</p>
             <div className="flex gap-3 justify-center">
-              <Button onClick={() => navigate('/')} className="rounded-full">Generate Images</Button>
+              <Button onClick={() => navigate('/chat')} className="rounded-full">Generate Images</Button>
               <Button onClick={() => navigate('/video-studio')} variant="outline" className="rounded-full">Video Studio</Button>
             </div>
           </motion.div>

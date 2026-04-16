@@ -99,7 +99,7 @@ const SharedConversation: React.FC = () => {
           <p className="text-muted-foreground">
             {error || 'This shared conversation may have been removed or the link is invalid.'}
           </p>
-          <Link to="/">
+          <Link to="/chat">
             <Button className="mt-4">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Go to App
@@ -140,7 +140,7 @@ const SharedConversation: React.FC = () => {
                 </div>
               </div>
             </div>
-            <Link to="/">
+            <Link to="/chat">
               <Button variant="outline" size="sm">
                 Start Your Own
               </Button>
@@ -165,7 +165,7 @@ const SharedConversation: React.FC = () => {
           <p className="text-muted-foreground">
             Start chatting with our AI assistant and share your conversations with others.
           </p>
-          <Link to="/">
+          <Link to="/chat">
             <Button size="lg">
               <MessageSquare className="h-4 w-4 mr-2" />
               Start Chatting

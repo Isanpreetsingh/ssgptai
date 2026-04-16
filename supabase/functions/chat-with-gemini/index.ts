@@ -217,7 +217,18 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       maxOutputTokens: modelId === 'pro' ? 4096 : 2048,
     };
 
-    // Enable thinking for Deep Thinking mode
+    const requestBody: any = {
+      contents,
+      generationConfig,
+      safetySettings: [
+        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
+      ]
+    };
+
+    // Enable thinking for Deep Thinking mode (top-level, not inside generationConfig)
     if (modelId === 'thinking') {
       generationConfig.thinkingConfig = { thinkingBudget: 2048 };
     }
@@ -227,16 +238,7 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${googleApiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents,
-          generationConfig,
-          safetySettings: [
-            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-            { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
-          ]
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (response.ok) {
