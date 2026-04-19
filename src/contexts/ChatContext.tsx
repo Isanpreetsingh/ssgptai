@@ -66,9 +66,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       try {
         const { data, error } = await supabase
           .from('user_conversations')
-          .select('*')
+          .select('conversation_id,title,created_at,last_message,share_id,is_shared,share_expires_at,document_context,updated_at,messages')
           .eq('user_id', user.id)
-          .order('updated_at', { ascending: false });
+          .order('updated_at', { ascending: false })
+          .limit(50);
 
         if (error) {
           console.error('Failed to load conversations:', error);

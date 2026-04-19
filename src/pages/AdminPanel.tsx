@@ -113,6 +113,7 @@ const AdminPanel: React.FC = () => {
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [conversationSearch, setConversationSearch] = useState('');
   const [selectedConversation, setSelectedConversation] = useState<AdminConversation | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   const checkChatHealth = useCallback(async () => {
     setCheckingHealth(true);
@@ -166,7 +167,7 @@ const AdminPanel: React.FC = () => {
         supabase.rpc('admin_get_user_stats'),
         supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
         supabase.rpc('admin_get_fraud_users'),
-        supabase.rpc('admin_get_conversations_with_users'),
+        supabase.rpc('admin_list_conversations', { p_limit: 100 } as any),
       ]);
 
       if (statsResult.error) throw statsResult.error;
@@ -376,6 +377,30 @@ const AdminPanel: React.FC = () => {
       return filteredConversations.find((conversation) => conversation.id === current.id) || filteredConversations[0];
     });
   }, [filteredConversations]);
+
+  // Lazy-load full messages for the selected conversation
+  useEffect(() => {
+    if (!selectedConversation || selectedConversation.messages.length > 0) return;
+    let cancelled = false;
+    setLoadingDetail(true);
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('admin_get_conversation_detail', { p_id: selectedConversation.id } as any);
+        if (error) throw error;
+        if (cancelled || !data) return;
+        const detail = data as any;
+        const messages = isMessageArray(detail.messages) ? detail.messages : [];
+        setSelectedConversation((current) => current && current.id === selectedConversation.id ? { ...current, messages } : current);
+        setConversations((prev) => prev.map((c) => c.id === selectedConversation.id ? { ...c, messages } : c));
+      } catch (err) {
+        console.error('Failed to load conversation detail', err);
+        toast({ title: 'Could not load conversation', description: err instanceof Error ? err.message : 'Try again.', variant: 'destructive' });
+      } finally {
+        if (!cancelled) setLoadingDetail(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedConversation, toast]);
 
   if (loading) {
     return (
@@ -618,7 +643,9 @@ const AdminPanel: React.FC = () => {
 
                   <ScrollArea className="flex-1 h-[420px]">
                     <div className="p-4 space-y-3">
-                      {selectedConversation.messages.length === 0 ? (
+                      {loadingDetail ? (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading messages…</div>
+                      ) : selectedConversation.messages.length === 0 ? (
                         <div className="rounded-xl border border-border/30 bg-background/40 p-4 text-sm text-muted-foreground">
                           This conversation has no saved messages.
                         </div>
