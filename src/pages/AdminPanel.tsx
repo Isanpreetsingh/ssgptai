@@ -14,7 +14,6 @@ import {
   BarChart3,
   RefreshCw,
   Loader2,
-  Eye,
   Shield,
   TrendingUp,
   CreditCard,
@@ -39,19 +38,6 @@ interface UserStats {
   conversations_by_day: { date: string; count: number }[] | null;
 }
 
-interface ConversationEntry {
-  id: string;
-  conversation_id: string;
-  title: string;
-  last_message: string | null;
-  messages: any[];
-  created_at: string;
-  updated_at: string;
-  user_name: string;
-  user_email: string;
-  message_count: number;
-}
-
 interface PaymentSubmission {
   id: string;
   user_id: string;
@@ -70,52 +56,25 @@ const AdminPanel: React.FC = () => {
   const { signOut } = useAuth();
   const { toast } = useToast();
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [conversations, setConversations] = useState<ConversationEntry[]>([]);
   const [payments, setPayments] = useState<PaymentSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedConversation, setSelectedConversation] = useState<ConversationEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<'conversations' | 'users' | 'analytics' | 'payments' | 'topups' | 'fraud'>('conversations');
+  const [activeTab, setActiveTab] = useState<'users' | 'analytics' | 'payments' | 'topups' | 'fraud'>('users');
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [fraudUsers, setFraudUsers] = useState<any[]>([]);
   const [unfraudingId, setUnfraudingId] = useState<string | null>(null);
   const [approvingTopUpId, setApprovingTopUpId] = useState<string | null>(null);
-  const [convSearch, setConvSearch] = useState('');
-  const [selectedConvUser, setSelectedConvUser] = useState<{ name: string; email: string; convs: ConversationEntry[] } | null>(null);
-
-  // Group conversations by user
-  const convUserMap = React.useMemo(() => {
-    const map = new Map<string, { name: string; email: string; convs: ConversationEntry[] }>();
-    conversations.forEach(c => {
-      const key = c.user_email || c.user_name;
-      if (!map.has(key)) map.set(key, { name: c.user_name, email: c.user_email, convs: [] });
-      map.get(key)!.convs.push(c);
-    });
-    return Array.from(map.values());
-  }, [conversations]);
-
-  const filteredConvUsers = React.useMemo(() => {
-    if (!convSearch.trim()) return convUserMap;
-    const q = convSearch.toLowerCase();
-    return convUserMap.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-  }, [convUserMap, convSearch]);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [statsResult, convsResult, paymentsResult] = await Promise.all([
+      const [statsResult, paymentsResult] = await Promise.all([
         supabase.rpc('admin_get_user_stats'),
-        supabase.rpc('admin_get_conversations_with_users'),
         supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
       ]);
 
       if (statsResult.data) setStats(statsResult.data as unknown as UserStats);
-      if (convsResult.error) {
-        console.error('Conv fetch error:', convsResult.error);
-      }
-      const convsData = convsResult.data;
-      setConversations(Array.isArray(convsData) ? (convsData as unknown as ConversationEntry[]) : []);
       
       if (paymentsResult.data) {
         const userIds = [...new Set(paymentsResult.data.map(p => p.user_id))];
