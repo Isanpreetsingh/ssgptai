@@ -113,6 +113,7 @@ const AdminPanel: React.FC = () => {
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [conversationSearch, setConversationSearch] = useState('');
   const [selectedConversation, setSelectedConversation] = useState<AdminConversation | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   const checkChatHealth = useCallback(async () => {
     setCheckingHealth(true);
@@ -166,7 +167,7 @@ const AdminPanel: React.FC = () => {
         supabase.rpc('admin_get_user_stats'),
         supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
         supabase.rpc('admin_get_fraud_users'),
-        supabase.rpc('admin_get_conversations_with_users'),
+        supabase.rpc('admin_list_conversations', { p_limit: 100 } as any),
       ]);
 
       if (statsResult.error) throw statsResult.error;

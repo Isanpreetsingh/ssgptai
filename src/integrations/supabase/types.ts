@@ -528,9 +528,11 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      admin_get_conversation_detail: { Args: { p_id: string }; Returns: Json }
       admin_get_conversations_with_users: { Args: never; Returns: Json }
       admin_get_fraud_users: { Args: never; Returns: Json }
       admin_get_user_stats: { Args: never; Returns: Json }
+      admin_list_conversations: { Args: { p_limit?: number }; Returns: Json }
       admin_reject_payment: {
         Args: { p_is_fraud?: boolean; p_submission_id: string }
         Returns: Json
