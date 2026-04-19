@@ -643,7 +643,9 @@ const AdminPanel: React.FC = () => {
 
                   <ScrollArea className="flex-1 h-[420px]">
                     <div className="p-4 space-y-3">
-                      {selectedConversation.messages.length === 0 ? (
+                      {loadingDetail ? (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading messages…</div>
+                      ) : selectedConversation.messages.length === 0 ? (
                         <div className="rounded-xl border border-border/30 bg-background/40 p-4 text-sm text-muted-foreground">
                           This conversation has no saved messages.
                         </div>
