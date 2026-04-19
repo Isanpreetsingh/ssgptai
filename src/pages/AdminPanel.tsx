@@ -8,13 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -967,34 +960,6 @@ const AdminPanel: React.FC = () => {
           </motion.div>
         )}
       </main>
-
-      <Dialog open={Boolean(selectedConversation && activeTab === 'chats')} onOpenChange={(open) => !open && setSelectedConversation(null)}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden">
-          <DialogHeader>
-            <DialogTitle>Conversation quick inspect</DialogTitle>
-            <DialogDescription>
-              {selectedConversation ? `${selectedConversation.user_name || 'Unknown'} • ${selectedConversation.user_email || 'No email'}` : 'No conversation selected'}
-            </DialogDescription>
-          </DialogHeader>
-          {selectedConversation && (
-            <ScrollArea className="h-[60vh] pr-4">
-              <div className="space-y-3">
-                {selectedConversation.messages.map((message) => (
-                  <div key={message.id} className="rounded-xl border border-border/30 p-3">
-                    <div className="mb-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-                      {message.role === 'assistant' ? <Bot className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
-                      <span>{message.role}</span>
-                      <span>•</span>
-                      <span>{format(new Date(message.timestamp), 'MMM d, HH:mm')}</span>
-                    </div>
-                    <p className="whitespace-pre-wrap text-sm">{message.content}</p>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
