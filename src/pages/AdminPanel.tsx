@@ -378,6 +378,30 @@ const AdminPanel: React.FC = () => {
     });
   }, [filteredConversations]);
 
+  // Lazy-load full messages for the selected conversation
+  useEffect(() => {
+    if (!selectedConversation || selectedConversation.messages.length > 0) return;
+    let cancelled = false;
+    setLoadingDetail(true);
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('admin_get_conversation_detail', { p_id: selectedConversation.id } as any);
+        if (error) throw error;
+        if (cancelled || !data) return;
+        const detail = data as any;
+        const messages = isMessageArray(detail.messages) ? detail.messages : [];
+        setSelectedConversation((current) => current && current.id === selectedConversation.id ? { ...current, messages } : current);
+        setConversations((prev) => prev.map((c) => c.id === selectedConversation.id ? { ...c, messages } : c));
+      } catch (err) {
+        console.error('Failed to load conversation detail', err);
+        toast({ title: 'Could not load conversation', description: err instanceof Error ? err.message : 'Try again.', variant: 'destructive' });
+      } finally {
+        if (!cancelled) setLoadingDetail(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedConversation, toast]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
