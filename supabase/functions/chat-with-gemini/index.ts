@@ -6,6 +6,147 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' };
+const RETRYABLE_STATUSES = new Set([429, 500, 503]);
+const RETRIES_PER_MODEL = 3;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const getRetryDelay = (attempt: number, retryAfterHeader: string | null) => {
+  const retryAfterSeconds = Number(retryAfterHeader);
+  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+    return retryAfterSeconds * 1000;
+  }
+
+  return Math.min(800 * 2 ** attempt, 4000);
+};
+
+const extractGeneratedText = (payload: any) => {
+  const candidate = payload?.candidates?.[0];
+  const parts = candidate?.content?.parts;
+
+  if (!Array.isArray(parts)) {
+    return '';
+  }
+
+  return parts
+    .map((part: any) => (typeof part?.text === 'string' ? part.text : ''))
+    .join('')
+    .trim();
+};
+
+const parseUpstreamError = (rawText: string) => {
+  if (!rawText) {
+    return 'Empty upstream error';
+  }
+
+  try {
+    const parsed = JSON.parse(rawText);
+    return parsed?.error?.message || parsed?.message || rawText;
+  } catch {
+    return rawText;
+  }
+};
+
+const getModelCandidates = (modelId: string) => {
+  const routes: Record<string, string[]> = {
+    pulse: [
+      'gemini-2.5-flash-preview-04-17',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
+    ],
+    thinking: [
+      'gemini-2.5-flash-preview-04-17',
+      'gemini-2.5-pro-preview-05-06',
+      'gemini-2.5-flash',
+    ],
+    pro: [
+      'gemini-2.5-pro-preview-05-06',
+      'gemini-2.5-pro',
+      'gemini-2.5-flash-preview-04-17',
+    ],
+  };
+
+  return routes[modelId] || routes.pulse;
+};
+
+const callGeminiModel = async ({
+  model,
+  requestBody,
+  googleApiKey,
+}: {
+  model: string;
+  requestBody: Record<string, unknown>;
+  googleApiKey: string;
+}) => {
+  let lastError = 'Unknown upstream error';
+
+  for (let attempt = 0; attempt < RETRIES_PER_MODEL; attempt++) {
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${googleApiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+      });
+
+      const rawText = await response.text();
+
+      if (response.ok) {
+        let payload: any = null;
+
+        try {
+          payload = JSON.parse(rawText);
+        } catch {
+          payload = null;
+        }
+
+        const text = extractGeneratedText(payload);
+        if (text) {
+          return { ok: true as const, text };
+        }
+
+        lastError = 'Model returned an empty response';
+      } else {
+        lastError = parseUpstreamError(rawText);
+        console.error(`${model} failed (${response.status}) on attempt ${attempt + 1}: ${lastError.substring(0, 500)}`);
+
+        if (!RETRYABLE_STATUSES.has(response.status) || attempt === RETRIES_PER_MODEL - 1) {
+          return {
+            ok: false as const,
+            status: response.status,
+            retryable: RETRYABLE_STATUSES.has(response.status),
+            error: lastError,
+          };
+        }
+
+        await wait(getRetryDelay(attempt, response.headers.get('retry-after')));
+        continue;
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : 'Network error while contacting Gemini';
+      console.error(`${model} threw on attempt ${attempt + 1}:`, lastError);
+
+      if (attempt === RETRIES_PER_MODEL - 1) {
+        return {
+          ok: false as const,
+          status: 0,
+          retryable: true,
+          error: lastError,
+        };
+      }
+
+      await wait(getRetryDelay(attempt, null));
+    }
+  }
+
+  return {
+    ok: false as const,
+    status: 503,
+    retryable: true,
+    error: lastError,
+  };
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -14,54 +155,68 @@ serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authentication required' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Authentication required', ok: false }), {
+        status: 401,
+        headers: jsonHeaders,
+      });
     }
 
-    const { message, conversationHistory = [], customization = null, documentContext = null, isReturningUser = false, personalityMode = 'normal', modelId = 'pulse' } = await req.json();
-    
+    const {
+      message,
+      conversationHistory = [],
+      customization = null,
+      documentContext = null,
+      isReturningUser = false,
+      personalityMode = 'normal',
+      modelId = 'pulse',
+    } = await req.json();
+
     if (!message || typeof message !== 'string') {
-      return new Response(
-        JSON.stringify({ error: 'Invalid request' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Invalid request', ok: false }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
     }
 
     if (message.trim().length > 4000) {
-      return new Response(
-        JSON.stringify({ response: 'Your message is too long. Please keep it under 4000 characters.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ response: 'Your message is too long. Please keep it under 4000 characters.', ok: false }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
     }
 
     if (!Array.isArray(conversationHistory) || conversationHistory.length > 50) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid request' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Invalid request', ok: false }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
     }
 
     if (documentContext) {
       console.log(`Document context provided: ${documentContext.fileName} (${documentContext.content?.length || 0} chars)`);
     }
 
-    // Use GOOGLE_AI_STUDIO_KEY as the primary key
     const googleApiKey = Deno.env.get('GOOGLE_AI_STUDIO_KEY') || Deno.env.get('GEMINI_API_KEY');
 
     if (!googleApiKey) {
       console.error('Configuration error: No Google AI API key available');
-      return new Response(
-        JSON.stringify({ response: 'SSGPT Core is currently being configured. Please try again later.' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Chat service is not configured.', ok: false }), {
+        status: 503,
+        headers: jsonHeaders,
+      });
     }
 
     const now = new Date();
-    const dateTimeStr = now.toLocaleString('en-US', { 
-      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata', timeZoneName: 'short'
+    const dateTimeStr = now.toLocaleString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: 'Asia/Kolkata',
+      timeZoneName: 'short',
     });
 
     let systemMessage = `You are SSGPT, a large language model trained by Sanpreet Singh. You are powered by the Aeterna Logic Engine.
@@ -136,7 +291,6 @@ When someone asks who you are, respond: "I am SSGPT, powered by the Aeterna Logi
 - Keep responses shorter and more playful than usual.`,
     };
 
-    // Add Deep Thinking / Pro mode system enhancements
     if (modelId === 'thinking') {
       systemMessage += `\n\nCOGNITION MODE: DEEP THINKING
 - You are operating in Deep Thinking mode. Take extra time to reason through complex problems.
@@ -154,21 +308,22 @@ When someone asks who you are, respond: "I am SSGPT, powered by the Aeterna Logi
     }
 
     systemMessage += modeInstructions[personalityMode] || '';
-    
+
     if (isReturningUser) {
       systemMessage += `\n\nIMPORTANT: This user is returning after a previous session. Start your response with a warm, brief acknowledgment like "Welcome back!" or "Good to see you again!" before addressing their message.`;
     }
-    
+
     if (documentContext && documentContext.content) {
+      const truncatedDocument = String(documentContext.content).substring(0, 20000);
       systemMessage += `\n\n=== DOCUMENT CONTEXT ===
 The user has uploaded a document named "${documentContext.fileName}". Use this document content to answer their questions accurately and helpfully. Always reference the document when answering questions about it.
 
 DOCUMENT CONTENT:
-${documentContext.content.substring(0, 30000)}
-${documentContext.content.length > 30000 ? '\n[Document truncated for context window...]' : ''}
+${truncatedDocument}
+${String(documentContext.content).length > 20000 ? '\n[Document truncated for context window...]' : ''}
 === END OF DOCUMENT ===`;
     }
-    
+
     if (customization && customization.enableForNewChats) {
       if (customization.nickname) {
         systemMessage += ` The user prefers to be called "${customization.nickname}".`;
@@ -181,108 +336,91 @@ ${documentContext.content.length > 30000 ? '\n[Document truncated for context wi
       }
     }
 
-    // Strict model routing — NO fallbacks to older models
-    const modelMap: Record<string, string> = {
-      pulse: 'gemini-2.5-flash',
-      thinking: 'gemini-2.5-flash',
-      pro: 'gemini-2.5-pro',
-    };
-
-    const targetModel = modelMap[modelId] || 'gemini-2.5-flash';
-
-    // Build Gemini-native contents
-    const contents = [{
-      role: 'user',
-      parts: [{ text: systemMessage }]
-    }, {
-      role: 'model',
-      parts: [{ text: 'Understood. I am SSGPT, powered by the Aeterna Logic Engine. I will respond appropriately when asked about my identity. I will never mention external AI providers.' }]
-    }];
+    const contents = [
+      {
+        role: 'user',
+        parts: [{ text: systemMessage }],
+      },
+      {
+        role: 'model',
+        parts: [{ text: 'Understood. I am SSGPT, powered by the Aeterna Logic Engine. I will respond appropriately when asked about my identity. I will never mention external AI providers.' }],
+      },
+    ];
 
     const historyContents = conversationHistory
       .filter((msg: any) => msg?.role && msg?.content)
-      .slice(-10)
+      .slice(-8)
       .map((msg: any) => ({
         role: msg.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: String(msg.content).substring(0, 10000) }]
+        parts: [{ text: String(msg.content).substring(0, 6000) }],
       }));
 
     contents.push(...historyContents);
     contents.push({ role: 'user', parts: [{ text: message }] });
 
-    const generationConfig: any = {
+    const generationConfig: Record<string, unknown> = {
       temperature: modelId === 'pro' ? 0.6 : 0.7,
       topK: 40,
       topP: 0.95,
       maxOutputTokens: modelId === 'pro' ? 4096 : 2048,
     };
 
-    const requestBody: any = {
-      contents,
-      generationConfig,
-      safetySettings: [
-        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
-      ]
-    };
-
-    // Enable thinking for Deep Thinking mode (top-level, not inside generationConfig)
     if (modelId === 'thinking') {
       generationConfig.thinkingConfig = { thinkingBudget: 2048 };
     }
 
-    try {
-      console.log(`Routing to model: ${targetModel} (mode: ${modelId})`);
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${googleApiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
+    const requestBody = {
+      contents,
+      generationConfig,
+      safetySettings: [
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+      ],
+    };
 
-      if (response.ok) {
-        const data = await response.json();
-        // Handle thinking model responses that may have multiple parts
-        const candidate = data.candidates?.[0];
-        let generatedText = '';
-        if (candidate?.content?.parts) {
-          for (const part of candidate.content.parts) {
-            if (part.text) {
-              generatedText = part.text;
-            }
-          }
-        }
-        if (generatedText) {
-          console.log(`${targetModel} succeeded`);
-          return new Response(JSON.stringify({ response: generatedText }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-        // Model returned empty — treat as soft failure
-        console.error(`${targetModel} returned empty response`);
-      } else {
-        const errText = await response.text();
-        console.error(`${targetModel} failed (${response.status}): ${errText.substring(0, 500)}`);
+    const failures: Array<{ model: string; status: number; retryable: boolean; error: string }> = [];
+
+    for (const model of getModelCandidates(modelId)) {
+      console.log(`Routing to model: ${model} (mode: ${modelId})`);
+      const result = await callGeminiModel({ model, requestBody, googleApiKey });
+
+      if (result.ok) {
+        console.log(`${model} succeeded`);
+        return new Response(JSON.stringify({ ok: true, response: result.text, modelUsed: model }), {
+          headers: jsonHeaders,
+          status: 200,
+        });
       }
-      
-      // NO fallback — return branded error with 200 so client can read it
-      return new Response(
-        JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    } catch (error) {
-      console.error(`${targetModel} error:`, error);
-      return new Response(
-        JSON.stringify({ response: 'SSGPT Core is currently overclocked. Please try again in a moment.' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+
+      failures.push({
+        model,
+        status: result.status,
+        retryable: result.retryable,
+        error: result.error,
+      });
     }
+
+    console.error('All chat models failed:', JSON.stringify(failures));
+
+    return new Response(JSON.stringify({
+      ok: false,
+      code: 'MODEL_CAPACITY',
+      error: 'The chat service is temporarily unavailable after automatic retries.',
+      failures,
+    }), {
+      status: 503,
+      headers: jsonHeaders,
+    });
   } catch (error) {
     console.error('Error in chat-with-gemini function:', error);
-    return new Response(
-      JSON.stringify({ response: 'An error occurred processing your request. Please try again.' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({
+      ok: false,
+      error: error instanceof Error ? error.message : 'An error occurred processing your request.',
+    }), {
+      status: 500,
+      headers: jsonHeaders,
+    });
   }
 });

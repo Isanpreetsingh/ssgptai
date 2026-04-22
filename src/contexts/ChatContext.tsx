@@ -47,6 +47,66 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
   const { user } = useAuth();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hasLoadedRef = useRef<string | null>(null);
+  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+  const parseFunctionError = async (error: any, fallback: string) => {
+    let message = fallback;
+    const response = error?.context;
+
+    if (response instanceof Response) {
+      try {
+        const payload = await response.clone().json();
+        message = payload?.response || payload?.error || payload?.message || message;
+      } catch {
+        try {
+          const text = await response.clone().text();
+          if (text) message = text;
+        } catch {
+          // Ignore body parse failures
+        }
+      }
+    }
+
+    if (message === fallback && typeof error?.message === 'string' && error.message) {
+      message = error.message;
+    }
+
+    return {
+      message,
+      status: response instanceof Response ? response.status : 0,
+    };
+  };
+
+  const invokeChatResponse = async (payload: Record<string, unknown>) => {
+    const fallbackMessage = 'The chat service is temporarily unavailable. Please try again in a moment.';
+    let lastMessage = fallbackMessage;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
+        body: payload,
+      });
+
+      if (!error && data?.ok !== false && typeof data?.response === 'string' && data.response.trim()) {
+        return data;
+      }
+
+      const parsed = error
+        ? await parseFunctionError(error, fallbackMessage)
+        : { message: fallbackMessage, status: 503 };
+
+      lastMessage = parsed.message;
+      const retryable = [408, 425, 429, 500, 502, 503, 504].includes(parsed.status) || /temporar|unavailable|busy|capacity|timeout/i.test(parsed.message);
+
+      if (retryable && attempt < 1) {
+        await wait(800 * (attempt + 1));
+        continue;
+      }
+
+      throw new Error(parsed.message);
+    }
+
+    throw new Error(lastMessage);
+  };
 
   // Load chat history from database when user logs in
   useEffect(() => {
@@ -370,26 +430,18 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children }) => {
       const personalityMode = (localStorage.getItem('ssgpt-personality-mode') || 'normal') as PersonalityMode;
       const modelId = localStorage.getItem('ssgpt-model') || 'pulse';
 
-      const { data, error } = await supabase.functions.invoke('chat-with-gemini', {
-        body: {
-          message: content,
-          conversationHistory,
-          customization,
-          personalityMode,
-          modelId,
-          documentContext: documentContext ? {
-            fileName: documentContext.fileName,
-            content: documentContext.content
-          } : null,
-          isReturningUser: isFirstMessageInSession && state.conversations.length > 1
-        }
+      const data = await invokeChatResponse({
+        message: content,
+        conversationHistory,
+        customization,
+        personalityMode,
+        modelId,
+        documentContext: documentContext ? {
+          fileName: documentContext.fileName,
+          content: documentContext.content
+        } : null,
+        isReturningUser: isFirstMessageInSession && state.conversations.length > 1
       });
-
-      if (error) {
-        // Use the response message if available, otherwise generic error
-        const errMsg = data?.response || 'SSGPT Core is currently overclocked. Please try again in a moment.';
-        throw new Error(errMsg);
-      }
 
       const assistantMessage: Message = {
         id: crypto.randomUUID(),

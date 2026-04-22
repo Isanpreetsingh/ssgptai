@@ -136,14 +136,14 @@ const AdminPanel: React.FC = () => {
       }
 
       const responseText = typeof data?.response === 'string' ? data.response : '';
-      const looksHealthy = Boolean(responseText) && !responseText.includes('overclocked');
+      const looksHealthy = data?.ok !== false && Boolean(responseText.trim());
 
       setChatHealth({
         ok: looksHealthy,
         label: looksHealthy ? 'Chat core online' : 'Chat core degraded',
         detail: looksHealthy
-          ? 'chat-with-gemini returned a live response.'
-          : responseText || 'The function returned an empty or fallback response.',
+          ? `chat-with-gemini returned a live response${data?.modelUsed ? ` via ${data.modelUsed}` : ''}.`
+          : responseText || data?.error || 'The function returned an empty or degraded response.',
         checkedAt: new Date().toISOString(),
       });
     } catch (error) {
