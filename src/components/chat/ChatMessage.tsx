@@ -5,12 +5,13 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { useArtifact } from '@/contexts/ArtifactContext';
 
 interface ChatMessageProps {
   message: Message;
@@ -29,6 +30,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   const { toast } = useToast();
   const { user } = useAuth();
+  const { openArtifact } = useArtifact();
 
   // Fetch user profile avatar
   useEffect(() => {
@@ -102,13 +104,29 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     const language = match ? match[1] : '';
     const isInline = !language;
     if (!isInline && language) {
+      const code = String(children).replace(/\n$/, '');
+      const canvasable = code.split('\n').length >= 4 || code.length >= 160;
+      const titleGuess = `${language.toUpperCase()} Snippet`;
       return (
         <div className="relative group">
-          <Button variant="ghost" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => copyToClipboard(String(children).replace(/\n$/, ''))}>
-            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-          </Button>
+          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
+            {canvasable && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs gap-1"
+                onClick={() => openArtifact({ title: titleGuess, language, content: code })}
+                title="Open in Canvas"
+              >
+                <Maximize2 className="h-3 w-3" /> Canvas
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(code)}>
+              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            </Button>
+          </div>
           <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-            {String(children).replace(/\n$/, '')}
+            {code}
           </SyntaxHighlighter>
         </div>
       );
