@@ -13,7 +13,7 @@ export interface Artifact {
 interface ArtifactContextType {
   artifact: Artifact | null;
   isOpen: boolean;
-  openArtifact: (a: Omit<Artifact, 'id'> & { id?: string }) => void;
+  openArtifact: (a: { title: string; language: string; content: string; kind?: ArtifactKind; id?: string }) => void;
   updateContent: (content: string) => void;
   closeArtifact: () => void;
 }
@@ -38,7 +38,7 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  const openArtifact = useCallback((a: Omit<Artifact, 'id'> & { id?: string }) => {
+  const openArtifact = useCallback((a: { title: string; language: string; content: string; kind?: ArtifactKind; id?: string }) => {
     const language = a.language || 'text';
     setArtifact({
       id: a.id || `artifact-${Date.now()}`,
