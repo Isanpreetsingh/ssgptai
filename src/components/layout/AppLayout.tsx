@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
+import { ArtifactProvider } from '@/contexts/ArtifactContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
+import { ArtifactPanel } from '@/components/chat/ArtifactPanel';
 import { useChatContext } from '@/contexts/ChatContext';
 import { Button } from '@/components/ui/button';
 import { User, Shield, Crown, Trophy, Video, FolderOpen, Diamond } from 'lucide-react';
@@ -207,6 +209,9 @@ const ChatInterface: React.FC = () => {
         onClose={() => setImageLimitOpen(false)}
         resetAt={imageLimitResetAt}
       />
+
+      {/* Code Canvas / Artifact Panel */}
+      <ArtifactPanel />
     </div>
   );
 };
@@ -216,9 +221,11 @@ export const AppLayout: React.FC = () => {
   return (
     <CustomizationProvider>
       <ChatProvider>
-        <SidebarProvider defaultOpen={false}>
-          <ChatInterface />
-        </SidebarProvider>
+        <ArtifactProvider>
+          <SidebarProvider defaultOpen={false}>
+            <ChatInterface />
+          </SidebarProvider>
+        </ArtifactProvider>
       </ChatProvider>
     </CustomizationProvider>
   );
