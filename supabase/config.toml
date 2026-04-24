@@ -32,9 +32,3 @@ verify_jwt = true
 
 [functions.auto-hustle]
 verify_jwt = false
-
-[functions.send-welcome-email]
-verify_jwt = false
-
-[functions.auth-email-hook]
-verify_jwt = false
