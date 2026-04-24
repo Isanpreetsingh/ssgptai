@@ -124,7 +124,8 @@ When someone shares a bad idea, destroy it with wit. When someone shares a good 
       }
     } catch (fetchErr) {
       clearTimeout(timeout);
-      if (fetchErr.name === 'AbortError') {
+      const errName = fetchErr instanceof Error ? fetchErr.name : '';
+      if (errName === 'AbortError') {
         console.error('War room AI timed out after 25s');
         aiText = 'Aeterna Core is currently processing too many parallel realities. Request dropped. Try again.';
       } else {
