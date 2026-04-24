@@ -93,11 +93,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         variant: "destructive",
       });
     } else {
-      // Fire-and-forget branded welcome email via Resend
-      supabase.functions.invoke('send-welcome-email', {
-        body: { email, name: fullName },
-      }).catch((e) => console.warn('welcome email failed:', e));
-
       toast({
         title: "Account Created!",
         description: "Please check your email to verify your account.",
