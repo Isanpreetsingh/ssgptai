@@ -218,6 +218,19 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
               <Plus className="h-4 w-4 flex-shrink-0" />
               {sidebarOpen && "New Chat"}
             </Button>
+
+            <Button
+              onClick={() => navigate('/vault')}
+              variant="ghost"
+              className={cn(
+                "mt-2 hover:bg-sidebar-accent text-sidebar-foreground font-medium transition-all duration-200",
+                sidebarOpen ? "w-full justify-start gap-2 h-9 rounded-xl text-sm" : "w-10 h-10 p-0 rounded-xl"
+              )}
+              title={!sidebarOpen ? "Memory Vault" : undefined}
+            >
+              <Brain className="h-4 w-4 flex-shrink-0" />
+              {sidebarOpen && "Memory Vault"}
+            </Button>
             
             {/* Search */}
             {sidebarOpen && (
