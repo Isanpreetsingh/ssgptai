@@ -5,7 +5,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Maximize2 } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Maximize2, Bookmark, BookmarkCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,6 +27,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   const [imageLoaded, setImageLoaded] = React.useState(false);
   const [avatarUrl, setAvatarUrl] = useLocalState<string | null>(null);
   const [userInitials, setUserInitials] = useLocalState('You');
+  const [savedToVault, setSavedToVault] = React.useState(false);
+  const [savingVault, setSavingVault] = React.useState(false);
 
   const { toast } = useToast();
   const { user } = useAuth();
@@ -54,6 +56,33 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const saveToVault = async () => {
+    if (!user) {
+      toast({ title: 'Sign in required', description: 'Sign in to save to your Memory Vault.' });
+      return;
+    }
+    if (savingVault || savedToVault) return;
+    setSavingVault(true);
+    try {
+      const title = message.content.split('\n')[0].replace(/[#*`_>]/g, '').trim().slice(0, 80) || 'Saved reply';
+      const { error } = await supabase.from('vault_entries').insert({
+        user_id: user.id,
+        kind: 'saved_message',
+        title,
+        content: message.content,
+        is_active: true,
+        tags: [],
+      });
+      if (error) throw error;
+      setSavedToVault(true);
+      toast({ title: 'Saved to Vault', description: 'View it anytime under Memory Vault → Saved Replies.' });
+    } catch (e: any) {
+      toast({ title: 'Failed to save', description: e?.message || 'Try again', variant: 'destructive' });
+    } finally {
+      setSavingVault(false);
+    }
   };
 
   const downloadImage = async (imageUrl: string) => {
