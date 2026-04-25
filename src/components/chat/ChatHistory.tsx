@@ -14,8 +14,10 @@ import {
   FileCode,
   HardDrive,
   Share2,
-  Sparkles
+  Sparkles,
+  Brain
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { CustomizationDialog } from './CustomizationDialog';
 import { 
   DropdownMenu, 
@@ -84,6 +86,7 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({
   onShareConversation
 }) => {
   const { open: sidebarOpen } = useSidebar();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [customizationOpen, setCustomizationOpen] = React.useState(false);
   const [renameDialogOpen, setRenameDialogOpen] = React.useState(false);
