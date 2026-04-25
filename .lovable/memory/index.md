@@ -9,6 +9,7 @@
 - **Routing**: `/` and `/landing` show Landing page. Chat is at `/chat` (protected). All internal navigations use `/chat`.
 
 ## Memories
+- [Memory Vault](mem://features/memory-vault) — /vault page with memories/snippets/saved replies/pinned files; auto-injected into chat-with-gemini system prompt
 - [Edge Function Auth](mem://security/edge-function-authentication) — JWT required for all Supabase Edge Functions with verify_jwt=true
 - [AI Response Animations](mem://features/ai-response-animations) — Smooth fade/scale/glow for AI responses; instant text display, no typewriter
 - [Native App Setup](mem://technical/native-app-conversion) — Capacitor config for iOS/Android, native features list (status bar, haptic, safe area)

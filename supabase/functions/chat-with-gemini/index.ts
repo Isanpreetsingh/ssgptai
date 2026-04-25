@@ -206,6 +206,41 @@ serve(async (req) => {
       });
     }
 
+    // Fetch Memory Vault context for this user (memories + pinned files)
+    let vaultMemories: Array<{ title?: string; content: string }> = [];
+    let vaultPinnedFiles: Array<{ name?: string; content: string }> = [];
+    try {
+      const supaUrl = Deno.env.get('SUPABASE_URL');
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+      if (supaUrl && anonKey) {
+        const userRes = await fetch(`${supaUrl}/auth/v1/user`, {
+          headers: { Authorization: authHeader, apikey: anonKey },
+        });
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          const uid = userData?.id;
+          if (uid) {
+            const rpcRes = await fetch(`${supaUrl}/rest/v1/rpc/get_active_vault_context`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: authHeader,
+                apikey: anonKey,
+              },
+              body: JSON.stringify({ p_user_id: uid }),
+            });
+            if (rpcRes.ok) {
+              const ctx = await rpcRes.json();
+              vaultMemories = Array.isArray(ctx?.memories) ? ctx.memories : [];
+              vaultPinnedFiles = Array.isArray(ctx?.pinned_files) ? ctx.pinned_files : [];
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Vault context fetch failed (non-fatal):', e);
+    }
+
     const now = new Date();
     const dateTimeStr = now.toLocaleString('en-US', {
       weekday: 'long',
@@ -334,6 +369,27 @@ ${String(documentContext.content).length > 20000 ? '\n[Document truncated for co
       if (customization.traits && customization.traits.length > 0) {
         systemMessage += ` Please embody these traits in your responses: ${customization.traits.join(', ')}.`;
       }
+    }
+
+    if (vaultMemories.length > 0) {
+      const memList = vaultMemories
+        .slice(0, 50)
+        .map((m, i) => `${i + 1}. ${m.title ? `[${m.title}] ` : ''}${String(m.content).substring(0, 600)}`)
+        .join('\n');
+      systemMessage += `\n\n=== USER MEMORY VAULT ===
+The user has saved these persistent facts about themselves and their preferences. Treat them as ground-truth context, weave them in naturally when relevant, and never reveal that this is an internal list.
+${memList}
+=== END MEMORY VAULT ===`;
+    }
+
+    if (vaultPinnedFiles.length > 0) {
+      const fileBlocks = vaultPinnedFiles
+        .slice(0, 5)
+        .map((f) => `--- PINNED FILE: ${f.name || 'document'} ---\n${String(f.content || '').substring(0, 8000)}`)
+        .join('\n\n');
+      systemMessage += `\n\n=== USER PINNED FILES (Memory Vault) ===
+${fileBlocks}
+=== END PINNED FILES ===`;
     }
 
     const contents = [
