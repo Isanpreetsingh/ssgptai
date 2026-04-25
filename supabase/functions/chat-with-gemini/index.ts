@@ -206,6 +206,41 @@ serve(async (req) => {
       });
     }
 
+    // Fetch Memory Vault context for this user (memories + pinned files)
+    let vaultMemories: Array<{ title?: string; content: string }> = [];
+    let vaultPinnedFiles: Array<{ name?: string; content: string }> = [];
+    try {
+      const supaUrl = Deno.env.get('SUPABASE_URL');
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+      if (supaUrl && anonKey) {
+        const userRes = await fetch(`${supaUrl}/auth/v1/user`, {
+          headers: { Authorization: authHeader, apikey: anonKey },
+        });
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          const uid = userData?.id;
+          if (uid) {
+            const rpcRes = await fetch(`${supaUrl}/rest/v1/rpc/get_active_vault_context`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: authHeader,
+                apikey: anonKey,
+              },
+              body: JSON.stringify({ p_user_id: uid }),
+            });
+            if (rpcRes.ok) {
+              const ctx = await rpcRes.json();
+              vaultMemories = Array.isArray(ctx?.memories) ? ctx.memories : [];
+              vaultPinnedFiles = Array.isArray(ctx?.pinned_files) ? ctx.pinned_files : [];
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Vault context fetch failed (non-fatal):', e);
+    }
+
     const now = new Date();
     const dateTimeStr = now.toLocaleString('en-US', {
       weekday: 'long',
