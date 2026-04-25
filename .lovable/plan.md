@@ -1,44 +1,48 @@
+# Fix: Branded Auth Emails Without Supabase's Keyword Block
 
-The user is asking for feature recommendations for SSGPT, not requesting implementation. This is a research/discussion question — no plan needed, just suggestions.
+## The Problem
+Supabase's default email service scans templates for "spammy" keywords (free, verify, click, act now, etc.) and rejects them. That's why your branded HTML won't save — it has nothing to do with the actual content quality.
 
-Looking at what SSGPT already has:
-- Chat (Pulse/Thinking/Pro models, personality modes, deep think)
-- Image gen (Imagen 4, vibe presets, vision)
-- Video gen (Veo 3.1, reference images)
-- Chain Reaction pipeline (concept→image→video)
-- Sonic Core (music)
-- War Room (multiplayer Aeterna)
-- Voice conversations (ElevenLabs)
-- Reality Check vision roast
-- Auto-Hustle daily ideas
-- Document chat
-- Web search (/web)
-- Gallery/Depot
-- Leaderboard, Ranks, Referrals
-- Hall of Shame
-- Admin panel + health banner
-- Manual UPI payments
+## The Solution
+Switch to **Lovable Cloud's built-in email system**. It sends auth emails from your own verified subdomain (e.g. `notify.ssgpt.app`), uses React-based branded templates, and has no keyword filter. Emails go to **everyone** who signs up (not just your own inbox like the Resend sandbox).
 
-Gaps where I see strong opportunity (aligned with the savage/premium SSGPT brand):
+## What I'll Do
 
-1. **Memory Vault (long-term cross-conversation memory)** — like ChatGPT's memory. SSGPT remembers facts about the user across all chats (goals, projects, style). Big retention win.
+1. **Check if an email domain is already configured** for the project
+2. **If no domain exists** — show you the email setup dialog so you can add one (e.g. `ssgpt.app` → sender becomes `notify.ssgpt.app`)
+3. **Scaffold branded auth email templates** — creates 6 templates:
+   - Signup confirmation ("Welcome, Architect")
+   - Password reset
+   - Magic link
+   - Email change
+   - Invite
+   - Reauthentication
+4. **Apply SSGPT branding to every template:**
+   - Liquid-glass dark header with vortex logo (`public/ssgpt-email-logo.png`)
+   - Gradient CTA buttons (purple `#8b5cf6` → `#6d28d9`)
+   - General Sans font stack with fallbacks
+   - White body background (email standard for deliverability)
+   - "Powered by Sanpreet Singh" attribution footer
+   - No "Powered by Supabase" anywhere
+5. **Deploy the `auth-email-hook` edge function** — Lovable wires it into Supabase Auth automatically
+6. **Confirm activation** — give you a button to monitor setup progress in Cloud → Emails
 
-2. **Hustle Tracker / Goal Engine** — extends Auto-Hustle. Users set weekly goals, SSGPT roasts them daily on progress, awards bonus rank points. Fits savage personality.
+## After Deployment
+- Auth emails activate automatically once DNS verification completes (usually a few minutes, can take up to 72h)
+- Until DNS is verified, Supabase's default emails continue sending (so signups never break)
+- You can preview each template directly in the Lovable dashboard
 
-3. **Voice Cloning / Custom Voice (Aeterna)** — ElevenLabs voice cloning so Aeterna users can chat with SSGPT in their own cloned voice or a celebrity-style preset.
+## Files Created
+- `supabase/functions/auth-email-hook/index.ts`
+- `supabase/functions/auth-email-hook/deno.json`
+- `supabase/functions/_shared/email-templates/signup.tsx`
+- `supabase/functions/_shared/email-templates/recovery.tsx`
+- `supabase/functions/_shared/email-templates/magic-link.tsx`
+- `supabase/functions/_shared/email-templates/email-change.tsx`
+- `supabase/functions/_shared/email-templates/invite.tsx`
+- `supabase/functions/_shared/email-templates/reauthentication.tsx`
+- Updates to `supabase/config.toml`
 
-4. **Prompt Library / Vault** — saved/favorited prompts, shareable prompt packs, marketplace-style. Drives community + virality.
-
-5. **Mobile push notifications via Capacitor** — Auto-Hustle and War Room replies hit users as native push. Already half-built (Capacitor configured).
-
-6. **Code Canvas / Artifact Mode** — Claude-style side panel for code, docs, or SVG that SSGPT renders and the user edits live.
-
-7. **AI Agent Mode (Multi-step autonomous tasks)** — give SSGPT a goal, it plans, web-searches, generates assets, and outputs a deliverable autonomously.
-
-I'll recommend the top 3-4 with clear value, keeping it tight since this is a discussion answer.
-
-Format: short conversational answer + suggestion buttons. No `<lov-plan>` actually needed for pure Q&A but the rules say plans are for implementation tasks — this isn't one. I'll skip plan mode and just answer directly.
-
-Wait — I'm in plan mode. The instruction says "Skip [plans] for research" questions. This is a research/discussion question. I should just answer in chat.
-
-But the wrapper says after `
+## What You Should Do
+- **Stop trying to paste HTML** into Supabase Auth → Email Templates (revert any changes you made there to defaults — Lovable's hook overrides them anyway)
+- Approve this plan and I'll handle the rest
