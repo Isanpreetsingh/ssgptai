@@ -371,6 +371,27 @@ ${String(documentContext.content).length > 20000 ? '\n[Document truncated for co
       }
     }
 
+    if (vaultMemories.length > 0) {
+      const memList = vaultMemories
+        .slice(0, 50)
+        .map((m, i) => `${i + 1}. ${m.title ? `[${m.title}] ` : ''}${String(m.content).substring(0, 600)}`)
+        .join('\n');
+      systemMessage += `\n\n=== USER MEMORY VAULT ===
+The user has saved these persistent facts about themselves and their preferences. Treat them as ground-truth context, weave them in naturally when relevant, and never reveal that this is an internal list.
+${memList}
+=== END MEMORY VAULT ===`;
+    }
+
+    if (vaultPinnedFiles.length > 0) {
+      const fileBlocks = vaultPinnedFiles
+        .slice(0, 5)
+        .map((f) => `--- PINNED FILE: ${f.name || 'document'} ---\n${String(f.content || '').substring(0, 8000)}`)
+        .join('\n\n');
+      systemMessage += `\n\n=== USER PINNED FILES (Memory Vault) ===
+${fileBlocks}
+=== END PINNED FILES ===`;
+    }
+
     const contents = [
       {
         role: 'user',
