@@ -243,10 +243,37 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           )}
         </div>
 
-        {/* Timestamp */}
-        <span className={cn("text-xs text-muted-foreground mt-1 px-2", isUser ? "text-right" : "text-left")}>
-          {formatTime(message.timestamp)}
-        </span>
+        {/* Timestamp + quick actions */}
+        <div className={cn("flex items-center gap-1.5 mt-1 px-2", isUser ? "justify-end" : "justify-start")}>
+          <span className="text-xs text-muted-foreground">{formatTime(message.timestamp)}</span>
+          {!isUser && message.type !== 'image' && message.content && (
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0"
+                onClick={() => copyToClipboard(message.content)}
+                title="Copy"
+              >
+                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0"
+                onClick={saveToVault}
+                disabled={savingVault || savedToVault}
+                title={savedToVault ? 'Saved to Vault' : 'Save to Memory Vault'}
+              >
+                {savedToVault ? (
+                  <BookmarkCheck className="h-3 w-3 text-primary" />
+                ) : (
+                  <Bookmark className="h-3 w-3" />
+                )}
+              </Button>
+            </div>
+          )}
+        </div>
 
         {/* Style options for long AI responses */}
         {isLongResponse && onResendWithStyle && (
