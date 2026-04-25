@@ -356,6 +356,60 @@ export type Database = {
         }
         Relationships: []
       }
+      vault_entries: {
+        Row: {
+          content: string
+          created_at: string
+          file_mime: string | null
+          file_name: string | null
+          file_size: number | null
+          file_url: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          metadata: Json
+          source_conversation_id: string | null
+          tags: string[]
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          file_mime?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          metadata?: Json
+          source_conversation_id?: string | null
+          tags?: string[]
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          file_mime?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          metadata?: Json
+          source_conversation_id?: string | null
+          tags?: string[]
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       war_room_messages: {
         Row: {
           content: string
@@ -541,6 +595,7 @@ export type Database = {
       check_fraud_status: { Args: { p_user_id: string }; Returns: boolean }
       check_image_limit: { Args: { p_user_id: string }; Returns: Json }
       check_video_limit: { Args: { p_user_id: string }; Returns: Json }
+      get_active_vault_context: { Args: { p_user_id: string }; Returns: Json }
       get_leaderboard: { Args: { p_limit?: number }; Returns: Json }
       get_referral_stats: { Args: { p_user_id: string }; Returns: Json }
       has_role: {
