@@ -5,7 +5,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Message } from '@/types/chat';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Maximize2, Bookmark, BookmarkCheck } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, Volume2, Edit, RefreshCw, Download, ImageIcon, Maximize2, Bookmark, BookmarkCheck, Eye, Code2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -134,29 +134,43 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     const isInline = !language;
     if (!isInline && language) {
       const code = String(children).replace(/\n$/, '');
-      const canvasable = code.split('\n').length >= 4 || code.length >= 160;
-      const titleGuess = `${language.toUpperCase()} Snippet`;
+      const langLabel = language.charAt(0).toUpperCase() + language.slice(1);
+      const titleGuess = `${langLabel} Canvas`;
+      const lineCount = code.split('\n').length;
+      // INTERCEPT: Render an Aeterna amber-accented "View Canvas" button in place of the code block.
       return (
-        <div className="relative group">
-          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
-            {canvasable && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-7 px-2 text-xs gap-1"
-                onClick={() => openArtifact({ title: titleGuess, language, content: code })}
-                title="Open in Canvas"
-              >
-                <Maximize2 className="h-3 w-3" /> Canvas
-              </Button>
+        <div className="my-3 not-prose">
+          <button
+            type="button"
+            onClick={() => openArtifact({ title: titleGuess, language, content: code })}
+            className={cn(
+              "group/canvas w-full flex items-center justify-between gap-3",
+              "rounded-xl px-4 py-3 text-left",
+              "bg-[#070612] border border-[hsl(45,100%,50%/0.25)]",
+              "hover:border-[hsl(45,100%,50%/0.6)] hover:bg-[#0a0918]",
+              "shadow-[0_0_0_1px_rgba(255,191,0,0.08),0_8px_24px_-12px_rgba(255,191,0,0.25)]",
+              "hover:shadow-[0_0_0_1px_rgba(255,191,0,0.25),0_12px_36px_-10px_rgba(255,191,0,0.45)]",
+              "transition-all duration-300 backdrop-blur-md"
             )}
-            <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(code)}>
-              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-            </Button>
-          </div>
-          <SyntaxHighlighter style={oneDark as any} language={language} PreTag="div" className="rounded-lg !bg-muted !mt-2">
-            {code}
-          </SyntaxHighlighter>
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-[#FFBF00] to-[#b88600] flex items-center justify-center shadow-[0_0_12px_rgba(255,191,0,0.5)]">
+                <Code2 className="w-4 h-4 text-black" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Eye className="w-3.5 h-3.5 text-[#FFBF00]" />
+                  <span className="truncate">View {langLabel} Canvas</span>
+                </div>
+                <div className="text-[11px] text-white/50 font-mono mt-0.5 uppercase tracking-wider">
+                  {language} · {lineCount} {lineCount === 1 ? 'line' : 'lines'}
+                </div>
+              </div>
+            </div>
+            <div className="flex-shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#FFBF00] opacity-70 group-hover/canvas:opacity-100 transition-opacity">
+              Open →
+            </div>
+          </button>
         </div>
       );
     }

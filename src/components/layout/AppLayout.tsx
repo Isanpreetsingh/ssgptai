@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
-import { ArtifactProvider } from '@/contexts/ArtifactContext';
+import { ArtifactProvider, useArtifact } from '@/contexts/ArtifactContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { ArtifactPanel } from '@/components/chat/ArtifactPanel';
@@ -18,12 +18,14 @@ import { ShareDialog } from '@/components/chat/ShareDialog';
 import { ImageLimitModal } from '@/components/chat/ImageLimitModal';
 import { ProBadge } from '@/components/chat/ProBadge';
 import { Conversation } from '@/types/chat';
+import { cn } from '@/lib/utils';
 
 const ChatInterface: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
   const { isProUser, plan } = useSubscription();
+  const { isOpen: isCanvasOpen } = useArtifact();
   const [imageLimitOpen, setImageLimitOpen] = useState(false);
   const [imageLimitResetAt, setImageLimitResetAt] = useState<string | undefined>();
   const {
@@ -107,8 +109,13 @@ const ChatInterface: React.FC = () => {
         onShareConversation={handleShareConversation}
       />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content — shrinks to 40% on lg+ when the Aeterna Code Canvas is open */}
+      <div
+        className={cn(
+          'flex-1 flex flex-col min-w-0 transition-all duration-500 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]',
+          isCanvasOpen ? 'lg:mr-[60vw]' : 'lg:mr-0'
+        )}
+      >
         {/* Header */}
         <header className="flex items-center justify-between p-3 sm:p-4 border-b border-border bg-background/80 backdrop-blur-sm">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
