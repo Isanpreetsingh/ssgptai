@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { CustomizationProvider } from '@/contexts/CustomizationContext';
-import { ArtifactProvider } from '@/contexts/ArtifactContext';
+import { ArtifactProvider, useArtifact } from '@/contexts/ArtifactContext';
 import { ChatHistory } from '@/components/chat/ChatHistory';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { ArtifactPanel } from '@/components/chat/ArtifactPanel';
@@ -24,6 +24,7 @@ const ChatInterface: React.FC = () => {
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
   const { isProUser, plan } = useSubscription();
+  const { isOpen: isCanvasOpen } = useArtifact();
   const [imageLimitOpen, setImageLimitOpen] = useState(false);
   const [imageLimitResetAt, setImageLimitResetAt] = useState<string | undefined>();
   const {
