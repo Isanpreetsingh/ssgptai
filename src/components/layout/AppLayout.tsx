@@ -18,6 +18,7 @@ import { ShareDialog } from '@/components/chat/ShareDialog';
 import { ImageLimitModal } from '@/components/chat/ImageLimitModal';
 import { ProBadge } from '@/components/chat/ProBadge';
 import { Conversation } from '@/types/chat';
+import { cn } from '@/lib/utils';
 
 const ChatInterface: React.FC = () => {
   const navigate = useNavigate();
