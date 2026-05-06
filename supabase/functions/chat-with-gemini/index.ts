@@ -50,9 +50,9 @@ const parseUpstreamError = (rawText: string) => {
 
 const getModelCandidates = (modelId: string) => {
   const routes: Record<string, string[]> = {
-    pulse: ['gemini-2.0-flash', 'gemini-2.0-flash-001', 'gemini-1.5-flash'],
-    thinking: ['gemini-2.0-flash-thinking-exp', 'gemini-2.0-flash', 'gemini-1.5-flash'],
-    pro: ['gemini-1.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+    pulse: ['gemini-2.0-flash'],
+    thinking: ['gemini-2.5-pro', 'gemini-2.0-flash'],
+    pro: ['gemini-3.0-pro', 'gemini-2.5-pro', 'gemini-2.0-flash'],
   };
 
   return routes[modelId] || routes.pulse;
