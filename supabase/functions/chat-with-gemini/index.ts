@@ -50,24 +50,68 @@ const parseUpstreamError = (rawText: string) => {
 
 const getModelCandidates = (modelId: string) => {
   const routes: Record<string, string[]> = {
-    pulse: [
-      'gemini-2.5-flash-preview-04-17',
-      'gemini-2.5-flash',
-      'gemini-2.0-flash',
-    ],
-    thinking: [
-      'gemini-2.5-flash-preview-04-17',
-      'gemini-2.5-pro-preview-05-06',
-      'gemini-2.5-flash',
-    ],
-    pro: [
-      'gemini-2.5-pro-preview-05-06',
-      'gemini-2.5-pro',
-      'gemini-2.5-flash-preview-04-17',
-    ],
+    pulse: ['gemini-2.0-flash', 'gemini-2.0-flash-001', 'gemini-1.5-flash'],
+    thinking: ['gemini-2.0-flash-thinking-exp', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+    pro: ['gemini-1.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash'],
   };
 
   return routes[modelId] || routes.pulse;
+};
+
+// Lovable AI Gateway model mapping (used as last-resort fallback)
+const getLovableGatewayModel = (modelId: string) => {
+  switch (modelId) {
+    case 'pro':
+    case 'thinking':
+      return 'google/gemini-2.5-pro';
+    default:
+      return 'google/gemini-2.5-flash';
+  }
+};
+
+const callLovableGateway = async ({
+  model,
+  systemMessage,
+  history,
+  userMessage,
+}: {
+  model: string;
+  systemMessage: string;
+  history: Array<{ role: string; content: string }>;
+  userMessage: string;
+}) => {
+  const apiKey = Deno.env.get('LOVABLE_API_KEY');
+  if (!apiKey) return { ok: false as const, status: 0, retryable: false, error: 'LOVABLE_API_KEY not configured' };
+
+  try {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemMessage },
+          ...history.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).substring(0, 6000) })),
+          { role: 'user', content: userMessage },
+        ],
+      }),
+    });
+    const rawText = await response.text();
+    if (!response.ok) {
+      console.error(`Lovable Gateway ${model} failed (${response.status}): ${rawText.substring(0, 400)}`);
+      return { ok: false as const, status: response.status, retryable: response.status >= 500 || response.status === 429, error: parseUpstreamError(rawText) };
+    }
+    let payload: any = null;
+    try { payload = JSON.parse(rawText); } catch { /* noop */ }
+    const text = payload?.choices?.[0]?.message?.content?.trim?.() || '';
+    if (!text) return { ok: false as const, status: 502, retryable: true, error: 'Empty response from gateway' };
+    return { ok: true as const, text };
+  } catch (err) {
+    return { ok: false as const, status: 0, retryable: true, error: err instanceof Error ? err.message : 'Gateway network error' };
+  }
 };
 
 const callGeminiModel = async ({
