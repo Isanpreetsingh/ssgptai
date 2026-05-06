@@ -502,29 +502,7 @@ ${fileBlocks}
       });
     }
 
-    console.error('All direct Gemini models failed, attempting Lovable AI Gateway fallback:', JSON.stringify(failures));
-
-    const gatewayModel = getLovableGatewayModel(modelId);
-    const gatewayHistory = conversationHistory
-      .filter((msg: any) => msg?.role && msg?.content)
-      .slice(-8);
-    const gwResult = await callLovableGateway({
-      model: gatewayModel,
-      systemMessage,
-      history: gatewayHistory,
-      userMessage: message,
-    });
-
-    if (gwResult.ok) {
-      console.log(`Lovable Gateway ${gatewayModel} succeeded (fallback)`);
-      return new Response(JSON.stringify({ ok: true, response: gwResult.text, modelUsed: `gateway:${gatewayModel}` }), {
-        headers: jsonHeaders,
-        status: 200,
-      });
-    }
-
-    failures.push({ model: `gateway:${gatewayModel}`, status: gwResult.status, retryable: gwResult.retryable, error: gwResult.error });
-    console.error('Gateway fallback also failed:', JSON.stringify(failures));
+    console.error('All Gemini models failed:', JSON.stringify(failures));
 
     return new Response(JSON.stringify({
       ok: false,
