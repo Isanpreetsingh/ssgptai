@@ -50,9 +50,9 @@ const parseUpstreamError = (rawText: string) => {
 
 const getModelCandidates = (modelId: string) => {
   const routes: Record<string, string[]> = {
-    pulse: ['gemini-2.0-flash', 'gemini-2.0-flash-001', 'gemini-1.5-flash'],
-    thinking: ['gemini-2.0-flash-thinking-exp', 'gemini-2.0-flash', 'gemini-1.5-flash'],
-    pro: ['gemini-1.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+    pulse: ['gemini-2.0-flash'],
+    thinking: ['gemini-2.5-pro', 'gemini-2.0-flash'],
+    pro: ['gemini-3.0-pro', 'gemini-2.5-pro', 'gemini-2.0-flash'],
   };
 
   return routes[modelId] || routes.pulse;
@@ -502,29 +502,7 @@ ${fileBlocks}
       });
     }
 
-    console.error('All direct Gemini models failed, attempting Lovable AI Gateway fallback:', JSON.stringify(failures));
-
-    const gatewayModel = getLovableGatewayModel(modelId);
-    const gatewayHistory = conversationHistory
-      .filter((msg: any) => msg?.role && msg?.content)
-      .slice(-8);
-    const gwResult = await callLovableGateway({
-      model: gatewayModel,
-      systemMessage,
-      history: gatewayHistory,
-      userMessage: message,
-    });
-
-    if (gwResult.ok) {
-      console.log(`Lovable Gateway ${gatewayModel} succeeded (fallback)`);
-      return new Response(JSON.stringify({ ok: true, response: gwResult.text, modelUsed: `gateway:${gatewayModel}` }), {
-        headers: jsonHeaders,
-        status: 200,
-      });
-    }
-
-    failures.push({ model: `gateway:${gatewayModel}`, status: gwResult.status, retryable: gwResult.retryable, error: gwResult.error });
-    console.error('Gateway fallback also failed:', JSON.stringify(failures));
+    console.error('All Gemini models failed:', JSON.stringify(failures));
 
     return new Response(JSON.stringify({
       ok: false,
