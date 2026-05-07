@@ -502,7 +502,29 @@ ${fileBlocks}
       });
     }
 
-    console.error('All Gemini models failed:', JSON.stringify(failures));
+    // Last-resort backup: Lovable AI Gateway (only after all direct Gemini calls fail)
+    console.warn('Direct Gemini failed — attempting Lovable AI Gateway backup');
+    const gatewayModel = getLovableGatewayModel(modelId);
+    const gwHistory = conversationHistory
+      .filter((msg: any) => msg?.role && msg?.content)
+      .slice(-8)
+      .map((msg: any) => ({ role: msg.role === 'assistant' ? 'assistant' : 'user', content: String(msg.content) }));
+    const gwResult = await callLovableGateway({
+      model: gatewayModel,
+      systemMessage,
+      history: gwHistory,
+      userMessage: message,
+    });
+    if (gwResult.ok) {
+      console.log(`Lovable Gateway ${gatewayModel} succeeded (backup)`);
+      return new Response(JSON.stringify({ ok: true, response: gwResult.text, modelUsed: `gateway:${gatewayModel}` }), {
+        headers: jsonHeaders,
+        status: 200,
+      });
+    }
+    failures.push({ model: `gateway:${gatewayModel}`, status: gwResult.status, retryable: gwResult.retryable, error: gwResult.error });
+
+    console.error('All models (direct + gateway backup) failed:', JSON.stringify(failures));
 
     return new Response(JSON.stringify({
       ok: false,
