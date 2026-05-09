@@ -15,11 +15,7 @@ import ResetPassword from "./pages/ResetPassword";
 import AdminPanel from "./pages/AdminPanel";
 import NotFound from "./pages/NotFound";
 import SharedConversation from "./pages/SharedConversation";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Terms from "./pages/Terms";
-import Disclaimer from "./pages/Disclaimer";
-import AIUsagePolicy from "./pages/AIUsagePolicy";
-import About from "./pages/About";
+import LegalCenter from "./pages/LegalCenter";
 import Contact from "./pages/Contact";
 import Profile from "./pages/Profile";
 import Upgrade from "./pages/Upgrade";
@@ -66,11 +62,11 @@ const App = () => (
                   <Index />
                 </ProtectedRoute>
               } />
-              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/disclaimer" element={<Disclaimer />} />
-              <Route path="/ai-usage-policy" element={<AIUsagePolicy />} />
-              <Route path="/about" element={<About />} />
+              <Route path="/privacy-policy" element={<LegalCenter />} />
+              <Route path="/terms" element={<LegalCenter />} />
+              <Route path="/disclaimer" element={<LegalCenter />} />
+              <Route path="/ai-usage-policy" element={<LegalCenter />} />
+              <Route path="/about" element={<LegalCenter />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/profile" element={
                 <ProtectedRoute>
