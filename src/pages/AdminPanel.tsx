@@ -163,43 +163,58 @@ const AdminPanel: React.FC = () => {
     setRefreshing(true);
 
     try {
-      const [statsResult, paymentsResult, fraudResult, conversationsResult] = await Promise.all([
+      const [statsResult, paymentsResult, fraudResult, conversationsResult] = await Promise.allSettled([
         supabase.rpc('admin_get_user_stats'),
         supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
         supabase.rpc('admin_get_fraud_users'),
-        supabase.rpc('admin_list_conversations', { p_limit: 100 } as any),
+        supabase.rpc('admin_list_conversations', { p_limit: 25 } as any),
       ]);
 
-      if (statsResult.error) throw statsResult.error;
-      if (paymentsResult.error) throw paymentsResult.error;
-      if (fraudResult.error) throw fraudResult.error;
-      if (conversationsResult.error) throw conversationsResult.error;
+      const failures: string[] = [];
+      const unwrap = <T,>(r: PromiseSettledResult<{ data: T; error: any }>, label: string): { data: T | null; error: any } => {
+        if (r.status === 'rejected') {
+          failures.push(`${label}: ${r.reason?.message || 'failed'}`);
+          return { data: null, error: r.reason };
+        }
+        if (r.value.error) {
+          failures.push(`${label}: ${r.value.error.message || 'failed'}`);
+          return { data: null, error: r.value.error };
+        }
+        return { data: r.value.data, error: null };
+      };
 
-      if (statsResult.data) {
-        setStats(statsResult.data as unknown as UserStats);
+      const statsRes = unwrap(statsResult as any, 'Stats');
+      const paymentsRes = unwrap(paymentsResult as any, 'Payments');
+      const fraudRes = unwrap(fraudResult as any, 'Fraud');
+      const conversationsRes = unwrap(conversationsResult as any, 'Conversations');
+
+      if (statsRes.data) {
+        setStats(statsRes.data as unknown as UserStats);
       }
 
-      if (paymentsResult.data) {
-        const userIds = [...new Set(paymentsResult.data.map((payment) => payment.user_id))];
+      if (paymentsRes.data) {
+        const paymentsData = paymentsRes.data as any[];
+        const userIds = [...new Set(paymentsData.map((payment) => payment.user_id as string))];
         const { data: profiles, error: profilesError } = userIds.length
           ? await supabase.from('profiles').select('user_id, full_name, email').in('user_id', userIds)
           : { data: [], error: null };
 
-        if (profilesError) throw profilesError;
-
-        const profileMap = new Map((profiles || []).map((profile) => [profile.user_id, profile]));
-        const enrichedPayments = paymentsResult.data.map((payment) => ({
-          ...payment,
-          user_name: profileMap.get(payment.user_id)?.full_name || 'Unknown',
-          user_email: profileMap.get(payment.user_id)?.email || '',
-        }));
-
-        setPayments(enrichedPayments);
+        if (!profilesError) {
+          const profileMap = new Map((profiles || []).map((profile) => [profile.user_id, profile]));
+          const enrichedPayments = paymentsData.map((payment) => ({
+            ...payment,
+            user_name: profileMap.get(payment.user_id)?.full_name || 'Unknown',
+            user_email: profileMap.get(payment.user_id)?.email || '',
+          }));
+          setPayments(enrichedPayments);
+        } else {
+          setPayments(paymentsData as any);
+        }
       }
 
-      setFraudUsers(((fraudResult.data as any[]) || []));
+      setFraudUsers(((fraudRes.data as any[]) || []));
 
-      const conversationRows = Array.isArray(conversationsResult.data) ? conversationsResult.data : [];
+      const conversationRows = Array.isArray(conversationsRes.data) ? (conversationsRes.data as any[]) : [];
       const normalizedConversations: AdminConversation[] = conversationRows.map((conversation: any) => ({
         id: String(conversation.id),
         conversation_id: String(conversation.conversation_id),
@@ -219,6 +234,15 @@ const AdminPanel: React.FC = () => {
         if (!current) return normalizedConversations[0];
         return normalizedConversations.find((conversation) => conversation.id === current.id) || normalizedConversations[0];
       });
+
+      if (failures.length) {
+        console.warn('Admin partial load failures:', failures);
+        toast({
+          title: 'Some admin data unavailable',
+          description: failures.join(' • '),
+          variant: 'destructive',
+        });
+      }
     } catch (error) {
       console.error('Admin fetch error:', error);
       toast({
@@ -226,9 +250,6 @@ const AdminPanel: React.FC = () => {
         description: error instanceof Error ? error.message : 'Please try again.',
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
   }, [toast]);
 
