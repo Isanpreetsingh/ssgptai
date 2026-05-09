@@ -163,23 +163,37 @@ const AdminPanel: React.FC = () => {
     setRefreshing(true);
 
     try {
-      const [statsResult, paymentsResult, fraudResult, conversationsResult] = await Promise.all([
+      const [statsResult, paymentsResult, fraudResult, conversationsResult] = await Promise.allSettled([
         supabase.rpc('admin_get_user_stats'),
         supabase.from('payment_submissions').select('*').order('created_at', { ascending: false }),
         supabase.rpc('admin_get_fraud_users'),
-        supabase.rpc('admin_list_conversations', { p_limit: 100 } as any),
+        supabase.rpc('admin_list_conversations', { p_limit: 25 } as any),
       ]);
 
-      if (statsResult.error) throw statsResult.error;
-      if (paymentsResult.error) throw paymentsResult.error;
-      if (fraudResult.error) throw fraudResult.error;
-      if (conversationsResult.error) throw conversationsResult.error;
+      const failures: string[] = [];
+      const unwrap = <T,>(r: PromiseSettledResult<{ data: T; error: any }>, label: string): { data: T | null; error: any } => {
+        if (r.status === 'rejected') {
+          failures.push(`${label}: ${r.reason?.message || 'failed'}`);
+          return { data: null, error: r.reason };
+        }
+        if (r.value.error) {
+          failures.push(`${label}: ${r.value.error.message || 'failed'}`);
+          return { data: null, error: r.value.error };
+        }
+        return { data: r.value.data, error: null };
+      };
 
-      if (statsResult.data) {
-        setStats(statsResult.data as unknown as UserStats);
+      const statsRes = unwrap(statsResult as any, 'Stats');
+      const paymentsRes = unwrap(paymentsResult as any, 'Payments');
+      const fraudRes = unwrap(fraudResult as any, 'Fraud');
+      const conversationsRes = unwrap(conversationsResult as any, 'Conversations');
+
+      if (statsRes.data) {
+        setStats(statsRes.data as unknown as UserStats);
       }
 
-      if (paymentsResult.data) {
+      if (paymentsRes.data) {
+        const paymentsData = paymentsRes.data as any[];
         const userIds = [...new Set(paymentsResult.data.map((payment) => payment.user_id))];
         const { data: profiles, error: profilesError } = userIds.length
           ? await supabase.from('profiles').select('user_id, full_name, email').in('user_id', userIds)
