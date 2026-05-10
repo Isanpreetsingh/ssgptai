@@ -28,7 +28,6 @@ import WarRoomGateway from "./pages/WarRoomGateway";
 import ChainReactionStudio from "./pages/ChainReactionStudio";
 import SonicCore from "./pages/SonicCore";
 import Vault from "./pages/Vault";
-import SentinelAuth from "./pages/SentinelAuth";
 import { FeatureErrorBoundary } from "./components/ui/FeatureErrorBoundary";
 
 const queryClient = new QueryClient();
@@ -49,7 +48,6 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               <Route path="/auth" element={<Auth />} />
-              <Route path="/sentinel" element={<SentinelAuth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/shared/:shareId" element={<SharedConversation />} />
               <Route path="/admin-panel" element={
