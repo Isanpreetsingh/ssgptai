@@ -1,281 +1,290 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Sparkles, ArrowRight } from 'lucide-react';
-import { Footer } from '@/components/layout/Footer';
-import { authSchema } from '@/lib/validation';
-import { toast } from 'sonner';
-import { motion } from 'framer-motion';
-import { getAuthRedirectUrl } from '@/lib/authRedirect';
+import React, { Suspense, lazy, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { authSchema } from "@/lib/validation";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
-const Auth: React.FC = () => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
+const Spline = lazy(() => import("@splinetool/react-spline"));
+
+const pageStyle: React.CSSProperties & Record<string, string> = {
+  fontFamily: "'Sora', 'General Sans', sans-serif",
+  backgroundColor: "#070612",
+  color: "hsl(0 0% 96%)",
+};
+
+const styleBlock = `
+@keyframes ssgpt-fade-up {
+  0% { opacity: 0; transform: translateY(20px); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.ssgpt-fade-up {
+  opacity: 0;
+  animation: ssgpt-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ssgpt-input:focus-visible {
+  outline: none;
+  border-color: #FFBF00 !important;
+  box-shadow: 0 0 0 1px rgba(255, 191, 0, 0.4);
+}
+`;
+
+const MinimalNavbar: React.FC = () => (
+  <nav className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 lg:px-16 py-5">
+    <div
+      className="text-xl font-semibold tracking-[0.2em]"
+      style={{ color: "#FFBF00" }}
+    >
+      SSGPT
+    </div>
+    <Link
+      to="/landing"
+      className="text-xs sm:text-sm uppercase tracking-widest transition-colors"
+      style={{ color: "hsl(0 0% 60%)" }}
+      onMouseEnter={(e) => (e.currentTarget.style.color = "#FFBF00")}
+      onMouseLeave={(e) => (e.currentTarget.style.color = "hsl(0 0% 60%)")}
+    >
+      Back to Home
+    </Link>
+  </nav>
+);
+
+const AuthSection: React.FC = () => {
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
 
+  const heading =
+    mode === "login" ? "INITIALIZE CONNECTION" : "ESTABLISH CLEARANCE";
+  const action = mode === "login" ? "Authenticate" : "Initialize";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const validationData = isLogin 
-        ? { email, password }
-        : { email, password, fullName };
-      
-      const result = authSchema.safeParse(validationData);
-      
+      const data =
+        mode === "login" ? { email, password } : { email, password, fullName };
+      const result = authSchema.safeParse(data);
       if (!result.success) {
-        const firstError = result.error.errors[0];
-        toast.error(firstError.message);
-        setLoading(false);
+        toast.error(result.error.errors[0].message);
         return;
       }
 
-      if (isLogin) {
+      if (mode === "login") {
         const { error } = await signIn(email, password);
         if (error) {
-          toast.error(error.message || 'Failed to sign in');
+          toast.error(error.message || "Authentication failed");
         } else {
-          const warRoomRedirect = sessionStorage.getItem('war_room_redirect');
-          if (warRoomRedirect) {
-            sessionStorage.removeItem('war_room_redirect');
-            navigate(warRoomRedirect);
+          const warRoom = sessionStorage.getItem("war_room_redirect");
+          if (warRoom) {
+            sessionStorage.removeItem("war_room_redirect");
+            navigate(warRoom);
           } else {
-            navigate('/chat');
+            navigate("/chat");
           }
         }
       } else {
         const { error } = await signUp(email, password, fullName);
-        if (error) {
-          toast.error(error.message || 'Failed to sign up');
-        } else {
-          toast.success('Account created! Please check your email to verify.');
-        }
+        if (error) toast.error(error.message || "Clearance request failed");
+        else toast.success("Clearance issued. Verify your email to proceed.");
       }
-    } catch (error: any) {
-      console.error('Authentication error:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!email) {
-      toast.error('Please enter your email address first');
-      return;
-    }
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: getAuthRedirectUrl('/reset-password'),
-      });
-      if (error) {
-        toast.error(error.message);
-      } else {
-        toast.success('Password reset link sent! Check your email.');
-      }
-    } catch (error: any) {
-      toast.error('Failed to send reset email');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
+  const handleGoogle = async () => {
     setGoogleLoading(true);
     try {
       const { error } = await signInWithGoogle();
-      if (error) {
-        toast.error(error.message || 'Failed to sign in with Google');
-      }
-    } catch (error: any) {
-      console.error('Google sign-in error:', error);
+      if (error) toast.error(error.message || "Google sign-in failed");
     } finally {
       setGoogleLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Animated background orbs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div
-          className="absolute w-[500px] h-[500px] rounded-full bg-primary/5 blur-[120px]"
-          animate={{ x: [0, 80, 0], y: [0, -60, 0] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ top: '-10%', left: '-10%' }}
-        />
-        <motion.div
-          className="absolute w-[400px] h-[400px] rounded-full bg-primary/3 blur-[100px]"
-          animate={{ x: [0, -60, 0], y: [0, 80, 0] }}
-          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ bottom: '-5%', right: '-5%' }}
-        />
-      </div>
-
-      <div className="flex-1 flex items-center justify-center p-4 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="w-full max-w-sm mx-auto"
+    <section
+      className="relative min-h-screen flex items-center justify-center overflow-hidden"
+      style={{ backgroundColor: "#070612" }}
+    >
+      {/* Spline 3D Background */}
+      <div className="absolute inset-0 pointer-events-none">
+        <Suspense
+          fallback={
+            <div
+              className="absolute inset-0"
+              style={{ backgroundColor: "#070612" }}
+            />
+          }
         >
-          {/* Logo & Header */}
-          <div className="text-center mb-8">
-            <motion.div
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-              className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 shadow-lg shadow-primary/10"
-            >
-              <img 
-                src="/ssgpt-uploads/c4ee2b98-0269-4542-95ca-f0feb5336bb8.png" 
-                alt="SSGPT Logo" 
-                className="w-10 h-10 rounded-xl"
-              />
-            </motion.div>
-            <h1 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              SSGPT
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1">Powered by Sanpreet Singh</p>
-          </div>
-
-          {/* Card */}
-          <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-2xl shadow-elegant p-6 space-y-5">
-            <div className="text-center">
-              <h2 className="text-lg font-semibold">
-                {isLogin ? 'Welcome back' : 'Create account'}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                {isLogin 
-                  ? 'Sign in to continue to SSGPT' 
-                  : 'Get started with your AI assistant'
-                }
-              </p>
-            </div>
-
-            {/* Google Button first */}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleGoogleSignIn}
-              disabled={googleLoading || loading}
-              className="w-full h-11 rounded-xl text-sm font-medium"
-            >
-              {googleLoading ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                  <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                </svg>
-              )}
-              {googleLoading ? 'Connecting...' : 'Continue with Google'}
-            </Button>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border/40"></div>
-              </div>
-              <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
-                <span className="bg-card/60 px-3 text-muted-foreground">or</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-3">
-              {!isLogin && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="fullName" className="text-xs">Full Name</Label>
-                  <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="Your name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required={!isLogin}
-                    className="h-10 rounded-xl text-sm bg-background/50"
-                  />
-                </div>
-              )}
-              
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="h-10 rounded-xl text-sm bg-background/50"
-                />
-              </div>
-              
-              <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-xs">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-10 rounded-xl text-sm bg-background/50"
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                className="w-full h-11 rounded-xl text-sm font-medium gap-2" 
-                disabled={loading}
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    {isLogin ? 'Sign In' : 'Create Account'}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </Button>
-
-              {isLogin && (
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  className="w-full text-xs text-muted-foreground hover:text-primary transition-colors text-right"
-                >
-                  Forgot password?
-                </button>
-              )}
-            </form>
-
-            <div className="text-center pt-1">
-              <button
-                onClick={() => setIsLogin(!isLogin)}
-                className="text-xs text-muted-foreground hover:text-primary transition-colors"
-              >
-                {isLogin ? "Don't have an account? " : 'Already have an account? '}
-                <span className="text-primary font-medium">
-                  {isLogin ? 'Sign up' : 'Sign in'}
-                </span>
-              </button>
-            </div>
-          </div>
-        </motion.div>
+          <Spline
+            scene="https://prod.spline.design/Slk6b8kz3LRlKiyk/scene.splinecode"
+            className="w-full h-full"
+          />
+        </Suspense>
       </div>
-      <Footer />
+
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-[1] pointer-events-none" />
+
+      {/* Auth card */}
+      <div
+        className="ssgpt-fade-up relative z-10 pointer-events-auto w-full max-w-md mx-4 p-8 md:p-10 rounded-2xl backdrop-blur-xl shadow-2xl"
+        style={{
+          backgroundColor: "rgba(7, 6, 18, 0.65)",
+          border: "1px solid rgba(255, 191, 0, 0.15)",
+          animationDelay: "0.2s",
+        }}
+      >
+        <h2
+          className="text-xl font-semibold tracking-widest uppercase mb-2"
+          style={{ color: "#FFBF00" }}
+        >
+          {heading}
+        </h2>
+        <p className="text-sm mb-6" style={{ color: "hsl(0 0% 65%)" }}>
+          Enter your credentials to access the Aeterna War Room.
+        </p>
+
+        {/* Tabs */}
+        <div
+          className="flex gap-6 mb-8 border-b"
+          style={{ borderColor: "rgba(255, 191, 0, 0.1)" }}
+        >
+          {(["login", "signup"] as const).map((m) => {
+            const active = mode === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className="pb-2 text-sm uppercase tracking-widest transition-colors"
+                style={{
+                  color: active ? "#FFBF00" : "hsl(0 0% 60%)",
+                  borderBottom: active
+                    ? "2px solid #FFBF00"
+                    : "2px solid transparent",
+                  marginBottom: "-1px",
+                }}
+              >
+                {m === "login" ? "Log In" : "Sign Up"}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {mode === "signup" && (
+            <Input
+              type="text"
+              placeholder="OPERATIVE NAME"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              className="ssgpt-input mb-4 h-12 uppercase tracking-wide text-xs border"
+              style={{
+                backgroundColor: "rgba(255, 255, 255, 0.04)",
+                borderColor: "rgba(255, 191, 0, 0.15)",
+                color: "hsl(0 0% 96%)",
+              }}
+            />
+          )}
+          <Input
+            type="email"
+            placeholder="OPERATIVE EMAIL"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="ssgpt-input mb-4 h-12 uppercase tracking-wide text-xs border"
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.04)",
+              borderColor: "rgba(255, 191, 0, 0.15)",
+              color: "hsl(0 0% 96%)",
+            }}
+          />
+          <Input
+            type="password"
+            placeholder="SECURITY CLEARANCE CODE"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="ssgpt-input mb-6 h-12 uppercase tracking-wide text-xs border"
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.04)",
+              borderColor: "rgba(255, 191, 0, 0.15)",
+              color: "hsl(0 0% 96%)",
+            }}
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full h-12 text-sm font-bold rounded-sm cursor-pointer transition-all active:scale-[0.97] uppercase tracking-widest mb-4 hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            style={{
+              backgroundColor: "#FFBF00",
+              color: "#070612",
+              boxShadow: "0 0 24px rgba(255, 191, 0, 0.25)",
+            }}
+          >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            {action}
+          </button>
+
+          <div className="flex items-center gap-3 mb-4">
+            <div
+              className="flex-1 h-px"
+              style={{ backgroundColor: "rgba(255, 191, 0, 0.15)" }}
+            />
+            <span className="text-xs" style={{ color: "hsl(0 0% 60%)" }}>
+              OR
+            </span>
+            <div
+              className="flex-1 h-px"
+              style={{ backgroundColor: "rgba(255, 191, 0, 0.15)" }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={googleLoading}
+            className="w-full h-12 text-sm font-medium rounded-sm cursor-pointer transition-all active:scale-[0.97] flex items-center justify-center gap-2 bg-transparent hover:bg-white/5 disabled:opacity-60"
+            style={{
+              color: "hsl(0 0% 96%)",
+              border: "1px solid rgba(255, 191, 0, 0.2)",
+            }}
+          >
+            {googleLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#FFBF00"
+                  d="M12 10.2v3.9h5.5c-.2 1.4-1.6 4-5.5 4-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.7 2.5 2.5 6.7 2.5 12s4.2 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.5H12z"
+                />
+              </svg>
+            )}
+            Continue with Google
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+};
+
+const Auth: React.FC = () => {
+  return (
+    <div className="min-h-screen" style={pageStyle}>
+      <style>{styleBlock}</style>
+      <MinimalNavbar />
+      <AuthSection />
     </div>
   );
 };
