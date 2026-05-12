@@ -210,7 +210,13 @@ const VideoStudio: React.FC = () => {
       refetch();
     } catch (err) {
       console.error('Video generation error:', err);
-      toast({ title: 'Generation Failed', description: err instanceof Error ? err.message : 'Please try again.', variant: 'destructive' });
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      const isBusy = /overloaded|capacity|busy|temporarily unavailable|try again/i.test(message);
+      toast({
+        title: isBusy ? '🎬 Aeterna Video Busy' : 'Video Needs a Retry',
+        description: message,
+        variant: 'destructive',
+      });
     } finally {
       setGenerating(false);
     }
