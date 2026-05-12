@@ -127,6 +127,12 @@ const VideoStudio: React.FC = () => {
       return;
     }
 
+    const trace = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `vid-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    setTraceId(trace);
+    console.log('[VideoStudio] Generation started, trace:', trace);
+
     setGenerating(true);
     setVideoData(null);
 
@@ -134,7 +140,7 @@ const VideoStudio: React.FC = () => {
       const styledPrompt = `${selectedStyle === 'anime' ? 'In anime art style, ' : selectedStyle === '3d-render' ? 'In photorealistic 3D render style, ' : 'In cinematic film style, '}${prompt}`;
 
       // Build request body
-      const body: any = { prompt: styledPrompt, aspectRatio: selectedRatio };
+      const body: any = { prompt: styledPrompt, aspectRatio: selectedRatio, traceId: trace };
 
       // If reference image is attached, convert to base64
       if (referenceImage) {
@@ -148,17 +154,24 @@ const VideoStudio: React.FC = () => {
       if (error) {
         // Try to extract the real message from the edge function response body
         let realMsg: string | null = null;
+        let serverTrace: string | null = null;
         try {
           const ctx: any = (error as any).context;
           if (ctx?.json) {
             const j = await ctx.json();
             if (j?.error) realMsg = j.error;
+            if (j?.traceId) serverTrace = j.traceId;
           } else if (ctx?.text) {
             const t = await ctx.text();
-            try { realMsg = JSON.parse(t)?.error || null; } catch { realMsg = t; }
+            try {
+              const parsed = JSON.parse(t);
+              realMsg = parsed?.error || null;
+              serverTrace = parsed?.traceId || null;
+            } catch { realMsg = t; }
           }
         } catch {}
-        throw new Error(realMsg || 'The video engine is busy right now. Please try again in a moment.');
+        const finalTrace = serverTrace || trace;
+        throw new Error(`${realMsg || 'The video engine is busy right now. Please try again in a moment.'}\n\nTrace ID: ${finalTrace}`);
       }
 
       let videoUrl: string | null = null;
@@ -209,7 +222,7 @@ const VideoStudio: React.FC = () => {
       toast({ title: '🎬 Video Generated!', description: '+50 rank points earned!' });
       refetch();
     } catch (err) {
-      console.error('Video generation error:', err);
+      console.error('Video generation error (trace:', trace, '):', err);
       const message = err instanceof Error ? err.message : 'Please try again.';
       const isBusy = /overloaded|capacity|busy|temporarily unavailable|try again/i.test(message);
       toast({
