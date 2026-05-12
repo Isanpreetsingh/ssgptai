@@ -47,6 +47,7 @@ const VideoStudio: React.FC = () => {
   const [countdown, setCountdown] = useState('');
   const [referenceImage, setReferenceImage] = useState<File | null>(null);
   const [referencePreview, setReferencePreview] = useState<string | null>(null);
+  const [traceId, setTraceId] = useState<string | null>(null);
 
   // Refill state
   const [selectedRefill, setSelectedRefill] = useState<RefillOption>(null);
