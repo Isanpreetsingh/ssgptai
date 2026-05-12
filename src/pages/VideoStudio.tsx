@@ -437,6 +437,11 @@ const VideoStudio: React.FC = () => {
                   Rendering your vision...
                 </motion.p>
                 <p className="text-xs text-muted-foreground mt-1">This may take up to 3 minutes. Don't close this page.</p>
+                {traceId && (
+                  <p className="text-[10px] font-mono text-muted-foreground/60 mt-2 select-all" title="Copy this ID if you need support">
+                    Trace ID: {traceId}
+                  </p>
+                )}
               </div>
               <div className="flex justify-center gap-1">
                 {[...Array(7)].map((_, i) => (
