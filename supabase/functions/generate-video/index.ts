@@ -25,6 +25,16 @@ interface StartResult {
   operationName?: string;
   status?: number;
   errorBody?: string;
+  reason?: 'quota' | 'billing' | 'prompt' | 'temporary' | 'unknown';
+}
+
+function classifyGoogleError(status: number, body: string): StartResult['reason'] {
+  const lower = body.toLowerCase();
+  if (status === 429 || lower.includes('resource_exhausted') || lower.includes('quota')) return 'quota';
+  if (lower.includes('failed_precondition') || lower.includes('billing') || lower.includes('exclusively available')) return 'billing';
+  if (status >= 500 || lower.includes('unavailable') || lower.includes('deadline_exceeded')) return 'temporary';
+  if (status === 400) return 'prompt';
+  return 'unknown';
 }
 
 async function startOperation(model: string, prompt: string, aspectRatio: string, key: string): Promise<StartResult> {
@@ -46,8 +56,9 @@ async function startOperation(model: string, prompt: string, aspectRatio: string
 
   if (!res.ok) {
     const text = await res.text();
-    console.error(`Model ${model} start error ${res.status}:`, text.slice(0, 400));
-    return { ok: false, status: res.status, errorBody: text };
+    const reason = classifyGoogleError(res.status, text);
+    console.warn(`Model ${model} start error ${res.status} (${reason}):`, text.slice(0, 400));
+    return { ok: false, status: res.status, errorBody: text, reason };
   }
 
   const op = await res.json();
@@ -88,6 +99,7 @@ serve(async (req) => {
     let usedModel: string | null = null;
     let lastStatus = 0;
     let lastBody = '';
+    let sawCapacityIssue = false;
 
     for (const model of MODEL_CHAIN) {
       const result = await startOperation(model, prompt, aspectRatio, GOOGLE_AI_STUDIO_KEY);
@@ -99,17 +111,20 @@ serve(async (req) => {
       }
       lastStatus = result.status || 0;
       lastBody = result.errorBody || '';
-      // Only fall back on quota/availability errors. Bail out on hard 400s (bad prompt).
-      if (result.status === 400) {
+      if (result.reason === 'quota' || result.reason === 'billing' || result.reason === 'temporary') {
+        sawCapacityIssue = true;
+        continue;
+      }
+      // Only true invalid-argument 400s are prompt rejections. Billing/precondition 400s are capacity issues.
+      if (result.reason === 'prompt') {
         return errJson('Your prompt was rejected by the video engine. Try rephrasing it (avoid editing instructions like "cut to" or "split-screen" — describe one continuous shot).');
       }
-      // For 429 / 5xx / 503, continue to next model.
     }
 
     if (!operationName || !usedModel) {
       console.error('All Veo models exhausted. Last status:', lastStatus, lastBody.slice(0, 300));
-      if (lastStatus === 429) {
-        return errJson('🎬 The video engine is at capacity right now. Please try again in a few minutes — we are scaling up.');
+      if (sawCapacityIssue) {
+        return errJson('🎬 Aeterna Video is overloaded right now. Your prompt is okay — please try again in a few minutes.');
       }
       return errJson('Video generation is temporarily unavailable. Please try again shortly.');
     }

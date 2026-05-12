@@ -130,16 +130,6 @@ const VideoStudio: React.FC = () => {
     setVideoData(null);
 
     try {
-      const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
-      if (creditError) throw creditError;
-      const check = creditCheck as any;
-      if (!check.allowed) {
-        toast({ title: '🎬 No Credits Left', description: "Whoa there, James Cameron. Even Hollywood has a budget. Wait until tomorrow or refill your credits.", variant: 'destructive' });
-        setGenerating(false);
-        refetch();
-        return;
-      }
-
       const styledPrompt = `${selectedStyle === 'anime' ? 'In anime art style, ' : selectedStyle === '3d-render' ? 'In photorealistic 3D render style, ' : 'In cinematic film style, '}${prompt}`;
 
       // Build request body
@@ -183,6 +173,15 @@ const VideoStudio: React.FC = () => {
 
       setVideoData(videoUrl);
 
+      const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
+      if (creditError) throw creditError;
+      const check = creditCheck as any;
+      if (!check.allowed) {
+        toast({ title: '🎬 Credit Sync Needed', description: 'Your video is ready, but your credit balance could not be updated. Please refresh before generating again.', variant: 'destructive' });
+        refetch();
+        return;
+      }
+
       // Save to My Depot
       if (videoUrl) {
         try {
@@ -210,7 +209,13 @@ const VideoStudio: React.FC = () => {
       refetch();
     } catch (err) {
       console.error('Video generation error:', err);
-      toast({ title: 'Generation Failed', description: err instanceof Error ? err.message : 'Please try again.', variant: 'destructive' });
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      const isBusy = /overloaded|capacity|busy|temporarily unavailable|try again/i.test(message);
+      toast({
+        title: isBusy ? '🎬 Aeterna Video Busy' : 'Video Needs a Retry',
+        description: message,
+        variant: 'destructive',
+      });
     } finally {
       setGenerating(false);
     }
