@@ -130,16 +130,6 @@ const VideoStudio: React.FC = () => {
     setVideoData(null);
 
     try {
-      const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
-      if (creditError) throw creditError;
-      const check = creditCheck as any;
-      if (!check.allowed) {
-        toast({ title: '🎬 No Credits Left', description: "Whoa there, James Cameron. Even Hollywood has a budget. Wait until tomorrow or refill your credits.", variant: 'destructive' });
-        setGenerating(false);
-        refetch();
-        return;
-      }
-
       const styledPrompt = `${selectedStyle === 'anime' ? 'In anime art style, ' : selectedStyle === '3d-render' ? 'In photorealistic 3D render style, ' : 'In cinematic film style, '}${prompt}`;
 
       // Build request body
@@ -182,6 +172,15 @@ const VideoStudio: React.FC = () => {
       }
 
       setVideoData(videoUrl);
+
+      const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
+      if (creditError) throw creditError;
+      const check = creditCheck as any;
+      if (!check.allowed) {
+        toast({ title: '🎬 Credit Sync Needed', description: 'Your video is ready, but your credit balance could not be updated. Please refresh before generating again.', variant: 'destructive' });
+        refetch();
+        return;
+      }
 
       // Save to My Depot
       if (videoUrl) {
