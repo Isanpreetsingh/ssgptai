@@ -7,8 +7,8 @@ const corsHeaders = {
 
 // Return errors as 200 so supabase.functions.invoke surfaces the message instead of
 // the generic "Edge Function returned a non-2xx status code".
-const errJson = (message: string, status = 200) =>
-  new Response(JSON.stringify({ error: message }), {
+const errJson = (message: string, trace: string, status = 200) =>
+  new Response(JSON.stringify({ error: message, traceId: trace }), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
@@ -57,7 +57,7 @@ async function startOperation(model: string, prompt: string, aspectRatio: string
   if (!res.ok) {
     const text = await res.text();
     const reason = classifyGoogleError(res.status, text);
-    console.warn(`Model ${model} start error ${res.status} (${reason}):`, text.slice(0, 400));
+    console.warn(`[startOperation] Model ${model} start error ${res.status} (${reason}):`, text.slice(0, 400));
     return { ok: false, status: res.status, errorBody: text, reason };
   }
 
@@ -75,24 +75,26 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return errJson('Authentication required.');
+    if (!authHeader) return errJson('Authentication required.', 'no-auth');
 
-    const { prompt, aspectRatio } = await req.json();
+    const body = await req.json();
+    const { prompt, aspectRatio, traceId: clientTrace } = body;
+    const trace = clientTrace || `vid-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+    console.log(`[${trace}] Starting video generation. Prompt:`, prompt?.substring(0, 100));
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
-      return errJson('Prompt is required.');
+      return errJson('Prompt is required.', trace);
     }
     if (prompt.trim().length > 2000) {
-      return errJson('Prompt too long (max 2000 characters).');
+      return errJson('Prompt too long (max 2000 characters).', trace);
     }
 
     const GOOGLE_AI_STUDIO_KEY = Deno.env.get('GOOGLE_AI_STUDIO_KEY');
     if (!GOOGLE_AI_STUDIO_KEY) {
-      console.error('GOOGLE_AI_STUDIO_KEY is not configured');
-      return errJson('Video engine is offline. Please contact support.');
+      console.error(`[${trace}] GOOGLE_AI_STUDIO_KEY is not configured`);
+      return errJson('Video engine is offline. Please contact support.', trace);
     }
-
-    console.log('Starting video generation with prompt:', prompt.substring(0, 100));
 
     // Try each model in the fallback chain until one accepts the request.
     let operationName: string | null = null;
@@ -102,11 +104,12 @@ serve(async (req) => {
     let sawCapacityIssue = false;
 
     for (const model of MODEL_CHAIN) {
+      console.log(`[${trace}] Trying model: ${model}`);
       const result = await startOperation(model, prompt, aspectRatio, GOOGLE_AI_STUDIO_KEY);
       if (result.ok && result.operationName) {
         operationName = result.operationName;
         usedModel = model;
-        console.log(`Using model: ${model}`);
+        console.log(`[${trace}] Using model: ${model}`);
         break;
       }
       lastStatus = result.status || 0;
@@ -117,19 +120,19 @@ serve(async (req) => {
       }
       // Only true invalid-argument 400s are prompt rejections. Billing/precondition 400s are capacity issues.
       if (result.reason === 'prompt') {
-        return errJson('Your prompt was rejected by the video engine. Try rephrasing it (avoid editing instructions like "cut to" or "split-screen" — describe one continuous shot).');
+        return errJson('Your prompt was rejected by the video engine. Try rephrasing it (avoid editing instructions like "cut to" or "split-screen" — describe one continuous shot).', trace);
       }
     }
 
     if (!operationName || !usedModel) {
-      console.error('All Veo models exhausted. Last status:', lastStatus, lastBody.slice(0, 300));
+      console.error(`[${trace}] All Veo models exhausted. Last status:`, lastStatus, lastBody.slice(0, 300));
       if (sawCapacityIssue) {
-        return errJson('🎬 Aeterna Video is overloaded right now. Your prompt is okay — please try again in a few minutes.');
+        return errJson('🎬 Aeterna Video is overloaded right now. Your prompt is okay — please try again in a few minutes.', trace);
       }
-      return errJson('Video generation is temporarily unavailable. Please try again shortly.');
+      return errJson('Video generation is temporarily unavailable. Please try again shortly.', trace);
     }
 
-    console.log('Operation started:', operationName);
+    console.log(`[${trace}] Operation started:`, operationName);
 
     // Poll for completion (max ~3 minutes)
     const maxAttempts = 36;
@@ -143,7 +146,7 @@ serve(async (req) => {
       );
 
       if (!pollResponse.ok) {
-        console.error('Poll error:', pollResponse.status);
+        console.error(`[${trace}] Poll error:`, pollResponse.status);
         continue;
       }
 
@@ -151,18 +154,18 @@ serve(async (req) => {
 
       if (pollData.done) {
         if (pollData.error) {
-          console.error('Generation failed:', JSON.stringify(pollData.error));
-          return errJson(pollData.error.message || 'Video generation failed. Try a different prompt.');
+          console.error(`[${trace}] Generation failed:`, JSON.stringify(pollData.error));
+          return errJson(pollData.error.message || 'Video generation failed. Try a different prompt.', trace);
         }
 
         const videos = pollData.response?.generateVideoResponse?.generatedSamples;
         if (!videos || videos.length === 0) {
-          return errJson('No video was generated. Try a different prompt.');
+          return errJson('No video was generated. Try a different prompt.', trace);
         }
 
         const videoUri = videos[0]?.video?.uri;
         if (!videoUri) {
-          return errJson('Video URI not found in response.');
+          return errJson('Video URI not found in response.', trace);
         }
 
         const videoDownloadUrl = new URL(videoUri);
@@ -170,27 +173,28 @@ serve(async (req) => {
 
         const videoResponse = await fetch(videoDownloadUrl.toString());
         if (!videoResponse.ok || !videoResponse.body) {
-          return errJson('Failed to download generated video.');
+          return errJson('Failed to download generated video.', trace);
         }
 
-        console.log('Video generation complete via', usedModel);
+        console.log(`[${trace}] Video generation complete via`, usedModel);
         return new Response(videoResponse.body, {
           headers: {
             ...corsHeaders,
             'Content-Type': 'application/octet-stream',
             'X-Video-Content-Type': videoResponse.headers.get('Content-Type') || 'video/mp4',
             'X-Veo-Model': usedModel,
+            'X-Trace-Id': trace,
             'Cache-Control': 'no-store',
           },
         });
       }
 
-      console.log(`Polling attempt ${i + 1}/${maxAttempts}...`);
+      console.log(`[${trace}] Polling attempt ${i + 1}/${maxAttempts}...`);
     }
 
-    return errJson('Video generation timed out. Please try again.');
+    return errJson('Video generation timed out. Please try again.', trace);
   } catch (error) {
     console.error('Error in generate-video function:', error);
-    return errJson('An unexpected error occurred while generating the video.');
+    return errJson('An unexpected error occurred while generating the video.', 'exception');
   }
 });
