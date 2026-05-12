@@ -154,7 +154,21 @@ const VideoStudio: React.FC = () => {
 
       const { data, error } = await supabase.functions.invoke('generate-video', { body });
 
-      if (error) throw error;
+      if (error) {
+        // Try to extract the real message from the edge function response body
+        let realMsg: string | null = null;
+        try {
+          const ctx: any = (error as any).context;
+          if (ctx?.json) {
+            const j = await ctx.json();
+            if (j?.error) realMsg = j.error;
+          } else if (ctx?.text) {
+            const t = await ctx.text();
+            try { realMsg = JSON.parse(t)?.error || null; } catch { realMsg = t; }
+          }
+        } catch {}
+        throw new Error(realMsg || 'The video engine is busy right now. Please try again in a moment.');
+      }
 
       let videoUrl: string | null = null;
       if (data instanceof Blob) {
