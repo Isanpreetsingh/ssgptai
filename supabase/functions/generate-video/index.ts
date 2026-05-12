@@ -5,6 +5,58 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Return errors as 200 so supabase.functions.invoke surfaces the message instead of
+// the generic "Edge Function returned a non-2xx status code".
+const errJson = (message: string, status = 200) =>
+  new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+
+// Veo model fallback chain — when one is rate-limited or unavailable we try the next.
+const MODEL_CHAIN = [
+  'veo-3.1-generate-preview',
+  'veo-3.0-generate-001',
+  'veo-2.0-generate-001',
+];
+
+interface StartResult {
+  ok: boolean;
+  operationName?: string;
+  status?: number;
+  errorBody?: string;
+}
+
+async function startOperation(model: string, prompt: string, aspectRatio: string, key: string): Promise<StartResult> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:predictLongRunning?key=${key}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instances: [{ prompt }],
+        parameters: {
+          aspectRatio: aspectRatio || '16:9',
+          sampleCount: 1,
+          durationSeconds: 8,
+        },
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const text = await res.text();
+    console.error(`Model ${model} start error ${res.status}:`, text.slice(0, 400));
+    return { ok: false, status: res.status, errorBody: text };
+  }
+
+  const op = await res.json();
+  if (!op.name) {
+    return { ok: false, status: 500, errorBody: 'no operation name' };
+  }
+  return { ok: true, operationName: op.name };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -12,95 +64,59 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authentication required' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    if (!authHeader) return errJson('Authentication required.');
 
     const { prompt, aspectRatio } = await req.json();
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'Prompt is required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return errJson('Prompt is required.');
     }
-
     if (prompt.trim().length > 2000) {
-      return new Response(
-        JSON.stringify({ error: 'Prompt too long (max 2000 characters)' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return errJson('Prompt too long (max 2000 characters).');
     }
 
     const GOOGLE_AI_STUDIO_KEY = Deno.env.get('GOOGLE_AI_STUDIO_KEY');
     if (!GOOGLE_AI_STUDIO_KEY) {
       console.error('GOOGLE_AI_STUDIO_KEY is not configured');
-      return new Response(
-        JSON.stringify({ error: 'Video generation service is not configured' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return errJson('Video engine is offline. Please contact support.');
     }
 
     console.log('Starting video generation with prompt:', prompt.substring(0, 100));
 
-    // Step 1: Start the generation (long-running operation)
-    const generateResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/veo-3.1-generate-preview:predictLongRunning?key=${GOOGLE_AI_STUDIO_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          instances: [{ prompt }],
-          parameters: {
-            aspectRatio: aspectRatio || "16:9",
-            sampleCount: 1,
-            durationSeconds: 8,
-          },
-        }),
+    // Try each model in the fallback chain until one accepts the request.
+    let operationName: string | null = null;
+    let usedModel: string | null = null;
+    let lastStatus = 0;
+    let lastBody = '';
+
+    for (const model of MODEL_CHAIN) {
+      const result = await startOperation(model, prompt, aspectRatio, GOOGLE_AI_STUDIO_KEY);
+      if (result.ok && result.operationName) {
+        operationName = result.operationName;
+        usedModel = model;
+        console.log(`Using model: ${model}`);
+        break;
       }
-    );
-
-    if (!generateResponse.ok) {
-      const errorText = await generateResponse.text();
-      console.error('Veo API error:', generateResponse.status, errorText);
-
-      if (generateResponse.status === 400) {
-        return new Response(
-          JSON.stringify({ error: 'The video request was rejected by Veo. Please try a different prompt.' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+      lastStatus = result.status || 0;
+      lastBody = result.errorBody || '';
+      // Only fall back on quota/availability errors. Bail out on hard 400s (bad prompt).
+      if (result.status === 400) {
+        return errJson('Your prompt was rejected by the video engine. Try rephrasing it (avoid editing instructions like "cut to" or "split-screen" — describe one continuous shot).');
       }
-
-      if (generateResponse.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      return new Response(
-        JSON.stringify({ error: 'Failed to start video generation. Please try again.' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      // For 429 / 5xx / 503, continue to next model.
     }
 
-    const operation = await generateResponse.json();
-    const operationName = operation.name;
-
-    if (!operationName) {
-      console.error('No operation name returned:', JSON.stringify(operation));
-      return new Response(
-        JSON.stringify({ error: 'Failed to initiate video generation.' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (!operationName || !usedModel) {
+      console.error('All Veo models exhausted. Last status:', lastStatus, lastBody.slice(0, 300));
+      if (lastStatus === 429) {
+        return errJson('🎬 The video engine is at capacity right now. Please try again in a few minutes — we are scaling up.');
+      }
+      return errJson('Video generation is temporarily unavailable. Please try again shortly.');
     }
 
     console.log('Operation started:', operationName);
 
-    // Step 2: Poll for completion (max ~3 minutes)
+    // Poll for completion (max ~3 minutes)
     const maxAttempts = 36;
     const pollInterval = 5000;
 
@@ -121,52 +137,34 @@ serve(async (req) => {
       if (pollData.done) {
         if (pollData.error) {
           console.error('Generation failed:', JSON.stringify(pollData.error));
-          return new Response(
-            JSON.stringify({ error: pollData.error.message || 'Video generation failed.' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+          return errJson(pollData.error.message || 'Video generation failed. Try a different prompt.');
         }
 
         const videos = pollData.response?.generateVideoResponse?.generatedSamples;
         if (!videos || videos.length === 0) {
-          return new Response(
-            JSON.stringify({ error: 'No video was generated.' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+          return errJson('No video was generated. Try a different prompt.');
         }
 
         const videoUri = videos[0]?.video?.uri;
         if (!videoUri) {
-          return new Response(
-            JSON.stringify({ error: 'Video URI not found in response.' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+          return errJson('Video URI not found in response.');
         }
 
         const videoDownloadUrl = new URL(videoUri);
         videoDownloadUrl.searchParams.set('key', GOOGLE_AI_STUDIO_KEY);
 
         const videoResponse = await fetch(videoDownloadUrl.toString());
-        if (!videoResponse.ok) {
-          return new Response(
-            JSON.stringify({ error: 'Failed to download generated video.' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+        if (!videoResponse.ok || !videoResponse.body) {
+          return errJson('Failed to download generated video.');
         }
 
-        if (!videoResponse.body) {
-          return new Response(
-            JSON.stringify({ error: 'Generated video stream was empty.' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
-
-        console.log('Video generation complete');
+        console.log('Video generation complete via', usedModel);
         return new Response(videoResponse.body, {
           headers: {
             ...corsHeaders,
             'Content-Type': 'application/octet-stream',
             'X-Video-Content-Type': videoResponse.headers.get('Content-Type') || 'video/mp4',
+            'X-Veo-Model': usedModel,
             'Cache-Control': 'no-store',
           },
         });
@@ -175,16 +173,9 @@ serve(async (req) => {
       console.log(`Polling attempt ${i + 1}/${maxAttempts}...`);
     }
 
-    return new Response(
-      JSON.stringify({ error: 'Video generation timed out. Please try again.' }),
-      { status: 504, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
+    return errJson('Video generation timed out. Please try again.');
   } catch (error) {
     console.error('Error in generate-video function:', error);
-    return new Response(
-      JSON.stringify({ error: 'An error occurred while generating the video.' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return errJson('An unexpected error occurred while generating the video.');
   }
 });
