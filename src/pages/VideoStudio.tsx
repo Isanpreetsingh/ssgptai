@@ -139,86 +139,55 @@ const VideoStudio: React.FC = () => {
     try {
       const styledPrompt = `${selectedStyle === 'anime' ? 'In anime art style, ' : selectedStyle === '3d-render' ? 'In photorealistic 3D render style, ' : 'In cinematic film style, '}${prompt}`;
 
-      // Build request body
-      const body: any = { prompt: styledPrompt, aspectRatio: selectedRatio, traceId: trace };
+      // Enqueue the job (server returns immediately with jobId/traceId)
+      const enqueueRes = await supabase.functions.invoke('generate-video', {
+        body: { prompt: styledPrompt, aspectRatio: selectedRatio, traceId: trace },
+      });
 
-      // If reference image is attached, convert to base64
-      if (referenceImage) {
-        const buffer = await referenceImage.arrayBuffer();
-        const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-        body.referenceImage = `data:${referenceImage.type};base64,${base64}`;
-      }
-
-      const { data, error } = await supabase.functions.invoke('generate-video', { body });
-
-      if (error) {
-        // Try to extract the real message from the edge function response body
-        let realMsg: string | null = null;
-        let serverTrace: string | null = null;
+      // Extract enqueue response (handles both success and FunctionsHttpError shapes)
+      let enqueued: any = enqueueRes.data;
+      if (enqueueRes.error) {
         try {
-          const ctx: any = (error as any).context;
-          if (ctx?.json) {
-            const j = await ctx.json();
-            if (j?.error) realMsg = j.error;
-            if (j?.traceId) serverTrace = j.traceId;
-          } else if (ctx?.text) {
+          const ctx: any = (enqueueRes.error as any).context;
+          if (ctx?.json) enqueued = await ctx.json();
+          else if (ctx?.text) {
             const t = await ctx.text();
-            try {
-              const parsed = JSON.parse(t);
-              realMsg = parsed?.error || null;
-              serverTrace = parsed?.traceId || null;
-            } catch { realMsg = t; }
+            try { enqueued = JSON.parse(t); } catch { enqueued = { error: t }; }
           }
         } catch {}
-        const finalTrace = serverTrace || trace;
-        throw new Error(`${realMsg || 'The video engine is busy right now. Please try again in a moment.'}\n\nTrace ID: ${finalTrace}`);
+        if (enqueued?.error) {
+          throw new Error(`${enqueued.error}\n\nTrace ID: ${enqueued.traceId || trace}`);
+        }
+        throw new Error(`Could not start the video. Trace ID: ${trace}`);
+      }
+      if (!enqueued || enqueued.error) {
+        throw new Error(`${enqueued?.error || 'Could not start the video.'}\n\nTrace ID: ${trace}`);
       }
 
+      console.log('[VideoStudio] Enqueued', enqueued);
+
+      // Poll the job row directly (RLS allows the user to read their own jobs)
+      const maxPolls = 90; // up to 90 * 4s = 6 min
       let videoUrl: string | null = null;
-      if (data instanceof Blob) {
-        videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-      } else if (data instanceof ArrayBuffer) {
-        videoUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-      } else if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
-        throw new Error(data.error);
-      } else {
-        throw new Error('No video data returned from the generator.');
+      let lastErrorMsg: string | null = null;
+
+      for (let i = 0; i < maxPolls; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const { data: job, error: jobErr } = await supabase
+          .from('video_generation_jobs')
+          .select('status, video_url, error_message')
+          .eq('trace_id', trace)
+          .maybeSingle();
+        if (jobErr) { console.warn('[VideoStudio] poll error', jobErr); continue; }
+        if (!job) continue;
+        if (job.status === 'completed' && job.video_url) { videoUrl = job.video_url; break; }
+        if (job.status === 'failed') { lastErrorMsg = job.error_message || 'Generation failed.'; break; }
       }
+
+      if (lastErrorMsg) throw new Error(`${lastErrorMsg}\n\nTrace ID: ${trace}`);
+      if (!videoUrl) throw new Error(`Video generation timed out. Trace ID: ${trace}`);
 
       setVideoData(videoUrl);
-
-      const { data: creditCheck, error: creditError } = await supabase.rpc('check_video_limit', { p_user_id: user.id });
-      if (creditError) throw creditError;
-      const check = creditCheck as any;
-      if (!check.allowed) {
-        toast({ title: '🎬 Credit Sync Needed', description: 'Your video is ready, but your credit balance could not be updated. Please refresh before generating again.', variant: 'destructive' });
-        refetch();
-        return;
-      }
-
-      // Save to My Depot
-      if (videoUrl) {
-        try {
-          const resp = await fetch(videoUrl);
-          const blob = await resp.blob();
-          const path = `${user.id}/video-${Date.now()}.mp4`;
-          const { error: uploadErr } = await supabase.storage.from('user-creations').upload(path, blob, { contentType: 'video/mp4' });
-          if (!uploadErr) {
-            const { data: urlData } = supabase.storage.from('user-creations').getPublicUrl(path);
-            await supabase.from('user_creations').insert({
-              user_id: user.id,
-              type: 'video',
-              url: urlData.publicUrl,
-              prompt: prompt.trim(),
-              metadata: { style: selectedStyle, aspectRatio: selectedRatio },
-            });
-          }
-        } catch (saveErr) {
-          console.error('Failed to save to depot:', saveErr);
-        }
-      }
-
-      await supabase.rpc('add_rank_points', { p_user_id: user.id, p_points: 50 });
       toast({ title: '🎬 Video Generated!', description: '+50 rank points earned!' });
       refetch();
     } catch (err) {

@@ -410,6 +410,54 @@ export type Database = {
         }
         Relationships: []
       }
+      video_generation_jobs: {
+        Row: {
+          aspect_ratio: string
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          model_used: string | null
+          prompt: string
+          started_at: string | null
+          status: string
+          trace_id: string
+          updated_at: string
+          user_id: string
+          video_url: string | null
+        }
+        Insert: {
+          aspect_ratio?: string
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          model_used?: string | null
+          prompt: string
+          started_at?: string | null
+          status?: string
+          trace_id: string
+          updated_at?: string
+          user_id: string
+          video_url?: string | null
+        }
+        Update: {
+          aspect_ratio?: string
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          model_used?: string | null
+          prompt?: string
+          started_at?: string | null
+          status?: string
+          trace_id?: string
+          updated_at?: string
+          user_id?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       war_room_messages: {
         Row: {
           content: string
