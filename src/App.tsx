@@ -3,7 +3,6 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PersonalityModeProvider } from "@/contexts/PersonalityModeContext";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -12,27 +11,25 @@ import AdminRoute from "@/components/admin/AdminRoute";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import { FeatureErrorBoundary } from "./components/ui/FeatureErrorBoundary";
-
-// Lazy-loaded routes — split heavy pages into their own chunks for faster initial load
-const Index = lazy(() => import("./pages/Index"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const AdminPanel = lazy(() => import("./pages/AdminPanel"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const SharedConversation = lazy(() => import("./pages/SharedConversation"));
-const LegalCenter = lazy(() => import("./pages/LegalCenter"));
-const Contact = lazy(() => import("./pages/Contact"));
-const Profile = lazy(() => import("./pages/Profile"));
-const Upgrade = lazy(() => import("./pages/Upgrade"));
-const HallOfShame = lazy(() => import("./pages/HallOfShame"));
-const Leaderboard = lazy(() => import("./pages/Leaderboard"));
-const VideoStudio = lazy(() => import("./pages/VideoStudio"));
-const Gallery = lazy(() => import("./pages/Gallery"));
-const WarRoom = lazy(() => import("./pages/WarRoom"));
-const WarRoomGateway = lazy(() => import("./pages/WarRoomGateway"));
-const ChainReactionStudio = lazy(() => import("./pages/ChainReactionStudio"));
-const SonicCore = lazy(() => import("./pages/SonicCore"));
-const Vault = lazy(() => import("./pages/Vault"));
-const AdminCommandCenter = lazy(() => import("./pages/AdminCommandCenter"));
+import Index from "./pages/Index";
+import ResetPassword from "./pages/ResetPassword";
+import AdminPanel from "./pages/AdminPanel";
+import NotFound from "./pages/NotFound";
+import SharedConversation from "./pages/SharedConversation";
+import LegalCenter from "./pages/LegalCenter";
+import Contact from "./pages/Contact";
+import Profile from "./pages/Profile";
+import Upgrade from "./pages/Upgrade";
+import HallOfShame from "./pages/HallOfShame";
+import Leaderboard from "./pages/Leaderboard";
+import VideoStudio from "./pages/VideoStudio";
+import Gallery from "./pages/Gallery";
+import WarRoom from "./pages/WarRoom";
+import WarRoomGateway from "./pages/WarRoomGateway";
+import ChainReactionStudio from "./pages/ChainReactionStudio";
+import SonicCore from "./pages/SonicCore";
+import Vault from "./pages/Vault";
+import AdminCommandCenter from "./pages/AdminCommandCenter";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,12 +41,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-const RouteFallback = () => (
-  <div className="flex h-screen w-full items-center justify-center bg-background">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-  </div>
-);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -65,7 +56,6 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -155,7 +145,6 @@ const App = () => (
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-            </Suspense>
           </BrowserRouter>
         </TooltipProvider>
         </PersonalityModeProvider>
