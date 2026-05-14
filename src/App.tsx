@@ -32,6 +32,7 @@ const WarRoomGateway = lazy(() => import("./pages/WarRoomGateway"));
 const ChainReactionStudio = lazy(() => import("./pages/ChainReactionStudio"));
 const SonicCore = lazy(() => import("./pages/SonicCore"));
 const Vault = lazy(() => import("./pages/Vault"));
+const AdminCommandCenter = lazy(() => import("./pages/AdminCommandCenter"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
