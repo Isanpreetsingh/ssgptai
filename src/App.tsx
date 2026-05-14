@@ -75,6 +75,7 @@ const App = () => (
                   <AdminPanel />
                 </AdminRoute>
               } />
+              <Route path="/admin" element={<AdminCommandCenter />} />
               <Route path="/landing" element={<Landing />} />
               <Route path="/" element={<Landing />} />
               <Route path="/chat" element={
