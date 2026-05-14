@@ -32,6 +32,7 @@ const WarRoomGateway = lazy(() => import("./pages/WarRoomGateway"));
 const ChainReactionStudio = lazy(() => import("./pages/ChainReactionStudio"));
 const SonicCore = lazy(() => import("./pages/SonicCore"));
 const Vault = lazy(() => import("./pages/Vault"));
+const AdminCommandCenter = lazy(() => import("./pages/AdminCommandCenter"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +75,7 @@ const App = () => (
                   <AdminPanel />
                 </AdminRoute>
               } />
+              <Route path="/admin" element={<AdminCommandCenter />} />
               <Route path="/landing" element={<Landing />} />
               <Route path="/" element={<Landing />} />
               <Route path="/chat" element={
